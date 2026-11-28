@@ -119,6 +119,7 @@ const SAMPLE_MS = 2000
 
 /** Keeps recent.samples of v, every SAMPLE_MS; returns the stop function. */
 function sample(v: HTMLVideoElement) {
+  recent.samples.length = 0 // a playback's samples only: the report names one item
   let prev = performance.now()
   let last = prev
   let worst = 0

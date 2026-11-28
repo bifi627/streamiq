@@ -11,8 +11,6 @@ WORKDIR /web
 ARG VITE_FIREBASE_API_KEY
 ARG VITE_FIREBASE_AUTH_DOMAIN
 ARG VITE_FIREBASE_PROJECT_ID
-# Railway-provided: the commit, the bundle's build id (vite.config.ts); unset = "unknown".
-ARG RAILWAY_GIT_COMMIT_SHA
 COPY frontend/package.json frontend/package-lock.json frontend/.npmrc ./
 RUN npm ci
 COPY frontend/ ./
@@ -20,6 +18,9 @@ COPY frontend/ ./
 COPY gateway/internal/pairing/testdata/vectors.json /gateway/internal/pairing/testdata/vectors.json
 # Fail the build, not sign-in: firebase.ts would silently bake in demo-* fallbacks.
 RUN : "${VITE_FIREBASE_API_KEY:?build arg not set}" "${VITE_FIREBASE_AUTH_DOMAIN:?build arg not set}" "${VITE_FIREBASE_PROJECT_ID:?build arg not set}"
+# Here, not above: a new commit each deploy would miss npm ci's layer cache.
+# Railway-provided: the commit, the bundle's build id (vite.config.ts); unset = "unknown".
+ARG RAILWAY_GIT_COMMIT_SHA
 RUN npm run build
 
 FROM golang:1.27-alpine AS build

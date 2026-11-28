@@ -124,12 +124,11 @@ function useDropGone(ids: string[] | null, items: Item[] | undefined) {
   useEffect(() => {
     const gone = ids && items ? goneIds(ids, items) : []
     if (!gone.length) return
-    void Promise.all(
+    // best effort: a failed PUT is tried again on the next visit
+    void Promise.allSettled(
       gone.map((id) => tunnelJson(pc, itemTagsUrl(id), { tags: [] }, 'PUT')),
+    ).then(() =>
+      qc.invalidateQueries({ queryKey: ['tunnel', gatewayId, TAGS] }),
     )
-      .catch(() => {}) // best effort: the next visit tries again
-      .then(() =>
-        qc.invalidateQueries({ queryKey: ['tunnel', gatewayId, TAGS] }),
-      )
   }, [ids, items, gatewayId, pc, qc])
 }

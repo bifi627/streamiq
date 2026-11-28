@@ -722,25 +722,31 @@ test('favorites: TV mode reaches the heart with the D-pad; first focus stays on 
   await expect(heart).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('tags: chips on a movie, a series and an episode page; add with a suggestion, remove; TV mode shows them without controls (#1038) @library', async ({
+test('tags: chips on a movie, a series and an episode page; the Tags button opens add with a suggestion and remove; TV mode shows them without controls (#1038) @library', async ({
   paired,
 }) => {
   const { page } = paired
   const chips = page.getByRole('list', { name: 'Tags' }).getByRole('listitem')
   const field = page.getByRole('combobox', { name: 'Add a tag' })
+  const toggle = page.getByRole('button', { name: 'Tags', exact: true })
   const add = async (t: string) => {
+    if (!(await field.isVisible())) await toggle.click()
     await field.fill(t)
     await page.getByRole('button', { name: 'Add', exact: true }).click()
   }
   await open(page)
   await recent(page).getByRole('button', { name: 'streamiq e2e clip' }).click()
-  await expect(field).toBeVisible()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(field).toHaveCount(0) // closed until the button opens it
   await expect(chips).toHaveCount(0)
   await add(' funny ')
   await add('Cozy')
   await expect(chips).toHaveText(['Cozy×', 'funny×']) // by name
   await page.getByRole('button', { name: 'Remove tag Cozy' }).click()
   await expect(chips).toHaveText(['funny×'])
+  await toggle.click() // closed again: chips without ×
+  await expect(field).toHaveCount(0)
+  await expect(chips).toHaveText(['funny'])
   await page.goBack()
   await recent(page)
     .getByRole('button', { name: 'StreamIQ Test Series' })
@@ -756,11 +762,10 @@ test('tags: chips on a movie, a series and an episode page; add with a suggestio
   await expect(page).toHaveURL(/\?play=/)
   const ep = new URL(page.url()).searchParams.get('play')
   await page.goto(page.url().replace(/\/i\/[^?]+.*$/, `/i/${ep}`))
-  await expect(field).toBeVisible()
   await add('scary')
   await expect(chips).toHaveText(['scary×'])
   await page.reload()
-  await expect(chips).toHaveText(['scary×'])
+  await expect(chips).toHaveText(['scary'])
 
   await page.goto(appUrl('/settings'))
   await openCategory(page, 'Display')
@@ -768,6 +773,7 @@ test('tags: chips on a movie, a series and an episode page; add with a suggestio
   await open(page)
   await recent(page).getByRole('button', { name: 'streamiq e2e clip' }).click()
   await expect(chips).toHaveText(['funny'])
+  await expect(toggle).toHaveCount(0)
   await expect(field).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Remove tag/ })).toHaveCount(0)
 })

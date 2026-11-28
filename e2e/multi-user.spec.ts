@@ -104,6 +104,7 @@ test(
           .getByRole('button', { name: 'streamiq e2e clip' })
           .click()
       const add = async (p: Page, t: string) => {
+        await p.getByRole('button', { name: 'Tags', exact: true }).click() // opens the field
         await p.getByRole('combobox', { name: 'Add a tag' }).fill(t)
         await p.getByRole('button', { name: 'Add', exact: true }).click()
       }
@@ -113,7 +114,7 @@ test(
       await add(b, 'mine') // on B's outdated list: A's tag must survive it
       await expect(chips(b)).toHaveText(['mine×', 'shared×'])
       await b.reload()
-      await expect(chips(b)).toHaveText(['mine×', 'shared×'])
+      await expect(chips(b)).toHaveText(['mine', 'shared'])
       await a.goBack()
       await b.goBack()
     })

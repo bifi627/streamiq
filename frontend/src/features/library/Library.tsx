@@ -189,8 +189,10 @@ function TitleInfo({
   const hasMore = !!item.Overview || genres.length > 1
   return (
     <div className="title-info">
-      <Favorite item={item} />
-      <Tags item={item} />
+      <div className="title-actions">
+        <Favorite item={item} />
+        <Tags item={item} />
+      </div>
       {info && <p className="muted">{info}</p>}
       {count && <p className="muted">{count}</p>}
       {hasMore && (

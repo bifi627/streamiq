@@ -1,5 +1,5 @@
-// The item page's tags as chips; outside TV mode the viewer adds (suggesting the
-// gateway's tags) and removes them. Decisions in tags.ts.
+// The item page's tags as chips; outside TV mode the Tags button beside the heart
+// opens the add field (suggesting the gateway's tags) and each chip's ×. Decisions in tags.ts.
 import { useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toAppError } from '../../shared/errors'
@@ -25,10 +25,11 @@ export function Tags({ item }: { item: Item }) {
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  const [open, setOpen] = useState(false)
   const have = customTags(all.data, item.Id)
-  if (!have) return null
-  const edit = !tvOn()
-  if (!edit && !have.length) return null
+  const tv = tvOn()
+  if (!have || (tv && !have.length)) return null
+  const edit = !tv && open
 
   const key = ['tunnel', gatewayId, TAGS]
   // The PUT replaces the item's list: build it on the gateway's tags as they are
@@ -68,6 +69,20 @@ export function Tags({ item }: { item: Item }) {
 
   return (
     <div className="tags">
+      {!tv && (
+        <button
+          type="button"
+          className="tags-toggle"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z" />
+            <circle cx="7.5" cy="7.5" r="1.5" />
+          </svg>
+          Tags
+        </button>
+      )}
       {!!have.length && (
         <ul aria-label="Tags">
           {have.map((t) => (
@@ -92,6 +107,7 @@ export function Tags({ item }: { item: Item }) {
       {edit && (
         <form onSubmit={add}>
           <input
+            autoFocus
             aria-label="Add a tag"
             placeholder="Add a tag"
             list="tag-suggestions"

@@ -817,7 +817,7 @@ test('tag filter: no tags, no button; ?tag= lists its movie, series and episode 
   await toggle.click()
   await expect(chip).toHaveText(['e2e-fun', 'e2e-gone'])
   await chip.first().click()
-  // The filter removes the gone item's tags (#1044): e2e-gone, only its, leaves the list.
+  // The filter removes the gone item's tags: e2e-gone, only its, leaves the list.
   await expect(chip).toHaveText(['e2e-fun'])
   const left = JSON.parse((await viaTunnel(page, '/streamiq/tags')).body) as {
     itemIds: string[]

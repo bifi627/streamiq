@@ -16,6 +16,11 @@ export function taggedIds(all: Tag[] | undefined, tag: string) {
   return all.find((t) => t.name === tag)?.itemIds ?? []
 }
 
+/** The picked tag's ids Jellyfin's answer left out: items it no longer has,
+ * whose tags the filter removes (nobody can on the gone item page). */
+export const goneIds = (ids: string[], items: Item[]) =>
+  ids.filter((id) => !items.some((i) => i.Id === id))
+
 const RANK: Record<string, number> = { Movie: 0, Series: 1, Episode: 2 }
 const rank = (i: Item) => RANK[i.Type] ?? 3
 const by = (a: string | number, b: string | number) =>

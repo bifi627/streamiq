@@ -655,7 +655,7 @@ test('Report a problem (#1033): from the menu by remote, the last minutes to the
   await menu(page)
   const entry = page.getByRole('menuitem', { name: /^Report a problem/ })
   // The remote's ↓ from Quality: Audio, Subtitles (the clip has both), then the entry.
-  for (const _ of [1, 2, 3]) await page.keyboard.press('ArrowDown')
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown')
   await expect(entry).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(entry).toContainText('Sent')

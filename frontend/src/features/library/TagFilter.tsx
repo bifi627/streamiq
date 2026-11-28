@@ -48,6 +48,7 @@ export function TagList({
 }) {
   const navigate = useNavigate()
   const all = useTunnelQuery<Tag[]>(TAGS)
+  if (!tagNames(all.data).length) return null // as the button: the last tag gone
   return (
     <ul className="tag-filter" aria-label="Tags">
       {tagNames(all.data).map((n, i) => (

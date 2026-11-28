@@ -13,11 +13,8 @@ import type { Item } from './items'
 import * as jf from './jellyfin'
 import { RemoteButton } from '../screen/RemoteButton'
 import { TagList, TagResults, TagsButton } from './TagFilter'
+import { panelOf, press, shownTag } from './tagpick'
 import { fieldText, qSearch, resultLine, searchTerm, sections } from './search'
-
-type Panel = 'search' | 'tags' | null
-const panelOf = (q?: string, tag?: string): Panel =>
-  q ? 'search' : tag ? 'tags' : null
 
 export function LibraryHome({ q, tag }: { q?: string; tag?: string }) {
   const navigate = useNavigate()
@@ -31,12 +28,13 @@ export function LibraryHome({ q, tag }: { q?: string; tag?: string }) {
     const p = panelOf(q, tag)
     if (p) setPanel(p) // Back to a search or tag; not the old one while closing
   }
-  const toggle = (p: Panel) => {
-    if (q || tag) void navigate({ to: '.', search: {}, replace: true })
-    setPanel(panel === p ? null : p)
+  const toggle = (button: 'search' | 'tags') => {
+    const next = press(panel, button, q, tag)
+    if (next.clear) void navigate({ to: '.', search: {}, replace: true })
+    setPanel(next.panel)
   }
   const open = panel === 'search'
-  const filter = !term && tag
+  const filter = shownTag(term, tag)
   return (
     <>
       <PageBar

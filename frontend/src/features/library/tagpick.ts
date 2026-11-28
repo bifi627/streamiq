@@ -49,5 +49,28 @@ export const tagLine = (i: Item) =>
     ? [i.SeriesName, seasonEpisode(i)].filter(Boolean).join(' · ')
     : years(i)
 
+/** The Library home's open panel under the title row. */
+export type Panel = 'search' | 'tags' | null
+
+/** The panel a URL opens: a term's search field, else a tag's list. */
+export const panelOf = (q?: string, tag?: string): Panel =>
+  q ? 'search' : tag ? 'tags' : null
+
+/** A title-row button's press: it opens or closes its panel; either one clears
+ * the URL's term and tag (one at a time). */
+export const press = (
+  open: Panel,
+  button: 'search' | 'tags',
+  q?: string,
+  tag?: string,
+) => ({
+  panel: open === button ? null : button,
+  clear: !!(q || tag),
+})
+
+/** The tag whose titles replace the shelves; a search term wins. */
+export const shownTag = (term: string | null, tag?: string) =>
+  term ? undefined : tag
+
 /** The library route's search params: a term or a tag, never both. */
 export const tagSearch = (name: string | null) => (name ? { tag: name } : {})

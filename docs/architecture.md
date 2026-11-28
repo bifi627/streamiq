@@ -219,6 +219,14 @@ report ("Send to gateway"). The gateway keeps it unparsed with its own side
 newest 20, 30 days). Activity lists them per gateway (`ProblemReports.tsx`, own / household
 like the tunnels); a row opens the gateway's side and the text, with Copy.
 
+**Tags** (#1038): the gateway's `state/tags.json` (Jellyfin item id → tags; `gateway/internal/tags`,
+one mutex, written via temp file + rename; `backup` carries it like every flat state file),
+never in Jellyfin or the media. `GET /streamiq/tags` / `PUT /streamiq/tags/{itemId}`, open to
+every member. The item page (movie, series, episode) shows them as chips beside the heart
+(`TagChips.tsx`, decisions in `tags.ts`): outside TV mode a Tags button beside the heart opens an add field (native `<datalist>` of the
+gateway's other tags; a differently cased one keeps the existing spelling) and × per chip; TV
+mode only the chips; any error (an old gateway's 404) shows nothing.
+
 ## Gateway (native binary)
 
 - Native binaries, not a Docker sidecar: on Docker Desktop a containerized gateway gets

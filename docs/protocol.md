@@ -500,6 +500,14 @@ it couldn't be sent).
 newest first: like `GET /streamiq/tunnels`, the session's user's own, or (admin only,
 `403` for a member, another value `400`) every member's with `userId`; another enrollment's
 reports are never answered.
+**`GET /streamiq/tags`** (#1038) → `200` `[{ "name", "itemIds" }]`: every tag on the gateway
+with the Jellyfin items that carry it, by name (case-insensitively). Tags are the gateway's,
+shared by every session, admin or member (`state/tags.json`).
+**`PUT /streamiq/tags/{itemId}`** (#1038) `{ "tags": ["funny"] }` → `204`: replaces that item's
+tags; `[]` removes the item. Each tag is trimmed and 1–32 characters, at most 20 per item,
+duplicates merged case-insensitively (the first spelling stays). Not a Jellyfin id, not JSON,
+no `tags` list or a broken rule → `400` and nothing changes. A gateway older than these
+answers `404` (the item page then shows no tags).
 
 **`POST /streamiq/tunnels/throughput`** (#782) `{ "throughputKbps": 4200 }` → `204`: the
 gateway → client throughput the browser measured (the tunnel's last burst measurement,

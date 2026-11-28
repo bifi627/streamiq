@@ -1890,6 +1890,23 @@ svg.photo-art {
 .result-section[open] > summary .chevron {
   transform: rotate(-90deg);
 }
+/* The Library home's tag filter: the gateway's tags as chips that wrap. */
+.tag-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-5);
+  padding: 0;
+  list-style: none;
+}
+.tag-filter .chip {
+  border: 0;
+  color: inherit;
+}
+.tag-filter .chip[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--bg);
+}
 .search {
   width: 100%;
   max-width: 32rem;

@@ -1,5 +1,6 @@
-// Library home with its search field: a term (?q=, so Back returns to it)
-// shows the current gateway's matches in place of the shelves (Home.tsx).
+// Library home with its search field and tag filter: a term (?q=) or a tag
+// (?tag=, TagFilter.tsx), so Back returns to it, shows the current gateway's
+// matches in place of the shelves (Home.tsx). One at a time: either button clears both.
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { PageBar } from '../../shared/PageBar'
@@ -11,22 +12,31 @@ import { usePick, useTunnel, useTunnelQuery } from './art'
 import type { Item } from './items'
 import * as jf from './jellyfin'
 import { RemoteButton } from '../screen/RemoteButton'
+import { TagList, TagResults, TagsButton } from './TagFilter'
 import { fieldText, qSearch, resultLine, searchTerm, sections } from './search'
 
-export function LibraryHome({ q }: { q?: string }) {
+type Panel = 'search' | 'tags' | null
+const panelOf = (q?: string, tag?: string): Panel =>
+  q ? 'search' : tag ? 'tags' : null
+
+export function LibraryHome({ q, tag }: { q?: string; tag?: string }) {
   const navigate = useNavigate()
   const { gatewayId } = useTunnel()
   const term = searchTerm(q)
-  const [open, setOpen] = useState(!!q)
-  const [seen, setSeen] = useState(q)
-  if (q !== seen) {
-    setSeen(q)
-    if (q) setOpen(true) // Back to a search; not the old q while closing
+  const [panel, setPanel] = useState(panelOf(q, tag))
+  const url = JSON.stringify([q, tag])
+  const [seen, setSeen] = useState(url)
+  if (url !== seen) {
+    setSeen(url)
+    const p = panelOf(q, tag)
+    if (p) setPanel(p) // Back to a search or tag; not the old one while closing
   }
-  const toggle = () => {
-    if (open) void navigate({ to: '.', search: {}, replace: true })
-    setOpen(!open)
+  const toggle = (p: Panel) => {
+    if (q || tag) void navigate({ to: '.', search: {}, replace: true })
+    setPanel(panel === p ? null : p)
   }
+  const open = panel === 'search'
+  const filter = !term && tag
   return (
     <>
       <PageBar
@@ -54,23 +64,29 @@ export function LibraryHome({ q }: { q?: string }) {
               aria-label="Search"
               title="Search"
               aria-expanded={open}
-              onClick={toggle}
+              onClick={() => toggle('search')}
             >
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-4-4" />
               </svg>
             </button>
+            <TagsButton
+              open={panel === 'tags'}
+              onToggle={() => toggle('tags')}
+            />
           </>
         }
       />
       {/* Opened by the button: it takes focus. With a ?q=, the results' first
           card does (Results). */}
       {open && <SearchField q={q ?? ''} autoFocus={!q} />}
+      {panel === 'tags' && <TagList tag={tag} />}
       {term && <Results term={term} />}
+      {filter && <TagResults tag={filter} />}
       {/* Stays mounted while searching: a remount would autofocus a card,
           taking focus from the field. */}
-      <div hidden={!!term}>
+      <div hidden={!!term || !!filter}>
         <Shelves />
       </div>
     </>

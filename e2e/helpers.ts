@@ -414,9 +414,14 @@ export async function openGateway(p: Page) {
  * A raw tunnel request from page p's open session (docs/protocol.md framing):
  * the head's status and the body as text. Needs keepPcs(p).
  */
-export const viaTunnel = (p: Page, url: string, body?: object) =>
+export const viaTunnel = (
+  p: Page,
+  url: string,
+  body?: object,
+  method = body ? 'POST' : 'GET',
+) =>
   p.evaluate(
-    ([url, body]) =>
+    ([url, body, method]) =>
       new Promise<{ status: number; body: string }>((resolve, reject) => {
         const pcs = (window as { pcs?: RTCPeerConnection[] }).pcs ?? []
         const pc = pcs.findLast((x) => x.connectionState === 'connected')
@@ -428,7 +433,7 @@ export const viaTunnel = (p: Page, url: string, body?: object) =>
         dc.onopen = () =>
           dc.send(
             JSON.stringify({
-              method: body ? 'POST' : 'GET',
+              method,
               url,
               headers: {},
               ...(body && { body: JSON.stringify(body) }),
@@ -449,7 +454,7 @@ export const viaTunnel = (p: Page, url: string, body?: object) =>
         }
         dc.onclose = () => reject(new Error(`closed: ${url}`))
       }),
-    [url, body] as const,
+    [url, body, method] as const,
   )
 export const keepPcs = (p: Page) =>
   p.addInitScript(() => {

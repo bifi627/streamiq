@@ -11,7 +11,7 @@
 // are elsewhere (shell spec, FE / Go tests). Favorites: the heart (also in TV mode) and its shelf;
 // per user: multi-user.spec. Watch history: a view per playback after 10 s (a replay within 3 h
 // is the same one), its page (also TV mode). Tags: chips, add/remove, TV mode read-only; seen by
-// another member: multi-user.spec.
+// another member: multi-user.spec. The Library home's tag filter (also the D-pad in TV mode).
 import type { Page, WebSocket } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import {
@@ -777,6 +777,91 @@ test('tags: chips on a movie, a series and an episode page; the Tags button open
   await expect(toggle).toHaveCount(0)
   await expect(field).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Remove tag/ })).toHaveCount(0)
+})
+
+test('tag filter: no tags, no button; ?tag= lists its movie, series and episode (a gone item left out) in place of the shelves and survives Back; clearing brings them back; the D-pad in TV mode (#1039) @library', async ({
+  paired,
+}) => {
+  const { page } = paired
+  await keepPcs(page) // viaTunnel
+  await page.reload()
+  await open(page)
+  const toggle = page.getByRole('button', { name: 'Tags', exact: true })
+  const chip = page.getByRole('list', { name: 'Tags' }).getByRole('button')
+  const results = page.getByRole('list', { name: 'Tagged e2e-fun' })
+  await expect(page.getByRole('button', { name: 'Search' })).toBeVisible()
+  await expect(toggle).toHaveCount(0)
+
+  type Found = { Items: { Id: string }[] }
+  const get = async (url: string) =>
+    (JSON.parse((await viaTunnel(page, url)).body) as Found).Items
+  const [clip] = await get(
+    '/Items?searchTerm=streamiq%20e2e%20clip&recursive=true&includeItemTypes=Movie',
+  )
+  const [series] = await get(
+    '/Items?searchTerm=StreamIQ%20Test%20Series&recursive=true&includeItemTypes=Series',
+  )
+  const [ep] = await get(`/Shows/${must(series, 'series').Id}/Episodes`)
+  const gone = 'f'.repeat(32) // an id Jellyfin doesn't have
+  for (const id of [must(clip, 'clip').Id, series.Id, must(ep, 'ep').Id, gone])
+    expect(
+      (
+        await viaTunnel(
+          page,
+          `/streamiq/tags/${id}`,
+          { tags: ['e2e-fun'] },
+          'PUT',
+        )
+      ).status,
+    ).toBe(204)
+  await page.reload() // the tags are cached
+
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await toggle.click()
+  await expect(chip).toHaveText(['e2e-fun'])
+  await chip.click()
+  await expect(page).toHaveURL(/\?tag=e2e-fun$/)
+  await expect(chip).toHaveAttribute('aria-pressed', 'true')
+  await expect(recent(page)).toBeHidden()
+  await expect(results.getByRole('button')).toHaveText([
+    /^streamiq e2e clip/,
+    /^StreamIQ Test Series/,
+    /StreamIQ Test Series · S1E1$/,
+  ])
+  await results.getByRole('button').nth(2).click()
+  await expect(page).toHaveURL(/\/i\/[^/?]+\?play=/)
+  await page.goBack()
+  await expect(results.getByRole('button')).toHaveCount(3)
+  await chip.click() // the picked one clears it
+  await expect(recent(page)).toBeVisible()
+  await expect(page).not.toHaveURL(/\?tag=/)
+  await chip.click()
+  await toggle.click() // closing drops it too
+  await expect(chip).toBeHidden()
+  await expect(recent(page)).toBeVisible()
+  await expect(page).not.toHaveURL(/\?tag=/)
+
+  await page.goto(appUrl('/settings'))
+  await openCategory(page, 'Display')
+  await page.getByLabel('TV mode').check()
+  await open(page)
+  await page.getByRole('button', { name: 'Search' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(toggle).toBeFocused()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('ArrowDown')
+  await expect(chip).toBeFocused()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('ArrowDown')
+  await expect(results.getByRole('button').first()).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'streamiq e2e clip' }),
+  ).toBeVisible()
+  await page.goBack()
+  await expect(results.getByRole('button').first()).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  await expect(chip).toBeFocused()
 })
 
 test('search: in TV mode Back from a result puts the D-pad on the first result @library', async ({

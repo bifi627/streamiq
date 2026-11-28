@@ -36,9 +36,11 @@ export function viewLine(i: Item, at: string) {
     timeStyle: 'short',
   })
   if (i.Type !== 'Episode') return when
-  const se = `S${i.ParentIndexNumber ?? '?'}E${i.IndexNumber ?? '?'}`
-  return [i.SeriesName, se, when].filter(Boolean).join(' · ')
+  return [i.SeriesName, seasonEpisode(i), when].filter(Boolean).join(' · ')
 }
+
+export const seasonEpisode = (i: Item) =>
+  `S${i.ParentIndexNumber ?? '?'}E${i.IndexNumber ?? '?'}`
 
 /** GET of one item's views: the gateway answers all of them. */
 export const itemViews = (itemId: string) =>

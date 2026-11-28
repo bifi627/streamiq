@@ -1,0 +1,53 @@
+// The Library home's tag filter's decisions (TagFilter.tsx): ?tag=<name> lists the titles
+// that carry it, from GET /streamiq/tags and one jf.byIds call.
+import type { Tag } from '../../generated/tags.ts'
+import { years, type Item } from './items.ts'
+import { seasonEpisode } from './views.ts'
+
+/** The Tags button's list; empty hides the button: no answer yet, no tags, or
+ * a gateway too old to keep them (404). */
+export const tagNames = (all: Tag[] | undefined) =>
+  all?.map((t) => t.name) ?? []
+
+/** The picked tag's item ids; null until the tags are in, empty for a tag
+ * nobody carries (any more). */
+export function taggedIds(all: Tag[] | undefined, tag: string) {
+  if (!all) return null
+  return all.find((t) => t.name === tag)?.itemIds ?? []
+}
+
+const RANK: Record<string, number> = { Movie: 0, Series: 1, Episode: 2 }
+const rank = (i: Item) => RANK[i.Type] ?? 3
+const by = (a: string | number, b: string | number) =>
+  typeof a === 'number' && typeof b === 'number'
+    ? a - b
+    : String(a).localeCompare(String(b))
+
+/** Movies, then series, then episodes: by name; episodes by series, season, number. */
+export function tagResults(items: Item[]) {
+  const key = (i: Item) => [
+    rank(i),
+    i.SeriesName ?? i.Name,
+    i.ParentIndexNumber ?? 0,
+    i.IndexNumber ?? 0,
+    i.Name,
+  ]
+  return [...items].sort((a, b) => {
+    const ka = key(a)
+    const kb = key(b)
+    for (let n = 0; n < ka.length; n++) {
+      const d = by(ka[n], kb[n])
+      if (d) return d
+    }
+    return 0
+  })
+}
+
+/** Under the title: an episode's series and S·E, else the years. */
+export const tagLine = (i: Item) =>
+  i.Type === 'Episode'
+    ? [i.SeriesName, seasonEpisode(i)].filter(Boolean).join(' · ')
+    : years(i)
+
+/** The library route's search params: a term or a tag, never both. */
+export const tagSearch = (name: string | null) => (name ? { tag: name } : {})

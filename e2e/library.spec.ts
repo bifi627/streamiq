@@ -752,6 +752,7 @@ test('tags: chips on a movie, a series and an episode page; the Tags button open
     .getByRole('button', { name: 'StreamIQ Test Series' })
     .click()
   // The gateway's tags are the suggestions; a differently cased one keeps their spelling.
+  await toggle.click()
   await expect(
     page.locator('#tag-suggestions option[value="funny"]'),
   ).toHaveCount(1)

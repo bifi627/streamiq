@@ -849,9 +849,9 @@ test('tag filter: no tags, no button; ?tag= lists its movie, series and episode 
   await page.keyboard.press('ArrowRight')
   await expect(toggle).toBeFocused()
   await page.keyboard.press('Enter')
-  await page.keyboard.press('ArrowDown')
-  await expect(chip).toBeFocused()
+  await expect(chip).toBeFocused() // the opened list takes it
   await page.keyboard.press('Enter')
+  await expect(results.getByRole('button')).toHaveCount(3)
   await page.keyboard.press('ArrowDown')
   await expect(results.getByRole('button').first()).toBeFocused()
   await page.keyboard.press('Enter')

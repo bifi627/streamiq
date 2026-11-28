@@ -37,16 +37,24 @@ export function TagsButton({
   )
 }
 
-/** Picking a tag replaces the history entry, like a search term; the picked one clears it. */
-export function TagList({ tag }: { tag?: string }) {
+/** Picking a tag replaces the history entry, like a search term; the picked one
+ * clears it. Opened by the button, the first tag takes focus (as the search field). */
+export function TagList({
+  tag,
+  autoFocus,
+}: {
+  tag?: string
+  autoFocus: boolean
+}) {
   const navigate = useNavigate()
   const all = useTunnelQuery<Tag[]>(TAGS)
   return (
     <ul className="tag-filter" aria-label="Tags">
-      {tagNames(all.data).map((n) => (
+      {tagNames(all.data).map((n, i) => (
         <li key={n}>
           <button
             type="button"
+            autoFocus={autoFocus && i === 0}
             className="chip"
             aria-pressed={n === tag}
             onClick={() =>

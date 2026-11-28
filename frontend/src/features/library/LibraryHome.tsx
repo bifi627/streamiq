@@ -81,7 +81,7 @@ export function LibraryHome({ q, tag }: { q?: string; tag?: string }) {
       {/* Opened by the button: it takes focus. With a ?q=, the results' first
           card does (Results). */}
       {open && <SearchField q={q ?? ''} autoFocus={!q} />}
-      {panel === 'tags' && <TagList tag={tag} />}
+      {panel === 'tags' && <TagList tag={tag} autoFocus={!tag} />}
       {term && <Results term={term} />}
       {filter && <TagResults tag={filter} />}
       {/* Stays mounted while searching: a remount would autofocus a card,

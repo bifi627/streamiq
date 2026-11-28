@@ -93,8 +93,8 @@ type Report struct {
 	Device         string    `json:"device"`    // the client's pairing name when it sent it
 	DeviceKey      string    `json:"deviceKey"` // the client key fp
 	Tunnel         string    `json:"tunnel"`    // the broker session it arrived on
-	Route          string    `json:"route" tstype:"'relay' | 'lan' | 'direct' | ''"`
-	Kind           string    `json:"kind" tstype:"'playback' | 'diagnostics'"`
+	Route          string    `json:"route"            tstype:"'relay' | 'lan' | 'direct' | ''"`
+	Kind           string    `json:"kind"             tstype:"'playback' | 'diagnostics'"`
 	GatewayVersion string    `json:"gatewayVersion"`
 	Health         HealthRow `json:"health"` // sampled when the report arrived, not a stored row
 	Text           string    `json:"text"`

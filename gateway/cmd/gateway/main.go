@@ -296,8 +296,16 @@ func instance(file string) error {
 
 // gatewayAPI is the gateway API's route table (docs/protocol.md); burst +
 // route are tunnel's own. status is GET /streamiq/status.
-func gatewayAPI(st *onboarding.State, remote *update.Remote, store *pairing.Store, status http.Handler,
-	health http.Handler, tunnels *history.Tunnels, views *history.Views, reports *history.Reports, setup *jellyfin.Setup,
+func gatewayAPI(
+	st *onboarding.State,
+	remote *update.Remote,
+	store *pairing.Store,
+	status http.Handler,
+	health http.Handler,
+	tunnels *history.Tunnels,
+	views *history.Views,
+	reports *history.Reports,
+	setup *jellyfin.Setup,
 ) *tunnel.Router {
 	rt := tunnel.NewRouter()
 	screen.Register(rt)

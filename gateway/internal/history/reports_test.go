@@ -119,14 +119,23 @@ func TestTheReportsListOwnOrHouseholdNewestFirst(t *testing.T) {
 	}
 	// Another enrollment's report (a re-enrolled gateway) is never answered.
 	b, _ := json.Marshal(Report{ID: "x", GatewayID: "g0", UserID: "u1", At: time.Now()})
-	if err := os.WriteFile(filepath.Join(rs.Dir, fmt.Sprintf("report-%019d-x.json", time.Now().UnixNano())), b, 0o600); err != nil {
+	if err := os.WriteFile(
+		filepath.Join(rs.Dir, fmt.Sprintf("report-%019d-x.json", time.Now().UnixNano())),
+		b,
+		0o600,
+	); err != nil {
 		t.Fatal(err)
 	}
 	_, own := get[[]Report](t, rt, tunnel.Session{User: "u1", Role: tunnel.Member}, ReportsPath)
 	if len(own) != 2 || own[0].UserID != "" || !own[0].At.After(own[1].At) {
 		t.Fatalf("own: %+v", own)
 	}
-	if s, _ := get[[]Report](t, rt, tunnel.Session{User: "u1", Role: tunnel.Member}, ReportsPath+"?scope=household"); s != http.StatusForbidden {
+	if s, _ := get[[]Report](
+		t,
+		rt,
+		tunnel.Session{User: "u1", Role: tunnel.Member},
+		ReportsPath+"?scope=household",
+	); s != http.StatusForbidden {
 		t.Fatalf("member, household scope: %d", s)
 	}
 	if s, _ := get[[]Report](t, rt, tunnel.Session{User: "u1"}, ReportsPath+"?scope=mine"); s != http.StatusBadRequest {

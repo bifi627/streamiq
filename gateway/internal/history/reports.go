@@ -112,10 +112,10 @@ func (rs *Reports) add(now time.Time, rep Report) error {
 	}
 	rs.mu.Lock()
 	defer rs.mu.Unlock()
-	if err := os.MkdirAll(rs.Dir, 0o700); err != nil {
+	if err = os.MkdirAll(rs.Dir, 0o700); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(rs.Dir, "report-"+rep.ID+".json"), b, 0o600); err != nil {
+	if err = os.WriteFile(filepath.Join(rs.Dir, "report-"+rep.ID+".json"), b, 0o600); err != nil {
 		return err
 	}
 	_, err = rs.prune(now)
@@ -129,9 +129,9 @@ func (rs *Reports) read(now time.Time) ([]Report, error) {
 	files, err := rs.prune(now)
 	var out []Report
 	for _, f := range slices.Backward(files) {
-		b, err := os.ReadFile(f)
+		b, rerr := os.ReadFile(f)
 		var rep Report
-		if err == nil && json.Unmarshal(b, &rep) == nil && rep.GatewayID == rs.Gateway {
+		if rerr == nil && json.Unmarshal(b, &rep) == nil && rep.GatewayID == rs.Gateway {
 			out = append(out, rep)
 		}
 	}

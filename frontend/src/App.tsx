@@ -223,15 +223,19 @@ const gatewayRoute = createRoute({
 const libraryRoute = createRoute({
   getParentRoute: () => gatewayRoute,
   path: '/',
-  // ?q=<term>: the search field's text (LibraryHome.tsx).
+  // ?q=<term>: the search field's text; ?tag=<name>: the picked tag (LibraryHome.tsx).
   // A number too: the router JSON-parses ?q=1917.
-  validateSearch: (s: Record<string, unknown>): { q?: string } =>
-    (typeof s.q === 'string' || typeof s.q === 'number') && s.q !== ''
-      ? { q: String(s.q) }
-      : {},
+  validateSearch: (s: Record<string, unknown>): { q?: string; tag?: string } =>
+    Object.fromEntries(
+      (['q', 'tag'] as const).flatMap((k) =>
+        (typeof s[k] === 'string' || typeof s[k] === 'number') && s[k] !== ''
+          ? [[k, String(s[k])]]
+          : [],
+      ),
+    ),
   component: function Library() {
-    const { q } = libraryRoute.useSearch()
-    return <LibraryHome q={q} />
+    const { q, tag } = libraryRoute.useSearch()
+    return <LibraryHome q={q} tag={tag} />
   },
 })
 const itemRoute = createRoute({

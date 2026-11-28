@@ -345,7 +345,10 @@ mode only the chips; any error (an old gateway's 404) shows nothing.
   `onKeyDown={arrowFocus}` (`frontend/src/shared/focus.ts`) on a container.
 - Library home (`features/library/LibraryHome.tsx` + `Home.tsx`): a search field the title row's
   Search button opens (`?q=`, the current gateway's movies, series and episodes via
-  `/Items?searchTerm=`, in a section per type; its results replace the rows), then Continue watching (the Resume spot + up to 3 more; stacked on a phone), Next up
+  `/Items?searchTerm=`, in a section per type; its results replace the rows), a Tags button
+  while the gateway has tags (#1039, `TagFilter.tsx`, decisions in `tagpick.ts`): its list picks
+  one (`?tag=`; one of search or tag at a time), whose movies, series and episodes (one
+  `/Items?ids=` call; gone ones left out) replace the rows, then Continue watching (the Resume spot + up to 3 more; stacked on a phone), Next up
   (`/Shows/NextUp` without in-progress episodes; hidden when empty), Favorites
   (hidden when empty; the heart on a movie/series page sets `IsFavorite` via UserData), Recently
   added, Library (photo libraries left out), each a row that scrolls sideways.

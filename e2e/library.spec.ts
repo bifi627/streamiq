@@ -11,7 +11,8 @@
 // are elsewhere (shell spec, FE / Go tests). Favorites: the heart (also in TV mode) and its shelf;
 // per user: multi-user.spec. Watch history: a view per playback after 10 s (a replay within 3 h
 // is the same one), its page (also TV mode). Tags: chips, add/remove, TV mode read-only; seen by
-// another member: multi-user.spec. The Library home's tag filter (also the D-pad in TV mode).
+// another member: multi-user.spec. The Library home's tag filter (also the D-pad in TV mode)
+// and its removal of gone items' tags.
 import type { Page, WebSocket } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import {
@@ -779,7 +780,7 @@ test('tags: chips on a movie, a series and an episode page; the Tags button open
   await expect(page.getByRole('button', { name: /^Remove tag/ })).toHaveCount(0)
 })
 
-test('tag filter: no tags, no button; ?tag= lists its movie, series and episode (a gone item left out) in place of the shelves and survives Back; clearing brings them back; the D-pad in TV mode (#1039) @library', async ({
+test('tag filter: no tags, no button; ?tag= lists its movie, series and episode (a gone item left out, its tags removed: #1044) in place of the shelves and survives Back; clearing brings them back; the D-pad in TV mode (#1039) @library', async ({
   paired,
 }) => {
   const { page } = paired
@@ -803,23 +804,25 @@ test('tag filter: no tags, no button; ?tag= lists its movie, series and episode 
   )
   const [ep] = await get(`/Shows/${must(series, 'series').Id}/Episodes`)
   const gone = 'f'.repeat(32) // an id Jellyfin doesn't have
-  for (const id of [must(clip, 'clip').Id, series.Id, must(ep, 'ep').Id, gone])
+  const tag = async (id: string, tags: string[]) =>
     expect(
-      (
-        await viaTunnel(
-          page,
-          `/streamiq/tags/${id}`,
-          { tags: ['e2e-fun'] },
-          'PUT',
-        )
-      ).status,
+      (await viaTunnel(page, `/streamiq/tags/${id}`, { tags }, 'PUT')).status,
     ).toBe(204)
+  for (const id of [must(clip, 'clip').Id, series.Id, must(ep, 'ep').Id])
+    await tag(id, ['e2e-fun'])
+  await tag(gone, ['e2e-fun', 'e2e-gone'])
   await page.reload() // the tags are cached
 
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   await toggle.click()
+  await expect(chip).toHaveText(['e2e-fun', 'e2e-gone'])
+  await chip.first().click()
+  // The filter removes the gone item's tags: e2e-gone, only its, leaves the list.
   await expect(chip).toHaveText(['e2e-fun'])
-  await chip.click()
+  const left = JSON.parse((await viaTunnel(page, '/streamiq/tags')).body) as {
+    itemIds: string[]
+  }[]
+  expect(left.flatMap((t) => t.itemIds)).not.toContain(gone)
   await expect(page).toHaveURL(/\?tag=e2e-fun$/)
   await expect(chip).toHaveAttribute('aria-pressed', 'true')
   await expect(recent(page)).toBeHidden()

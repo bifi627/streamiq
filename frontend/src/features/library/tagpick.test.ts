@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Item } from './items.ts'
 import {
+  goneIds,
   panelOf,
   press,
   shownTag,
@@ -109,4 +110,10 @@ test('shownTag: a search term wins over a tag', () => {
   assert.equal(shownTag(null, 'funny'), 'funny')
   assert.equal(shownTag('term', 'funny'), undefined)
   assert.equal(shownTag(null), undefined)
+})
+
+test('goneIds: the ids the answer left out', () => {
+  const items = [{ Id: 'a' }] as Item[]
+  assert.deepEqual(goneIds(['a', 'b'], items), ['b'])
+  assert.deepEqual(goneIds(['a'], items), [])
 })

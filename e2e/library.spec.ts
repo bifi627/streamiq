@@ -11,7 +11,8 @@
 // are elsewhere (shell spec, FE / Go tests). Favorites: the heart (also in TV mode) and its shelf;
 // per user: multi-user.spec. Watch history: a view per playback after 10 s (a replay within 3 h
 // is the same one), its page (also TV mode). Tags: chips, add/remove, TV mode read-only; seen by
-// another member: multi-user.spec. The Library home's tag filter (also the D-pad in TV mode) and its removal of gone items' tags.
+// another member: multi-user.spec. The Library home's tag filter (also the D-pad in TV mode)
+// and its removal of gone items' tags.
 import type { Page, WebSocket } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import {

@@ -3,7 +3,7 @@
 // the Settings checkbox or `?debug`. Toggles live in localStorage
 // because a TV can't edit the URL.
 
-import { ahead, keep, lag, type Sample } from './problem'
+import { ahead, keep, lag, type Sample } from './problem.ts'
 
 export type Req = {
   path: string

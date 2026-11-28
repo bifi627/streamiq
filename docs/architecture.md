@@ -348,7 +348,7 @@ mode only the chips; any error (an old gateway's 404) shows nothing.
   `/Items?searchTerm=`, in a section per type; its results replace the rows), a Tags button
   while the gateway has tags (#1039, `TagFilter.tsx`, decisions in `tagpick.ts`): its list picks
   one (`?tag=`; one of search or tag at a time), whose movies, series and episodes (one
-  `/Items?ids=` call; gone ones left out) replace the rows, then Continue watching (the Resume spot + up to 3 more; stacked on a phone), Next up
+  `/Items?ids=` call; gone ones left out and their tags removed on the gateway, #1044) replace the rows, then Continue watching (the Resume spot + up to 3 more; stacked on a phone), Next up
   (`/Shows/NextUp` without in-progress episodes; hidden when empty), Favorites
   (hidden when empty; the heart on a movie/series page sets `IsFavorite` via UserData), Recently
   added, Library (photo libraries left out), each a row that scrolls sideways.

@@ -2,7 +2,8 @@
 // (fixtures.ts `paired`): the dock on the library (bar, request table + log,
 // stays open), the /diagnostics report with its probe and connection test (direct
 // with its line in the gateway's history, forced relay), the dock's Force relay over
-// a real library tunnel with the badge, Copy report, a never-paired browser's report. The panel flag is
+// a real library tunnel with the badge, Copy report, Send to gateway (a problem report,
+// then in Activity with its Copy), a never-paired browser's report. The panel flag is
 // arranged in localStorage (its Settings toggle is shell.spec's); the tunnel
 // report's edge cases are gateway/internal/sessions and history.
 import type { Page } from '@playwright/test'
@@ -13,6 +14,7 @@ import {
   openDock,
   openLibrary,
   historyTunnels,
+  problemReports,
   signedInPage,
 } from './helpers.ts'
 
@@ -150,6 +152,43 @@ test('Copy report: the clipboard holds the report @diagnostics', async ({
   const copied = await page.evaluate(() => navigator.clipboard.readText())
   // A Windows clipboard holds CRLF line ends.
   expect(copied.replaceAll('\r\n', '\n')).toBe(await report(page).textContent())
+})
+
+test('Send to gateway (#1033): a problem report on the gateway, in Activity with Copy @diagnostics', async ({
+  paired,
+}) => {
+  const { page, user, gateway } = paired
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  // Activity before: a gateway without reports shows no list.
+  await openActivity(page)
+  await expect(page.getByRole('table', { name: 'Tunnels' })).toBeVisible()
+  await expect(page.getByText(/^Problem reports/)).toHaveCount(0)
+  await page.goto(appUrl('/diagnostics'))
+  await expect(report(page)).toContainText(/codecs: h264 .* L\d/) // probe done: the report is final
+  await page.getByRole('button', { name: 'Send to gateway' }).click()
+  await expect(page.getByText('Sent', { exact: true })).toBeVisible()
+  const [stored] = problemReports(gateway.stateDir)
+  expect(stored, JSON.stringify(stored)).toMatchObject({
+    kind: 'diagnostics',
+    gatewayVersion: expect.any(String),
+    health: { jellyfinReachable: expect.any(Boolean) },
+  })
+  expect(stored.text).toMatch(
+    /^StreamIQ problem report\nbuild: \S+\nbrowser: .*\nscreen: .*\ncodecs: h264 .*\nsettings: quality .*\nnetwork: .*\npage: \/diagnostics\n\ndiagnostics \(\d+\):\nStreamIQ diagnostics\n/,
+  )
+  expect(stored.text).not.toContain(user.email)
+  await openActivity(page)
+  const row = page.locator('summary', { hasText: /Diagnostics$/ })
+  await expect(row).toHaveCount(1)
+  await row.click()
+  await expect(page.getByText(/health at receipt: Jellyfin/)).toBeVisible()
+  await page.getByRole('button', { name: 'Copy', exact: true }).click()
+  await expect(page.getByText('Copied.', { exact: true })).toBeVisible()
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  // A Windows clipboard holds CRLF line ends.
+  expect(copied.replaceAll('\r\n', '\n')).toMatch(
+    /^gateway: .*\nreceived: [\s\S]*\n\nStreamIQ problem report\n/,
+  )
 })
 
 test('unpaired: a never-paired browser of the same user fails at connect @diagnostics', async ({

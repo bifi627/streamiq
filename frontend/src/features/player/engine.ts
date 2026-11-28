@@ -10,7 +10,7 @@ import Hls from 'hls.js'
 import { queryClient } from '../../shared/query'
 import { AppError, toAppError } from '../../shared/errors'
 import { tunnelJson } from '../../shared/tunnel'
-import { event, failLoads, watchVideo } from '../../shared/diag'
+import { diag, event, failLoads, watchVideo } from '../../shared/diag'
 import { compatibleOn, dataSaverOn, quality } from '../../shared/settings'
 import type { Speed } from '../../shared/speed'
 import type { ProfileIn } from '../../generated/pairing'
@@ -172,6 +172,7 @@ export class Engine {
       this.close()
       unremote?.()
       unwatch()
+      diag.playback = ''
       clearInterval(state)
       // The pages left behind refetch, after the exit save.
       playback.set(gatewayId, { at, saved: unresume() })
@@ -341,6 +342,7 @@ export class Engine {
     })
     this.emit()
     transcodeParams(params, d.videoCopy, o.limited, o.cap)
+    diag.playback = `item ${this.itemId} · video ${sv?.Codec ?? '?'} ${size.width}x${size.height} · quality ${this.q} · ${d.videoCopy ? 'remux' : `transcode to ≤${params.get('MaxHeight') ?? '?'}p ${params.get('VideoBitrate')} bps`} (${d.text})`
     if (!d.videoCopy)
       event(
         `transcode to ≤${params.get('MaxHeight') ?? '?'}p, ${params.get('VideoBitrate')} bps`,

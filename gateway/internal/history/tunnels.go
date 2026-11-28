@@ -1,7 +1,6 @@
 package history
 
 import (
-	"errors"
 	"log"
 	"net/http"
 	"slices"
@@ -56,14 +55,8 @@ func (t *Tunnels) recent(now time.Time) ([]Tunnel, error) {
 // most TunnelLimit. Who asks comes from the session, never the request.
 func (t *Tunnels) ServeList(w http.ResponseWriter, r *http.Request) {
 	who := tunnel.SessionOf(r)
-	scope := r.URL.Query()["scope"]
-	household := len(scope) > 0 && scope[0] == "household"
-	switch {
-	case len(scope) > 0 && !household:
-		tunnel.Fail(w, http.StatusBadRequest, errors.New("tunnels: unknown scope"))
-		return
-	case household && who.Role != tunnel.Admin:
-		tunnel.Fail(w, http.StatusForbidden, errors.New("tunnels: the household scope is admin-only"))
+	household, ok := scope(w, r, "tunnels")
+	if !ok {
 		return
 	}
 	rows, err := t.recent(time.Now())

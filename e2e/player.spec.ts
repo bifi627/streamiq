@@ -1,7 +1,7 @@
 // The player, on a paired browser with its own gateway (fixtures.ts
 // `paired`): the privacy badge (+ inline fullscreen's title), the profile line, the deep link (inline + the old /play/) + Back key,
 // the bar's controls, volume, quality, a dropped tunnel, compatible mode (+ the transcode report), Auto on a slow link, the
-// speed test's cache and Off setting, data saver, audio, auto audio, subtitles and next episode. Per-device settings
+// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode and Report a problem. Per-device settings
 // are arranged in localStorage before the app loads (their toggles on /settings/playback are
 // shell.spec's). Movies → clip → Play and the Resume spot are smoke.spec's;
 // Play on TV is the screen spec's, rung choice and decisions profile.test.ts's.
@@ -17,6 +17,7 @@ import {
   openGateway,
   openLibrary,
   pitch,
+  problemReports,
   videoTime,
   type User,
 } from './helpers.ts'
@@ -644,4 +645,32 @@ test('next episode (#205, #344, #378): the following one, across seasons; none a
   await expect(
     a.getByRole('button', { name: /StreamIQ Test Series/ }),
   ).toBeVisible()
+})
+
+test('Report a problem (#1033): from the menu by remote, the last minutes to the gateway, playback goes on @player', async ({
+  paired,
+}) => {
+  const { page, gateway } = paired
+  await play(page, CLIP, 5) // a few samples, every 2 s
+  await menu(page)
+  const entry = page.getByRole('menuitem', { name: /^Report a problem/ })
+  // The remote's ↓ from Quality: Audio, Subtitles (the clip has both), then the entry.
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown')
+  await expect(entry).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(entry).toContainText('Sent')
+  const t = await videoTime(page)
+  await expect.poll(() => videoTime(page)).toBeGreaterThan(t + 0.5) // still plays
+  const [r] = problemReports(gateway.stateDir)
+  expect(r.kind).toBe('playback')
+  expect(r.text).toMatch(/^StreamIQ problem report\nbuild: /)
+  expect(r.text).toMatch(
+    /\nplayback: item \w+ · video h264 640x360 · quality Auto · remux /,
+  )
+  expect(r.text).toMatch(
+    /\nsamples, every 2 s \(\d+\):\n.* t=\d+\.\d dropped=\d+\/\d+ lag=\d+ms ahead=[\d.]+s ready=\d inflight=\d+\n/,
+  )
+  expect(r.text).toMatch(/\nevents \(\d+\):\n[\s\S]*video playing/)
+  expect(r.text).toMatch(/\ntunnel requests \(\d+\):\n.* \/\S+ \d+ ms HTTP 200/)
+  expect(r.text).not.toMatch(/\?\S*(api_key|ApiKey|token)=/i)
 })

@@ -144,6 +144,7 @@ func TestGatewayAPIRoutes(t *testing.T) {
 		&history.Health{Store: &history.Store{Dir: filepath.Join(dir, history.Dir), Kind: "health"}},
 		&history.Tunnels{Store: &history.Store{Dir: filepath.Join(dir, history.Dir), Kind: "tunnels"}},
 		&history.Views{Store: &history.Store{Dir: filepath.Join(dir, history.Dir), Kind: "views"}},
+		&history.Reports{Dir: filepath.Join(dir, history.Dir)},
 		&jellyfin.Setup{StateDir: dir}, // not set up by the gateway: a user's Jellyfin
 		tg,
 	)
@@ -161,6 +162,9 @@ func TestGatewayAPIRoutes(t *testing.T) {
 		{tunnel.Member, "GET", history.SummaryPath, "", http.StatusForbidden},
 		{tunnel.Member, "POST", tunnel.ThroughputPath, `{"throughputKbps":5}`, http.StatusNoContent},
 		{tunnel.Admin, "GET", history.SummaryPath, "", http.StatusOK},
+		{tunnel.Member, "GET", history.ReportsPath, "", http.StatusOK},
+		{tunnel.Member, "GET", history.ReportsPath + "?scope=household", "", http.StatusForbidden},
+		{tunnel.Admin, "GET", history.ReportsPath + "?scope=household", "", http.StatusOK},
 		{tunnel.Member, "GET", screen.ScreensPath, "", http.StatusOK},
 		{tunnel.Member, "GET", tags.TagsPath, "", http.StatusOK},
 		{tunnel.Member, "PUT", tags.TagsPath + "/0123456789abcdef0123456789abcdef", `{"tags":["a"]}`, http.StatusNoContent},

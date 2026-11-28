@@ -3,8 +3,11 @@
 // the Settings checkbox or `?debug`. Toggles live in localStorage
 // because a TV can't edit the URL.
 
+import { ahead, keep, lag, type Sample } from './problem.ts'
+
 export type Req = {
   path: string
+  at: number // Date.now() at the start
   t0: number
   ms?: number
   opened: boolean
@@ -18,6 +21,7 @@ export const diag = {
   media: '', // <video> state while the player is open
   sb: '', // hls.js per-SourceBuffer ranges + fragment counters
   frames: '', // dropped/total video frames while the player is open
+  playback: '', // what the player plays (engine.ts), for a problem report
   cpu: '', // sampler, only while diagnostics is on
   memory: '', // Chromium only
   lastRun: '', // "last run ended without closing the page: …"
@@ -43,8 +47,17 @@ const push = <T>(a: T[], x: T, max: number) => {
   if (a.length > max) a.shift()
 }
 
+/** The last 5 minutes of events and tunnel requests, for a problem report
+ * (problem.ts): the dock's rings above are shorter. */
+export const recent = {
+  events: [] as { at: number; line: string }[],
+  reqs: [] as Req[],
+  samples: [] as Sample[],
+}
+
 export function event(msg: string) {
   push(diag.events, `${new Date().toLocaleTimeString()} ${msg}`, 50)
+  keep(recent.events, { at: Date.now(), line: msg })
   changed()
 }
 
@@ -78,6 +91,7 @@ export function watchVideo(v: HTMLVideoElement) {
       `video ${e.type}${v.error ? ` (code ${v.error.code} ${v.error.message})` : ''} @${v.currentTime.toFixed(1)}`,
     )
   names.forEach((n) => v.addEventListener(n, on))
+  const unsample = sample(v)
   const t = setInterval(() => {
     // The decoder runs off the main thread: dropped frames are how its strain shows.
     const q = v.getVideoPlaybackQuality?.()
@@ -90,6 +104,7 @@ export function watchVideo(v: HTMLVideoElement) {
   return () => {
     names.forEach((n) => v.removeEventListener(n, on))
     clearInterval(t)
+    unsample()
     diag.media = ''
     diag.frames = ''
     diag.sb = ''
@@ -97,14 +112,57 @@ export function watchVideo(v: HTMLVideoElement) {
   }
 }
 
+// The lag timer: a block of the main thread longer than LAG_MS between two
+// samples still shows as that sample's lag.
+const LAG_MS = 100
+const SAMPLE_MS = 2000
+
+/** Keeps recent.samples of v, every SAMPLE_MS; returns the stop function. */
+function sample(v: HTMLVideoElement) {
+  recent.samples.length = 0 // a playback's samples only: the report names one item
+  let prev = performance.now()
+  let last = prev
+  let worst = 0
+  // The tick after a hidden spell is late too, also when timers stopped outright.
+  let hidden = document.hidden
+  const hide = () => (hidden ||= document.hidden)
+  document.addEventListener('visibilitychange', hide)
+  const t = setInterval(() => {
+    const now = performance.now()
+    worst = Math.max(worst, lag(now - prev - LAG_MS, hidden || document.hidden))
+    hidden = document.hidden
+    prev = now
+    if (now - last < SAMPLE_MS) return
+    last = now
+    const q = v.getVideoPlaybackQuality?.()
+    keep(recent.samples, {
+      at: Date.now(),
+      t: v.currentTime,
+      dropped: q?.droppedVideoFrames ?? 0,
+      total: q?.totalVideoFrames ?? 0,
+      lagMs: worst,
+      ahead: ahead(v.buffered, v.currentTime),
+      ready: v.readyState,
+      inFlight: diag.inFlight,
+    })
+    worst = 0
+  }, LAG_MS)
+  return () => {
+    clearInterval(t)
+    document.removeEventListener('visibilitychange', hide)
+  }
+}
+
 /** Tracks one tunnel request; call the returned functions as it progresses. */
 export function request(url: string) {
   const r: Req = {
     path: url.split('?')[0],
+    at: Date.now(),
     t0: performance.now(),
     opened: false,
   }
   push(diag.reqs, r, 20)
+  keep(recent.reqs, r)
   diag.inFlight++
   diag.peak = Math.max(diag.peak, diag.inFlight)
   changed()

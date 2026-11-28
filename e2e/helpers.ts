@@ -520,6 +520,17 @@ export async function openHouseholds(p: Page) {
 }
 
 /** The overview → the active household's details → its Activity tile, open. */
+/** The problem reports the gateway keeps (history/report-*.json), oldest first. */
+export function problemReports(stateDir: string): Record<string, any>[] {
+  const dir = path.join(stateDir, 'history')
+  if (!fs.existsSync(dir)) return []
+  return fs
+    .readdirSync(dir)
+    .filter((f) => /^report-.*\.json$/.test(f))
+    .sort()
+    .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')))
+}
+
 export async function openActivity(p: Page) {
   await openHouseholds(p)
   await p.locator('li.card.hh.active').getByRole('link').click()

@@ -2435,7 +2435,8 @@ html.tv .episode:focus-visible {
 .diagnostics .card > button {
   align-self: flex-start;
 }
-.diagnostics .report {
+.diagnostics .report,
+.activity .report {
   align-self: stretch;
   margin: 0;
   padding: var(--sp-3);
@@ -2607,4 +2608,17 @@ html.tv .episode:focus-visible {
 }
 .activity tbody tr + tr td {
   border-top: 1px solid var(--surface-2);
+}
+.activity .reports {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.activity .reports h3 {
+  margin: 0;
+}
+.activity .reports details[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
 }

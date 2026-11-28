@@ -485,6 +485,21 @@ item page's view count); not a Jellyfin id, or the parameter twice → `400`. A 
 than `?itemId=` ignores it (the client counts only that item's rows); one older than these
 answers `404`.
 
+**`POST /streamiq/reports`** (#1033) `{ "kind": "playback" | "diagnostics", "text" }` →
+`204`: a problem report the user sent by hand (the player's "Report a problem",
+/diagnostics' "Send to gateway"), stored unparsed as `state/history/report-<unix nanos>-<rand>.json`
+with the gateway's time, the session's user, device (client key + its pairing name), tunnel
+(the session it arrived on and its route), the gateway version and a health sample taken on
+receipt (the fields of a `GET /streamiq/health` row, not a stored one). The newest 20 of the
+last 30 days are kept. The body is capped by the tunnel's request body (64 KiB, `413`; the
+web app trims the oldest lines to fit), not JSON / an unknown kind / an empty text → `400`,
+no user on the session → `403`. A gateway older than this answers `404` (the web app says
+it couldn't be sent).
+**`GET /streamiq/reports[?scope=household]`** (#1033) → `200` `[{ "id", "gatewayId", "at",
+"device", "deviceKey", "tunnel", "route", "kind", "gatewayVersion", "health", "text" }]`,
+newest first: like `GET /streamiq/tunnels`, the session's user's own, or (admin only,
+`403` for a member, another value `400`) every member's with `userId`; another enrollment's
+reports are never answered.
 **`GET /streamiq/tags`** (#1038) → `200` `[{ "name", "itemIds" }]`: every tag on the gateway
 with the Jellyfin items that carry it, by name (case-insensitively). Tags are the gateway's,
 shared by every session, admin or member (`state/tags.json`).

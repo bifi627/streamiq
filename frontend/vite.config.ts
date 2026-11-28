@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
@@ -16,6 +17,20 @@ const policy = (dev: boolean) =>
     authDomain:
       env.VITE_FIREBASE_AUTH_DOMAIN ?? 'demo-streamiq.firebaseapp.com',
   })
+
+// The commit the bundle is built from, for a problem report: Railway passes its own
+// (Dockerfile ARG; the build context has no .git), elsewhere git says.
+function build() {
+  const sha = env.RAILWAY_GIT_COMMIT_SHA
+  if (sha) return sha.slice(0, 12)
+  try {
+    return execSync('git rev-parse --short=12 HEAD', { stdio: 'pipe' })
+      .toString()
+      .trim()
+  } catch {
+    return 'unknown'
+  }
+}
 
 // The build's policy goes into csp.txt for the API to send; `vite preview` sends that file.
 const cspFile: Plugin = {
@@ -36,6 +51,7 @@ const cspFile: Plugin = {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), cspFile],
+  define: { __BUILD__: JSON.stringify(build()) },
   server: { headers: { 'Content-Security-Policy': policy(true) } },
   // Not server's: cspFile sends the build's.
   preview: { headers: {} },

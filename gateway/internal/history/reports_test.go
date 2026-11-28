@@ -1,0 +1,152 @@
+package history
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"streamiq/gateway/internal/tunnel"
+)
+
+func reportsAPI(rs *Reports) *tunnel.Router {
+	rt := tunnel.NewRouter()
+	rt.Handle("GET "+ReportsPath, http.HandlerFunc(rs.ServeList))
+	rt.Handle("POST "+ReportsPath, http.HandlerFunc(rs.ServeAdd))
+	return rt
+}
+
+func send(rt *tunnel.Router, who tunnel.Session, kind, text string) int {
+	b, _ := json.Marshal(AddReport{Kind: kind, Text: text})
+	s, _, _, _ := tunnel.Do(rt, who, "POST", ReportsPath, string(b))
+	return s
+}
+
+func TestAReportKeepsTheGatewaysSideAndTheTextUnparsed(t *testing.T) {
+	cpu, n := 12.5, 2
+	samples := 0
+	rs := &Reports{Dir: t.TempDir(), Gateway: "g1", Version: "1.2.3", Sample: func(context.Context) Sample {
+		samples++
+		return Sample{Jellyfin: Jellyfin{Reachable: true, Version: "10.11"}, Transcodes: &n, CPU: &cpu}
+	}}
+	rt := reportsAPI(rs)
+	who := tunnel.Session{
+		ID: "s1", User: "u1", Key: "fp1", Name: func() string { return "Mi TV" },
+		Route: func() string { return "relay" },
+	}
+	text := "StreamIQ problem report\n{\"not\": parsed}\n"
+	if s := send(rt, who, "playback", text); s != http.StatusNoContent {
+		t.Fatalf("POST: %d", s)
+	}
+	_, rows := get[[]Report](t, rt, who, ReportsPath)
+	if len(rows) != 1 || samples != 1 {
+		t.Fatalf("rows %d, samples taken %d", len(rows), samples)
+	}
+	r := rows[0]
+	if r.Text != text || r.Kind != "playback" || r.Device != "Mi TV" || r.DeviceKey != "fp1" ||
+		r.Tunnel != "s1" || r.Route != "relay" || r.GatewayVersion != "1.2.3" || r.UserID != "" ||
+		time.Since(r.At) > time.Minute {
+		t.Fatalf("report %+v", r)
+	}
+	h := r.Health
+	if !*h.JellyfinReachable || *h.Transcodes != 2 || *h.CPU != 12.5 || *h.GatewayVersion != "1.2.3" {
+		t.Fatalf("health %+v", h)
+	}
+}
+
+func TestAReportIsRefusedOverTheLimitOrMalformed(t *testing.T) {
+	rs := &Reports{Dir: t.TempDir()}
+	rt := reportsAPI(rs)
+	u := tunnel.Session{User: "u1"}
+	for _, c := range []struct {
+		who        tunnel.Session
+		kind, text string
+		want       int
+	}{
+		{u, "playback", strings.Repeat("x", tunnel.MaxBody), http.StatusRequestEntityTooLarge},
+		{u, "other", "x", http.StatusBadRequest},
+		{u, "diagnostics", "", http.StatusBadRequest},
+		{tunnel.Session{}, "playback", "x", http.StatusForbidden},
+	} {
+		if s := send(rt, c.who, c.kind, c.text); s != c.want {
+			t.Errorf("%s (%d bytes): %d, want %d", c.kind, len(c.text), s, c.want)
+		}
+	}
+	if files, _ := filepath.Glob(filepath.Join(rs.Dir, "*")); len(files) != 0 {
+		t.Fatalf("stored %v", files)
+	}
+}
+
+func TestTheReportsKeepTheNewest20Of30Days(t *testing.T) {
+	rs := &Reports{Dir: t.TempDir()}
+	now := time.Now().UTC()
+	old := Report{UserID: "u1", Text: "old"}
+	if err := rs.add(now.AddDate(0, 0, -ReportDays-1), old); err != nil {
+		t.Fatal(err)
+	}
+	for i := range ReportLimit + 2 {
+		if err := rs.add(now.Add(time.Duration(i)*time.Second), Report{UserID: "u1", Text: fmt.Sprint(i)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files, _ := filepath.Glob(filepath.Join(rs.Dir, "report-*.json"))
+	rows, err := rs.read(now)
+	if err != nil || len(files) != ReportLimit || len(rows) != ReportLimit {
+		t.Fatalf("files %d, rows %d, %v", len(files), len(rows), err)
+	}
+	if rows[0].Text != fmt.Sprint(ReportLimit+1) || rows[ReportLimit-1].Text != "2" {
+		t.Fatalf("newest %q, oldest %q: want newest first, the first two gone", rows[0].Text, rows[ReportLimit-1].Text)
+	}
+	// A report past 30 days goes on a read, too.
+	rows, _ = rs.read(now.AddDate(0, 0, ReportDays).Add(time.Minute))
+	if len(rows) != 0 {
+		t.Fatalf("after 30 days: %d rows", len(rows))
+	}
+}
+
+func TestTheReportsListOwnOrHouseholdNewestFirst(t *testing.T) {
+	rs := &Reports{Dir: t.TempDir(), Gateway: "g1"}
+	rt := reportsAPI(rs)
+	for _, u := range []string{"u1", "u2", "u1"} {
+		if s := send(rt, tunnel.Session{User: u}, "diagnostics", "from "+u); s != http.StatusNoContent {
+			t.Fatal(s)
+		}
+	}
+	// Another enrollment's report (a re-enrolled gateway) is never answered.
+	b, _ := json.Marshal(Report{ID: "x", GatewayID: "g0", UserID: "u1", At: time.Now()})
+	if err := os.WriteFile(
+		filepath.Join(rs.Dir, fmt.Sprintf("report-%019d-x.json", time.Now().UnixNano())),
+		b,
+		0o600,
+	); err != nil {
+		t.Fatal(err)
+	}
+	_, own := get[[]Report](t, rt, tunnel.Session{User: "u1", Role: tunnel.Member}, ReportsPath)
+	if len(own) != 2 || own[0].UserID != "" || !own[0].At.After(own[1].At) {
+		t.Fatalf("own: %+v", own)
+	}
+	if s, _ := get[[]Report](
+		t,
+		rt,
+		tunnel.Session{User: "u1", Role: tunnel.Member},
+		ReportsPath+"?scope=household",
+	); s != http.StatusForbidden {
+		t.Fatalf("member, household scope: %d", s)
+	}
+	if s, _ := get[[]Report](t, rt, tunnel.Session{User: "u1"}, ReportsPath+"?scope=mine"); s != http.StatusBadRequest {
+		t.Fatalf("unknown scope: %d", s)
+	}
+	_, all := get[[]Report](t, rt, tunnel.Session{User: "u9", Role: tunnel.Admin}, ReportsPath+"?scope=household")
+	if len(all) != 3 || all[1].UserID != "u2" || all[1].Text != "from u2" {
+		t.Fatalf("household: %+v", all)
+	}
+	_, none := get[[]Report](t, rt, tunnel.Session{}, ReportsPath)
+	if len(none) != 0 {
+		t.Fatalf("no user: %+v", none)
+	}
+}

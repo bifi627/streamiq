@@ -17,6 +17,7 @@ import { qualityOptions } from './quality'
 import type { Quality } from './profile'
 import { TICKS_PER_SECOND, type Item } from '../library/items'
 import { STALL_EVENTS, stalls } from './stall'
+import { useReport } from './useReport'
 
 const episodeLine = (i: Item) =>
   `S${i.ParentIndexNumber ?? '?'} · E${i.IndexNumber ?? '?'} ${i.Name}`
@@ -61,6 +62,7 @@ export function Player({
   const engine = useRef<Engine>(null)
   const series = onNext && item?.Type === 'Episode' ? item.SeriesId : undefined
   const next = useNext(itemId, series)
+  const report = useReport(pc)
   const stateRef = useRef(onState)
   useEffect(() => {
     stateRef.current = onState
@@ -137,6 +139,7 @@ export function Player({
                 },
               ]
             : []),
+          report,
         ]}
         onBack={() => onExit(item)}
         inline={inline}

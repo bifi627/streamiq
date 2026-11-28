@@ -62,7 +62,8 @@ export const Icon = ({ d }: { d: string }) => (
 const fill = (x: number) =>
   ({ '--p': `${Math.min(1, Math.max(0, x)) * 100}%` }) as CSSProperties
 
-/** One entry of the settings menu (quality, audio, subtitles). */
+/** One entry of the settings menu (quality, audio, subtitles), or an action
+ *  (`act`: runs on the main page, the menu stays open, `status` says how it went). */
 export type Setting = {
   name: string
   value: string
@@ -70,6 +71,7 @@ export type Setting = {
   /** What is in effect, shown next to the value (e.g. "Original 4K"). */
   status?: string
   pick: (value: string) => void
+  act?: () => void
 }
 
 /** The <video>'s state for the bar, kept in sync by its events; restores
@@ -183,10 +185,12 @@ function Menu({
             type="button"
             role="menuitem"
             data-focus={i === from}
-            onClick={() => open(i)}
+            onClick={() => (st.act ? st.act() : open(i))}
           >
             {st.name}
-            <small>{summary(st)}</small>
+            <small aria-live={st.act && 'polite'}>
+              {st.act ? st.status : summary(st)}
+            </small>
           </button>
         ))}
       </div>

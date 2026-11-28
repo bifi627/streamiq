@@ -19,7 +19,9 @@ import { pairInfo, pathLine } from '../../shared/stats'
 import { dataSaverOn } from '../../shared/settings'
 import { connect } from '../pairing/connect'
 import { isKind } from '../../shared/errors'
-import { useGateways } from '../gateways/api'
+import { useGateways, viaTunnel } from '../gateways/api'
+import { diagnosticsReport, sendReport } from '../../shared/sendProblem'
+import type { Sent } from '../../shared/problem'
 import { describe, probe } from '../player/profile'
 import { useHousehold } from '../households/household'
 import {
@@ -42,7 +44,6 @@ export function DiagnosticsPage() {
   const [running, setRunning] = useState(false)
   const navigate = useNavigate()
   const back = useBack(() => navigate({ to: '/settings', replace: true }))
-  const [copied, setCopied] = useState('')
   const { me } = useHousehold()
 
   useEffect(() => {
@@ -116,13 +117,6 @@ export function DiagnosticsPage() {
     gw,
   })
 
-  const copy = async () =>
-    setCopied(
-      (await copyText(report))
-        ? 'Copied.'
-        : 'Copy blocked: select the text below instead.', // insecure origin / old TV
-    )
-
   // The tokens' page layout: Settings' column of cards (.settings).
   return (
     <section className="settings diagnostics">
@@ -171,15 +165,7 @@ export function DiagnosticsPage() {
         </div>
       </div>
 
-      <div className="card">
-        <h2>Report</h2>
-        {/* left, under the heading: the D-pad's Down from the test reaches it */}
-        <button type="button" onClick={copy}>
-          Copy report
-        </button>
-        {copied && <p role="status">{copied}</p>}
-        <pre className="report">{report}</pre>
-      </div>
+      <ReportCard report={report} gatewayId={gatewayId} />
     </section>
   )
 }
@@ -211,5 +197,56 @@ function ForceRelay({ direct }: { direct: boolean }) {
         Force relay over TLS (443)
       </label>
     </>
+  )
+}
+
+// The report: copied, or sent to the selected gateway as a problem report.
+function ReportCard({
+  report,
+  gatewayId,
+}: {
+  report: string
+  gatewayId: string
+}) {
+  const [copied, setCopied] = useState('')
+  const [sent, setSent] = useState<Sent>('')
+  const copy = async () =>
+    setCopied(
+      (await copyText(report))
+        ? 'Copied.'
+        : 'Copy blocked: select the text below instead.', // insecure origin / old TV
+    )
+
+  const sendIt = async () => {
+    if (!gatewayId || sent === 'Sending…') return
+    setSent('Sending…')
+    setSent(
+      await sendReport(
+        (url, body) => viaTunnel(gatewayId, url, body),
+        async () => ({
+          kind: 'diagnostics',
+          text: await diagnosticsReport(report),
+        }),
+      ),
+    )
+  }
+
+  return (
+    <div className="card">
+      <h2>Report</h2>
+      {/* left, under the heading: the D-pad's Down from the test reaches it */}
+      <div className="actions">
+        <button type="button" onClick={copy}>
+          Copy report
+        </button>
+        {/* Over a tunnel: when the connection is what's broken, Copy stays the way out. */}
+        <button type="button" aria-disabled={!gatewayId} onClick={sendIt}>
+          Send to gateway
+        </button>
+      </div>
+      {copied && <p role="status">{copied}</p>}
+      {sent && <p role="status">{sent}</p>}
+      <pre className="report">{report}</pre>
+    </div>
   )
 }

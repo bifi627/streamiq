@@ -297,7 +297,7 @@ func instance(file string) error {
 // gatewayAPI is the gateway API's route table (docs/protocol.md); burst +
 // route are tunnel's own. status is GET /streamiq/status.
 func gatewayAPI(st *onboarding.State, remote *update.Remote, store *pairing.Store, status http.Handler,
-	health http.Handler, tunnels *history.Tunnels, views *history.Views, setup *jellyfin.Setup,
+	health http.Handler, tunnels *history.Tunnels, views *history.Views, reports *history.Reports, setup *jellyfin.Setup,
 ) *tunnel.Router {
 	rt := tunnel.NewRouter()
 	screen.Register(rt)
@@ -307,6 +307,8 @@ func gatewayAPI(st *onboarding.State, remote *update.Remote, store *pairing.Stor
 	rt.Handle("GET "+history.SummaryPath, http.HandlerFunc(tunnels.ServeSummary), tunnel.AdminOnly)
 	rt.Handle("GET "+history.ViewsPath, http.HandlerFunc(views.ServeList))
 	rt.Handle("POST "+history.ViewsPath, http.HandlerFunc(views.ServeAdd))
+	rt.Handle("GET "+history.ReportsPath, http.HandlerFunc(reports.ServeList))
+	rt.Handle("POST "+history.ReportsPath, http.HandlerFunc(reports.ServeAdd))
 	rt.Handle("POST "+onboarding.NamePath, http.HandlerFunc(st.ServeName), tunnel.AdminOnly)
 	rt.Handle("POST "+onboarding.RelayPath, http.HandlerFunc(st.ServeRelay), tunnel.AdminOnly)
 	rt.Handle("POST "+update.Path, remote, tunnel.AdminOnly)
@@ -429,7 +431,10 @@ func enrollAndServe(ctx context.Context, stateDir, api, compose string, key *ecd
 	go load.Run(ctx)
 	b := &box{setup: setup, compose: compose, sess: sess, load: load}
 	go b.record(ctx, health)
-	root.API = gatewayAPI(st, remote, store, b.status(started, store, remote), health, tunnels, views, setup)
+	reports := &history.Reports{
+		Dir: filepath.Join(stateDir, history.Dir), Gateway: st.GatewayID, Version: version, Sample: b.health,
+	}
+	root.API = gatewayAPI(st, remote, store, b.status(started, store, remote), health, tunnels, views, reports, setup)
 	token, err := localpage.Token(stateDir, lan)
 	if err != nil {
 		log.Fatalf("gateway: page token: %v", err)

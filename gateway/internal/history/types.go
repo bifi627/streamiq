@@ -71,3 +71,31 @@ type View struct {
 type AddView struct {
 	ItemID string `json:"itemId"`
 }
+
+// ReportsPath is the problem reports: POST sends one; GET answers the session user's own,
+// ?scope=household every member's (admin only).
+const ReportsPath = "/streamiq/reports"
+
+// AddReport is the body of POST /streamiq/reports.
+type AddReport struct {
+	Kind string `json:"kind" tstype:"'playback' | 'diagnostics'"`
+	Text string `json:"text"` // the browser's report, stored unparsed
+}
+
+// Report is one problem report a browser sent, as stored and as GET /streamiq/reports
+// answers it: its text plus the gateway's side when it arrived.
+type Report struct {
+	ID        string    `json:"id"`
+	GatewayID string    `json:"gatewayId"` // the enrollment that stored it, as on a tunnel line
+	At        time.Time `json:"at"`
+	// UserID: stored on every report, answered in the household scope only.
+	UserID         string    `json:"userId,omitempty"`
+	Device         string    `json:"device"`    // the client's pairing name when it sent it
+	DeviceKey      string    `json:"deviceKey"` // the client key fp
+	Tunnel         string    `json:"tunnel"`    // the broker session it arrived on
+	Route          string    `json:"route" tstype:"'relay' | 'lan' | 'direct' | ''"`
+	Kind           string    `json:"kind" tstype:"'playback' | 'diagnostics'"`
+	GatewayVersion string    `json:"gatewayVersion"`
+	Health         HealthRow `json:"health"` // sampled when the report arrived, not a stored row
+	Text           string    `json:"text"`
+}

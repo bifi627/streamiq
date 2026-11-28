@@ -88,3 +88,36 @@ export interface View {
 export interface AddView {
   itemId: string;
 }
+/**
+ * ReportsPath is the problem reports: POST sends one; GET answers the session user's own,
+ * ?scope=household every member's (admin only).
+ */
+export const ReportsPath = "/streamiq/reports";
+/**
+ * AddReport is the body of POST /streamiq/reports.
+ */
+export interface AddReport {
+  kind: 'playback' | 'diagnostics';
+  text: string; // the browser's report, stored unparsed
+}
+/**
+ * Report is one problem report a browser sent, as stored and as GET /streamiq/reports
+ * answers it: its text plus the gateway's side when it arrived.
+ */
+export interface Report {
+  id: string;
+  gatewayId: string; // the enrollment that stored it, as on a tunnel line
+  at: string;
+  /**
+   * UserID: stored on every report, answered in the household scope only.
+   */
+  userId: string | null;
+  device: string; // the client's pairing name when it sent it
+  deviceKey: string; // the client key fp
+  tunnel: string; // the broker session it arrived on
+  route: 'relay' | 'lan' | 'direct' | '';
+  kind: 'playback' | 'diagnostics';
+  gatewayVersion: string;
+  health: HealthRow; // sampled when the report arrived, not a stored row
+  text: string;
+}

@@ -1,0 +1,49 @@
+import type { Report } from '../../generated/history'
+
+// Activity's problem reports: each gateway's, as it keeps them (newest 20, 30 days).
+
+/** One gateway's reports; a gateway without any isn't listed. */
+export type GatewayReports = { id: string; name: string; reports: Report[] }
+
+/** An admin's Activity reads the household's. */
+export const reportsPath = (admin: boolean) =>
+  admin ? '/streamiq/reports?scope=household' : '/streamiq/reports'
+
+/** The gateways that have reports, in the given order. */
+export const withReports = (gs: GatewayReports[]) =>
+  gs.filter((g) => g.reports.length)
+
+export const reportWhen = (r: Report) =>
+  new Date(r.at).toLocaleString(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
+
+const KINDS: Record<string, string> = {
+  playback: 'Playback',
+  diagnostics: 'Diagnostics',
+}
+export const kind = (r: Report) => KINDS[r.kind] ?? r.kind
+
+const ROUTES: Record<string, string> = {
+  relay: 'relayed',
+  lan: 'direct (LAN)',
+  direct: 'direct',
+}
+
+const pct = (n: number | null) => (n === null ? '?' : `${Math.round(n)} %`)
+
+/** The gateway's side of a report: what Copy puts before the text. */
+export function gatewaySide(r: Report, gateway: string) {
+  const h = r.health
+  return [
+    `gateway: ${gateway} ${r.gatewayVersion || '?'}`,
+    `received: ${new Date(r.at).toLocaleString()} from ${r.device || 'an unnamed device'}`,
+    `tunnel: ${r.tunnel || '?'} (${ROUTES[r.route] ?? (r.route || '?')})`,
+    `health at receipt: Jellyfin ${h.jellyfinReachable ? `reachable ${h.jellyfinVersion ?? ''}`.trim() : 'unreachable'} · transcodes ${h.transcodes ?? '?'} · CPU ${pct(h.cpu)} · memory ${pct(h.memory)}`,
+  ].join('\n')
+}
+
+/** Copy takes both: the gateway's side, then the browser's text. */
+export const copyable = (r: Report, gateway: string) =>
+  `${gatewaySide(r, gateway)}\n\n${r.text}`

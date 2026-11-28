@@ -204,6 +204,21 @@ home's History button) reads `GET /streamiq/views`, then the items' titles and a
 `/Items?ids=` calls; views of an item gone from Jellyfin are left out. The item page's
 view count (#1013) reads `GET /streamiq/views?itemId=` and counts them (`viewCount`).
 
+**Problem reports** (#1033): the last 5 minutes of one browser's playback diagnostics, sent by
+hand to a gateway, for hitches seen only on one device (a TV without devtools). While the
+player is open `diag.ts` keeps a sample every 2 s (playhead, dropped/total frames, the worst
+main-thread lag from a 100 ms timer, buffered ahead, `readyState`, tunnel requests in
+flight) and, always, the events and tunnel requests (`recent`, 5 minutes, at most 2000
+each). `problem.ts` writes the text: the identity block (build = the commit, from Vite's
+`__BUILD__`: `RAILWAY_GIT_COMMIT_SHA` in the Dockerfile build, else git), the playback
+(`diag.playback`, set by the engine), then the samples, events and requests, query strings
+and emails scrubbed, the oldest lines cut to fit the 64 KiB request body. The player's
+settings menu sends it ("Report a problem", `useReport.ts`), /diagnostics sends its own
+report ("Send to gateway"). The gateway keeps it unparsed with its own side
+(`history.Reports`, one file per report in `state/history/`, so a backup carries them;
+newest 20, 30 days). Activity lists them per gateway (`ProblemReports.tsx`, own / household
+like the tunnels); a row opens the gateway's side and the text, with Copy.
+
 ## Gateway (native binary)
 
 - Native binaries, not a Docker sidecar: on Docker Desktop a containerized gateway gets

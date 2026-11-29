@@ -290,9 +290,7 @@ test('problem report head (#1049): diagnostics on, collapsed / on, open @diagnos
   const send = async () => {
     const n = problemReports(gateway.stateDir).length
     await page.getByRole('button', { name: 'Send to gateway' }).click()
-    await expect
-      .poll(() => problemReports(gateway.stateDir).length)
-      .toBe(n + 1)
+    await expect.poll(() => problemReports(gateway.stateDir).length).toBe(n + 1)
     return problemReports(gateway.stateDir)[n].text as string
   }
   expect(await send()).toContain('\ndiagnostics: on, collapsed\n')

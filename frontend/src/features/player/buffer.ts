@@ -1,4 +1,5 @@
 // The hls.js buffer settings of every load (hls.ts), in seconds and bytes.
+import type { HlsConfig } from 'hls.js'
 import { SKIP } from './keys.ts'
 
 export const BUFFER = {
@@ -16,4 +17,4 @@ export const BUFFER = {
   // quota, and from then on every append evicts first. 3 × SKIP: two
   // −10 s in a row still play from the buffer (a 10 s cap re-fetched).
   backBufferLength: 3 * SKIP,
-}
+} satisfies Partial<HlsConfig>

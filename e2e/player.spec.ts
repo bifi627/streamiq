@@ -687,7 +687,7 @@ test('back buffer (#1045): played media over 30 s behind the playhead leaves the
     w.segments = []
     const create = RTCPeerConnection.prototype.createDataChannel
     RTCPeerConnection.prototype.createDataChannel = function (l, o) {
-      const n = /\/hls1\/\w+\/(\d+)\./.exec(l)?.[1] // -1 = the init segment
+      const n = /\/hls1\/\w+\/(\d+)\./.exec(l)?.[1] // media segments, not the init one (-1)
       if (n) w.segments.push(n)
       return create.call(this, l, o)
     }
@@ -718,7 +718,7 @@ test('back buffer (#1045): played media over 30 s behind the playhead leaves the
   await expect.poll(() => videoTime(page)).toBeGreaterThan(31)
   // The segments of 30–50 s came once. ponytail: at the forward end hls.js
   // fetches its last one or two again, with or without the cap.
-  const rewound = (await segments()).filter((n) => +n >= 0 && +n * SEGMENT < 50)
+  const rewound = (await segments()).filter((n) => +n * SEGMENT < 50)
   expect(rewound).toEqual([...new Set(rewound)])
   expect(rewound.length).toBeGreaterThan(30 / SEGMENT)
 })

@@ -1,7 +1,7 @@
 // The player, on a paired browser with its own gateway (fixtures.ts
 // `paired`): the privacy badge (+ inline fullscreen's title), the profile line, the deep link (inline + the old /play/) + Back key,
 // the bar's controls, volume, quality, a dropped tunnel, compatible mode (+ the transcode report), Auto on a slow link, the
-// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode and Report a problem. Per-device settings
+// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode, Report a problem and the back buffer. Per-device settings
 // are arranged in localStorage before the app loads (their toggles on /settings/playback are
 // shell.spec's). Movies → clip → Play and the Resume spot are smoke.spec's;
 // Play on TV is the screen spec's, rung choice and decisions profile.test.ts's.
@@ -24,6 +24,9 @@ import {
 import { must } from './must.ts'
 
 const CLIP = 'streamiq e2e clip' // 30 s, 360p H.264, English 440 Hz + German 880 Hz, .en.srt
+const LONG = 'streamiq e2e long' // 120 s, 180p H.264 + AAC
+/** LONG's segment length, s: Jellyfin's 6 s, cut at its 3 s keyframes (stack.ts). */
+const SEGMENT = 6
 /** The diagnostics panel's flag (diag.ts): the dock with the player's log. */
 const DIAG = { 'streamiq.debug': '1' }
 
@@ -673,4 +676,49 @@ test('Report a problem (#1033): from the menu by remote, the last minutes to the
   expect(r.text).toMatch(/\nevents \(\d+\):\n[\s\S]*video playing/)
   expect(r.text).toMatch(/\ntunnel requests \(\d+\):\n.* \/\S+ \d+ ms HTTP 200/)
   expect(r.text).not.toMatch(/\?\S*(api_key|ApiKey|token)=/i)
+})
+
+test('back buffer (#1045): played media over 30 s behind the playhead leaves the buffer; −10 s twice plays from it @player', async ({
+  paired,
+}) => {
+  const { page } = paired
+  await page.addInitScript(() => {
+    const w = window as unknown as { segments: string[] }
+    w.segments = []
+    const create = RTCPeerConnection.prototype.createDataChannel
+    RTCPeerConnection.prototype.createDataChannel = function (l, o) {
+      const n = /\/hls1\/\w+\/(\d+)\./.exec(l)?.[1] // media segments, not the init one (-1)
+      if (n) w.segments.push(n)
+      return create.call(this, l, o)
+    }
+  })
+  await page.reload()
+  await play(page, LONG)
+  const video = page.locator('video')
+  const buffered = () =>
+    video.evaluate((v: HTMLVideoElement) => ({
+      behind: v.currentTime - v.buffered.start(0),
+      end: v.buffered.end(v.buffered.length - 1),
+    }))
+  const segments = () =>
+    page.evaluate(() => (window as unknown as { segments: string[] }).segments)
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true })
+  // The forward buffer, then a seek inside it: 50 s played or skipped over.
+  await expect.poll(async () => (await buffered()).end).toBeGreaterThan(55)
+  await button('Pause').click()
+  await video.evaluate((v: HTMLVideoElement) => (v.currentTime = 50))
+  await expect
+    .poll(async () => (await buffered()).behind)
+    .toBeLessThanOrEqual(30 + SEGMENT)
+  await button('Rewind 10 seconds').click()
+  await button('Rewind 10 seconds').click()
+  await expect.poll(() => videoTime(page)).toBeCloseTo(30, 0)
+  await button('Play').click()
+  await expect.poll(() => videoTime(page)).toBeGreaterThan(31)
+  // The segments of 30–50 s came once. ponytail: at the forward end hls.js
+  // fetches its last one or two again, with or without the cap.
+  const rewound = (await segments()).filter((n) => +n * SEGMENT < 50)
+  expect(rewound).toEqual([...new Set(rewound)])
+  expect(rewound.length).toBeGreaterThan(30 / SEGMENT)
 })

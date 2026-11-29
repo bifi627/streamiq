@@ -348,6 +348,13 @@ const ENCODE =
   '-f lavfi -i sine=frequency=880:duration=30 -map 0:v -map 1:a -map 2:a ' +
   '-c:v libx264 -pix_fmt yuv420p -c:a:0 mp2 -c:a:1 aac -shortest -metadata:s:a language=eng ' +
   '-metadata title="streamiq e2e mp2 default" "$D/streamiq e2e mp2 default.mkv" && ' +
+  // Long enough to see the back buffer trimmed; a keyframe every 3 s gives
+  // Jellyfin's 6 s segments (x264's default 25 s makes 25 s ones).
+  'D="/out/media/streamiq e2e long" && mkdir -p "$D" && ' +
+  `${FFMPEG} -loglevel error -y ` +
+  '-f lavfi -i testsrc=duration=120:size=320x180:rate=10 -f lavfi -i sine=frequency=440:duration=120 ' +
+  '-c:v libx264 -g 30 -pix_fmt yuv420p -c:a aac -shortest ' +
+  '-metadata title="streamiq e2e long" "$D/streamiq e2e long.mp4" && ' +
   'D="/out/media/streamiq e2e hevc ac3" && mkdir -p "$D" && ' +
   `${FFMPEG} -loglevel error -y ` +
   '-f lavfi -i testsrc=duration=5:size=320x180:rate=30 -f lavfi -i sine=frequency=440:duration=5 ' +

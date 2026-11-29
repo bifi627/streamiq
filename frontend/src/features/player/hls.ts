@@ -4,6 +4,7 @@
 // chain (onFailure, profile.ts).
 import Hls from 'hls.js'
 import { changed, diag, event, ranges } from '../../shared/diag'
+import { BUFFER } from './buffer'
 import { tunnelLoader } from './loader'
 import type { Failure } from './profile'
 import { covers, STUCK_APPENDS } from '../library/items'
@@ -21,16 +22,7 @@ export function newHls(
   const h = new Hls({
     loader: tunnelLoader(pc),
     startPosition: o.startPosition,
-    // hls.js grows the forward buffer up to 600 s for low bitrates; a TV's
-    // MSE quota fills long before that (bufferFullError on webOS).
-    maxMaxBufferLength: 60,
-    // Forward buffer = max(maxBufferSize (60 MB) in seconds at the level bitrate,
-    // maxBufferLength). The default 30 s floor is ~230 MB at 4K/60 Mbps, past
-    // Chrome's ~150 MB MSE quota (bufferFullError, re-fetches); a 4 s floor lets the
-    // 60 MB budget rule (≤ 8 Mbps still gets 60 s). No backBufferLength: the browser
-    // and hls.js evict played media on a full buffer (a 10 s cap made 1080p re-fetch
-    // on a seek back).
-    maxBufferLength: 4,
+    ...BUFFER,
   })
   h.on(Hls.Events.ERROR, (_e, e) => {
     event(

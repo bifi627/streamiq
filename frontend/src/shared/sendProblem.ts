@@ -1,5 +1,5 @@
 // Builds and sends a problem report (problem.ts) from this browser's state.
-import { diag, event, recent } from './diag'
+import { diag, diagState, event, mem, recent } from './diag'
 import {
   compatibleOn,
   dataSaver,
@@ -40,7 +40,12 @@ async function head() {
       raw: rawOn(),
       tv: tvOn(),
     },
+    diagnostics: diagState(),
     network: netInfo(),
+    memory: {
+      heap: mem(),
+      deviceGB: (navigator as { deviceMemory?: number }).deviceMemory,
+    },
     page: location.pathname,
   })
 }

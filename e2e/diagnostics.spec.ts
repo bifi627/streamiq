@@ -2,11 +2,12 @@
 // (fixtures.ts `paired`): the dock on the library (bar, request table + log,
 // stays open), the /diagnostics report with its probe and connection test (direct
 // with its line in the gateway's history, forced relay), the dock's Force relay over
-// a real library tunnel with the badge, Copy report, Send to gateway (a problem report,
+// a real library tunnel with the badge, the dock's once-a-second pacing and its instant
+// toggles, Copy report, Send to gateway (a problem report and its diagnostics line,
 // then in Activity with its Copy), a never-paired browser's report. The panel flag is
 // arranged in localStorage (its Settings toggle is shell.spec's); the tunnel
 // report's edge cases are gateway/internal/sessions and history.
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import {
   appUrl,
@@ -70,6 +71,94 @@ test('dock (#71, #230): bar, request table + log, stays open, links the report @
     .click()
   await expect(page).toHaveURL(/\/diagnostics$/)
   await expect(report(page)).toBeVisible()
+})
+
+/** diag.ts as the page loaded it (the e2e stack runs vite dev), as window.diag. */
+const loadDiag = (p: Page) =>
+  p.evaluate("import('/src/shared/diag.ts').then((d) => { window.diag = d })")
+type Diag = { event: (s: string) => void }
+
+test('dock pacing (#1049): at most one update a second, the last state of a burst within it @diagnostics', async ({
+  paired,
+}) => {
+  const { page } = paired
+  await page.addInitScript(() => localStorage.setItem('streamiq.debug', '1'))
+  await page.reload()
+  await openLibrary(page)
+  await openDock(page)
+  await loadDiag(page)
+  const r = await page.evaluate(async () => {
+    const diag = (window as unknown as { diag: Diag }).diag
+    const dock = document.querySelector('aside.dock') as Element
+    let updates = 0 // a React commit is one MutationObserver call
+    const obs = new MutationObserver(() => updates++)
+    obs.observe(dock, {
+      subtree: true,
+      attributes: true,
+      characterData: true,
+      childList: true,
+    })
+    const t0 = performance.now()
+    for (let i = 1; i <= 300; i++) {
+      diag.event(`burst ${i}`)
+      await new Promise((r) => setTimeout(r, 10))
+    }
+    // The dock's pending update runs before a 1 s timer started after the last
+    // event, however slow the runner: "within a second" without a wall clock.
+    const shown = await new Promise<boolean>((r) =>
+      setTimeout(() => {
+        const log = dock.querySelector('pre.dock-log')?.textContent ?? ''
+        r(log.includes('burst 300'))
+      }, 1000),
+    )
+    obs.disconnect()
+    return { updates, ms: performance.now() - t0, shown }
+  })
+  expect(r.shown).toBe(true)
+  expect(r.updates).toBeGreaterThan(1)
+  // Updates a second apart at least: a window of ms holds floor(ms / 1000) + 1,
+  // and a slow runner only makes ms longer.
+  expect(r.updates, JSON.stringify(r)).toBeLessThanOrEqual(
+    Math.floor(r.ms / 1000) + 1,
+  )
+})
+
+/** Clicks el just after a changed(), so the dock's next update waits out its
+ * second (diag.ts); el's state and the dock's once the click's microtasks ran,
+ * before any timer could. */
+const clickAtOnce = (el: Locator) =>
+  el.evaluate(async (e) => {
+    const diag = (window as unknown as { diag: Diag }).diag
+    diag.event('pace')
+    diag.event('pace')
+    ;(e as HTMLElement).click()
+    for (let i = 0; i < 5; i++) await Promise.resolve()
+    return {
+      checked: (e as HTMLInputElement).checked,
+      expanded: e.getAttribute('aria-expanded'),
+      dock: !!document.querySelector('aside.dock'),
+    }
+  })
+
+test('toggles show at once (#1049): Diagnostics panel, dock open/collapse, Force relay @diagnostics', async ({
+  paired,
+}) => {
+  const { page } = paired
+  await page.goto(appUrl('/settings'))
+  const panel = page.getByLabel('Diagnostics panel')
+  await expect(panel).not.toBeChecked()
+  await loadDiag(page)
+  expect(await clickAtOnce(panel)).toMatchObject({ checked: true, dock: true })
+  const bar = page.getByRole('button', { name: /^Diagnostics peer:/ })
+  expect(await clickAtOnce(bar)).toMatchObject({ expanded: 'true' })
+  const relay = page.getByLabel('Force relay (TURN) on next connect')
+  expect(await clickAtOnce(relay)).toMatchObject({ checked: true })
+  expect(await clickAtOnce(relay)).toMatchObject({ checked: false })
+  expect(await clickAtOnce(bar)).toMatchObject({ expanded: 'false' })
+  expect(await clickAtOnce(panel)).toMatchObject({
+    checked: false,
+    dock: false,
+  })
 })
 
 test('report, direct (#90, #115): probe, throughput, path, history line, no email @diagnostics', async ({
@@ -174,7 +263,7 @@ test('Send to gateway (#1033): a problem report on the gateway, in Activity with
     health: { jellyfinReachable: expect.any(Boolean) },
   })
   expect(stored.text).toMatch(
-    /^StreamIQ problem report\nbuild: \S+\nbrowser: .*\nscreen: .*\ncodecs: h264 .*\nsettings: quality .*\nnetwork: .*\npage: \/diagnostics\n\ndiagnostics \(\d+\):\nStreamIQ diagnostics\n/,
+    /^StreamIQ problem report\nbuild: \S+\nbrowser: .*\nscreen: .*\ncodecs: h264 .*\nsettings: quality .*\ndiagnostics: off\nnetwork: .*\nmemory: JS heap \d+ of \d+ MB · device [\d.]+ GB\npage: \/diagnostics\n\ndiagnostics \(\d+\):\nStreamIQ diagnostics\n/,
   )
   expect(stored.text).not.toContain(user.email)
   await openActivity(page)
@@ -189,6 +278,26 @@ test('Send to gateway (#1033): a problem report on the gateway, in Activity with
   expect(copied.replaceAll('\r\n', '\n')).toMatch(
     /^gateway: .*\nreceived: [\s\S]*\n\nStreamIQ problem report\n/,
   )
+})
+
+test('problem report head (#1049): diagnostics on, collapsed / on, open @diagnostics', async ({
+  paired,
+}) => {
+  const { page, gateway } = paired
+  await page.addInitScript(() => localStorage.setItem('streamiq.debug', '1'))
+  await page.goto(appUrl('/diagnostics'))
+  await expect(report(page)).toContainText(/codecs: h264 .* L\d/) // probe done
+  const send = async () => {
+    const n = problemReports(gateway.stateDir).length
+    await page.getByRole('button', { name: 'Send to gateway' }).click()
+    await expect
+      .poll(() => problemReports(gateway.stateDir).length)
+      .toBe(n + 1)
+    return problemReports(gateway.stateDir)[n].text as string
+  }
+  expect(await send()).toContain('\ndiagnostics: on, collapsed\n')
+  await openDock(page)
+  expect(await send()).toContain('\ndiagnostics: on, open\n')
 })
 
 test('unpaired: a never-paired browser of the same user fails at connect @diagnostics', async ({

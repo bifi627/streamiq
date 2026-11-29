@@ -4,6 +4,7 @@
 // because a TV can't edit the URL.
 
 import { ahead, keep, lag, type Sample } from './problem.ts'
+import { tellIn } from './pace.ts'
 
 export type Req = {
   path: string
@@ -30,17 +31,41 @@ export const diag = {
   peak: 0,
 }
 
+// Subscribers (the dock, /diagnostics) hear of changes at most once a second
+// (pace.ts): during playback changed() fires many times a second, and a re-render
+// per call is load on the slow device being measured. A flag toggle tells at once.
 let version = 0
+let told = -Infinity
+let timer: ReturnType<typeof setTimeout> | undefined
 const subs = new Set<() => void>()
+function tell() {
+  clearTimeout(timer)
+  timer = undefined
+  told = performance.now()
+  subs.forEach((f) => f())
+}
 export function changed() {
   version++
-  subs.forEach((f) => f())
+  if (!subs.size || timer !== undefined) return
+  const ms = tellIn(performance.now(), told)
+  if (ms) timer = setTimeout(tell, ms)
+  else tell()
 }
 export const subscribe = (f: () => void) => {
   subs.add(f)
   return () => void subs.delete(f)
 }
 export const snapshot = () => version
+
+// Flag changes only, for what must not run on every changed(): the dock's
+// on/off check reads localStorage.
+let flags = 0
+const flagSubs = new Set<() => void>()
+export const subscribeFlags = (f: () => void) => {
+  flagSubs.add(f)
+  return () => void flagSubs.delete(f)
+}
+export const flagSnapshot = () => flags
 
 const push = <T>(a: T[], x: T, max: number) => {
   a.push(x)
@@ -200,7 +225,10 @@ export function setFlag(name: string, on: boolean) {
     if (debugOn()) startSampler()
     else stop?.()
   }
-  changed()
+  flags++
+  flagSubs.forEach((f) => f())
+  version++
+  tell()
 }
 const q = () => new URLSearchParams(location.search)
 export const debugOn = () => q().has('debug') || flag('debug')
@@ -218,6 +246,9 @@ export function setRelay(on: boolean) {
 }
 /** The diagnostics dock's sheet is open; collapsed until opened once. */
 export const dockOpen = () => flag('dock')
+/** The report's `diagnostics:` value. */
+export const diagState = () =>
+  debugOn() ? (dockOpen() ? 'on, open' : 'on, collapsed') : 'off'
 /** ?fail=<n>: the first n player loads look stuck (forces the compatible escalation). */
 export const failLoads = () => Number(q().get('fail')) || 0
 /** Seconds a playback must really play before it saves anything;
@@ -245,8 +276,8 @@ addEventListener('unhandledrejection', (e) =>
 // start, that the last run never closed the page (power-off, tab killed for memory).
 const TICK = 2000
 const LAST = 'streamiq.lastSample'
-type Mem = { usedJSHeapSize: number; jsHeapSizeLimit: number }
-const mem = () => (performance as { memory?: Mem }).memory // Chromium only
+export type Mem = { usedJSHeapSize: number; jsHeapSizeLimit: number }
+export const mem = () => (performance as { memory?: Mem }).memory // Chromium only
 const mb = (b: number) => Math.round(b / 2 ** 20)
 const dropLast = () => {
   try {

@@ -1,20 +1,22 @@
 import { useSyncExternalStore } from 'react'
-import { Link } from '@tanstack/react-router'
+import { Link, useRouterState } from '@tanstack/react-router'
 import { arrowFocus } from '../../shared/focus'
 import {
   debugOn,
   diag,
   dockOpen,
+  flagSnapshot,
   relayOn,
   setFlag,
   setRelay,
   snapshot,
   subscribe,
+  subscribeFlags,
 } from '../../shared/diag'
 
 /** Settings checkbox: a TV remote can reach it, unlike the URL bar. */
 export function DiagnosticsToggle() {
-  useSyncExternalStore(subscribe, snapshot)
+  useSyncExternalStore(subscribeFlags, flagSnapshot)
   return (
     <label className="setting">
       <input
@@ -30,11 +32,17 @@ export function DiagnosticsToggle() {
 /** The live panel, a dock on the bottom edge: one line collapsed
  * (peer · channels in flight · last event), its button opens a sheet. The D-pad
  * reaches the button with Down (arrowFocus on the shell; the player's bar,
- * Controls.tsx). The spacer keeps the page scrollable past it. */
+ * Controls.tsx). The spacer keeps the page scrollable past it.
+ * Off, it hears flag toggles and URL changes (`?debug`) only: no work per changed(). */
 export function Diagnostics() {
+  useSyncExternalStore(subscribeFlags, flagSnapshot)
+  useRouterState({ select: (s) => s.location.searchStr })
+  return debugOn() ? <Dock /> : null
+}
+
+function Dock() {
   useSyncExternalStore(subscribe, snapshot)
   const open = dockOpen() // remembered per device, like the panel itself
-  if (!debugOn()) return null
   const last = diag.events[diag.events.length - 1]
   return (
     <>

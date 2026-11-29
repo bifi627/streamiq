@@ -1,10 +1,11 @@
 // The households overview, the household details page and the no-household
 // screen, no gateway or Jellyfin: members and roles, remove and leave, rename
 // and delete (typed name; the admin and a member land elsewhere), invites, join,
-// invite-first sign-up and life without a household, a second household of
+// invite-first sign-up and life without a household, the join code (typed, and its
+// QR address on a TV), a second household of
 // one's own, the alias, Switch, and a membership lost while the app is open.
 // Permission and edge cases (member refused, last admin, single-use, expired)
-// are the Go API tests (members, invites, household).
+// are the Go API tests (members, invites, household, join codes).
 import type { Browser, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import {
@@ -277,6 +278,71 @@ test('no household: paste an invite link, Open, Join @households', async ({
   await openHouseholds(c)
   await expect(active(c)).toContainText(label(A))
   await expect(active(c)).toContainText('Member')
+})
+
+const joinCode = (p: Page) => p.getByLabel('Join code', { exact: true })
+
+test('no household: the join code, typed by an admin under Add by code, switches the page in @households', async ({
+  browser,
+}) => {
+  const A = await signUp(uniqueEmail('code-a'), { alias: 'Alice' })
+  const C = await signUp(uniqueEmail('code-c'), {
+    household: false,
+    alias: 'Carl',
+  })
+  const c = await signedInPage(browser, C, '/')
+  await expect(c.getByRole('img', { name: /QR code/ })).toBeVisible()
+  const code = (await joinCode(c).textContent()) ?? ''
+  expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/)
+  await expect(
+    c.getByRole('button', { name: 'Create a household' }),
+  ).toBeVisible()
+  await expect(c.getByLabel('Invite link')).toBeVisible()
+  const a = await signedInPage(browser, A, '/settings/household')
+  await tile(a, 'Invites').locator('summary').click()
+  await tile(a, 'Invites')
+    .getByLabel('Join code')
+    .fill(` ${code.toLowerCase()} `)
+  await a.getByRole('button', { name: 'Add by code' }).click()
+  await expect(
+    a.getByText(`Add Carl to ${label(A)} as a member?`),
+  ).toBeVisible()
+  await a.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(a.getByText(`Added Carl to ${label(A)}.`)).toBeVisible()
+  await expect(none(c)).toBeHidden() // polled /me, reloaded into it
+  await openHouseholds(c)
+  await expect(active(c)).toContainText(label(A))
+  await expect(active(c)).toContainText('Member')
+})
+
+test('TV mode, no household: the join code instead of the handoff, no Create; its QR address adds the TV @households', async ({
+  browser,
+}) => {
+  const A = await signUp(uniqueEmail('tvcode-a'), { alias: 'Alice' })
+  const C = await signUp(uniqueEmail('tvcode-c'), {
+    household: false,
+    alias: 'Telly',
+  })
+  const c = await signedInPage(browser, C, '/')
+  await c.evaluate(() => localStorage.setItem('streamiq.settings.tv', '1'))
+  await c.reload()
+  await expect(c.locator('html')).toHaveClass(/tv/)
+  await expect(none(c)).toBeVisible()
+  await expect(
+    c.getByRole('heading', { name: 'Do this on your phone or PC' }),
+  ).toHaveCount(0)
+  await expect(
+    c.getByRole('button', { name: 'Create a household' }),
+  ).toHaveCount(0)
+  await expect(c.getByLabel('Invite link')).toHaveCount(0)
+  await expect(
+    c.getByText('/settings/households on your phone or PC'),
+  ).toBeVisible()
+  const code = ((await joinCode(c).textContent()) ?? '').replace('-', '')
+  const a = await signedInPage(browser, A, `/join-code#${code}`) // what the QR encodes
+  await a.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(a.getByText(`Added Telly to ${label(A)}.`)).toBeVisible()
+  await expect(none(c)).toBeHidden()
 })
 
 test('no household: Create a household, its admin, Gateways opens @households', async ({

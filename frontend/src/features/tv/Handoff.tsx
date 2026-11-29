@@ -3,7 +3,7 @@ import { arrowFocus } from '../../shared/focus'
 import { useQrSvg } from './qr'
 
 /** TV mode's stand-in for a route a TV can't use (tvRoute.ts). */
-export function Handoff({ url, home }: { url: string; home: string }) {
+export function Handoff({ url }: { url: string }) {
   const router = useRouter()
   const canGoBack = useCanGoBack()
   const navigate = useNavigate()
@@ -24,7 +24,7 @@ export function Handoff({ url, home }: { url: string; home: string }) {
           onClick={() =>
             canGoBack
               ? router.history.back()
-              : navigate({ to: home, replace: true })
+              : navigate({ to: '/', replace: true })
           }
         >
           Back

@@ -24,6 +24,31 @@ export interface Created {
 }
 
 //////////
+// source: joincode.go
+
+/**
+ * JoinCode is POST /api/join-codes' answer: the code goes back this once, unformatted.
+ */
+export interface JoinCode {
+  code: string;
+  expiresAt: string;
+}
+
+//////////
+// source: joincode_add.go
+
+/**
+ * CodePreview is POST /api/join-codes/preview's answer: whom the code would add.
+ */
+export interface CodePreview {
+  /**
+   * Name is the account's alias, else its email, as Members shows it; null: Firebase unreachable.
+   */
+  name: string | null;
+  member: boolean;
+}
+
+//////////
 // source: list.go
 
 /**

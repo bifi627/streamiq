@@ -38,7 +38,7 @@ import {
   tvOn,
 } from './shared/settings'
 import { TvAsk } from './features/tv/TvMode'
-import { handoffHome, shellPage } from './features/tv/tvRoute'
+import { shellPage } from './features/tv/tvRoute'
 import { chromeless, libraryTarget, screenTarget, tabs } from './shell'
 import { Nav } from './Nav'
 import { SlotsContext } from './shared/slots'
@@ -52,6 +52,7 @@ import { GatewayBadge } from './features/gateways/Badge'
 import { useQueryClient } from '@tanstack/react-query'
 import { DiagnosticsPage } from './features/diagnostics/DiagnosticsPage'
 import { Join } from './features/households/Invites'
+import { JoinCodePage } from './features/households/JoinByCode'
 import { Household, NoHousehold } from './features/households/HouseholdPage'
 import { Households } from './features/households/Households'
 import { HouseholdContext, SetMeContext } from './features/households/household'
@@ -109,14 +110,10 @@ function Shell() {
   const household = current ? householdLabel(current) : ''
   const { pathname } = useLocation()
   const tv = useSyncExternalStore(onTv, tvOn)
-  const home = handoffHome(tv, homeless)
   const page = {
     outlet: <Outlet />,
-    noHousehold: <NoHousehold />,
-    handoff: <Handoff url={location.href} home={home} />, // with /join's #<token>
-    handoffHousehold: (
-      <Handoff url={location.origin + '/settings/households'} home={home} />
-    ),
+    noHousehold: <NoHousehold tv={tv} />,
+    handoff: <Handoff url={location.href} />, // with /join's #<token>
   }[shellPage(pathname, tv, homeless)]
   // The title row's parts, filled by the page (PageBar).
   const [back, setBack] = useState<HTMLElement | null>(null)
@@ -358,6 +355,11 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: 'join',
     component: Join,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: 'join-code',
+    component: JoinCodePage,
   }),
   createRoute({
     getParentRoute: () => rootRoute,

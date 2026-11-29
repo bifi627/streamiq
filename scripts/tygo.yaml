@@ -56,7 +56,7 @@ packages:
       time.Time: "string"
   - path: "streamiq/api/internal/invites"
     output_path: "frontend/src/generated/invites.ts"
-    include_files: ["create.go", "list.go", "preview.go", "accept.go"]
+    include_files: ["create.go", "list.go", "preview.go", "accept.go", "joincode.go", "joincode_add.go"]
     optional_type: "null"
     type_mappings:
       time.Time: "string"

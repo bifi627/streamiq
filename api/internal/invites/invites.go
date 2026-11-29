@@ -1,7 +1,8 @@
 // Package invites is joining a household by link: an admin creates, lists and revokes
 // single-use invites (7 days); preview and accept are the way in for a signed-in user,
-// with or without a household. The token is stored only as its SHA-256 and travels in
-// request bodies, never in a URL (logs).
+// with or without a household. Turned around for a TV (no typing there): the user shows a
+// join code (10 minutes, single use) and an admin adds them by it. Token and code are
+// stored only as their SHA-256 and travel in request bodies, never in a URL (logs).
 package invites
 
 import (
@@ -30,6 +31,12 @@ func Routes(mux *http.ServeMux, a *auth.Auth, d *db.DB, ips *iplimit.Limiter) {
 		func(w http.ResponseWriter, r *http.Request, c auth.Caller) { preview(w, r, c, d, a) }))
 	mux.HandleFunc("POST /api/invites/accept", a.Handler(true,
 		func(w http.ResponseWriter, r *http.Request, c auth.Caller) { accept(w, r, c, d) }))
+	mux.HandleFunc("POST /api/join-codes", ips.Wrap(a.Handler(true,
+		func(w http.ResponseWriter, r *http.Request, c auth.Caller) { createCode(w, r, c, d) })))
+	mux.HandleFunc("POST /api/join-codes/preview", ips.Wrap(a.Handler(false,
+		func(w http.ResponseWriter, r *http.Request, c auth.Caller) { previewCode(w, r, c, d, a) })))
+	mux.HandleFunc("POST /api/join-codes/add", ips.Wrap(a.Handler(false,
+		func(w http.ResponseWriter, r *http.Request, c auth.Caller) { addByCode(w, r, c, d) })))
 }
 
 func newToken() string {

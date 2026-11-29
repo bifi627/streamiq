@@ -1,8 +1,5 @@
-// The live route's two polls (pc.getStats() and GET /streamiq/route) pause
-// while the player's control bar is hidden (#1047): getStats() hops through
-// WebRTC's network thread, the one carrying the media, and the route request
-// rides the tunnel next to the segments. Both badges that read them sit in
-// the hidden bar or behind the player.
+// The live route's polls pause under the player's hidden control bar:
+// getStats() hops through WebRTC's network thread, the one carrying the media.
 
 let hidden = false
 const subs = new Set<() => void>()
@@ -20,9 +17,8 @@ export const onBar = (f: () => void) => {
 }
 export const barHidden = () => hidden
 
-/** useQuery options for a read every ms: none while the bar is hidden. Back
- * on, a read at once only if the last is older than ms (staleTime), then
- * every ms: no more reads than an unpaused poll, however often the bar shows. */
+/** A read every ms, none while the bar is hidden; back on, one at once only
+ * if the last is older than ms (staleTime): never more than an unpaused poll. */
 export const pollEvery = (ms: number, barHidden: boolean) => ({
   enabled: !barHidden,
   staleTime: ms,

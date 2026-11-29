@@ -8,6 +8,8 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"streamiq/gateway/internal/atomicfile"
 )
 
 // HWAccelKey is the gateway.env line `gateway jellyfin gpu` sets.
@@ -151,10 +153,10 @@ func GPUCLI(ctx context.Context, compose, envFile string, on bool, restart func(
 		return nil
 	}
 	put := func(c, e []byte) error {
-		if err := os.WriteFile(compose, c, 0o644); err != nil {
+		if err := atomicfile.Write(compose, c, 0o644); err != nil {
 			return err
 		}
-		return os.WriteFile(envFile, e, 0o600)
+		return atomicfile.Write(envFile, e, 0o600)
 	}
 	undo := func(why error) error {
 		if err := put(cb, eb); err != nil {

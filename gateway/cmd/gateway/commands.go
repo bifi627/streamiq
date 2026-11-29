@@ -15,6 +15,7 @@ import (
 	"github.com/spf13/pflag"
 	"golang.org/x/term"
 
+	"streamiq/gateway/internal/atomicfile"
 	"streamiq/gateway/internal/backup"
 	"streamiq/gateway/internal/jellyfin"
 	"streamiq/gateway/internal/localpage"
@@ -81,7 +82,7 @@ func newRoot(ctx context.Context, exe string) *cobra.Command {
 		// Not over a running copy's pid (this one then dies on the page port), and
 		// best effort: a read-only install dir (the Docker image) has no use for it.
 		if notRunning() == nil {
-			_ = os.WriteFile(exe+".pid", []byte(strconv.Itoa(os.Getpid())), 0o600)
+			_ = atomicfile.Write(exe+".pid", []byte(strconv.Itoa(os.Getpid())), 0o600)
 		}
 		run(ctx, compose)
 	}

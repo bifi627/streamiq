@@ -20,6 +20,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"streamiq/gateway/internal/atomicfile"
 	"streamiq/gateway/internal/pairing"
 	"streamiq/gateway/internal/tunnel"
 	"streamiq/protocol"
@@ -120,16 +121,10 @@ func (s *State) SetRelay(on bool) error {
 	return nil
 }
 
-// writeAtomic: a crash mid-write leaves the old file, never half a credential.
 func writeAtomic(path, id, credential, name string, relayOff bool) error {
-	b, _ := json.Marshal(map[string]any{
+	return atomicfile.Save(path, map[string]any{
 		"gatewayId": id, "credential": credential, "name": name, "relayOff": relayOff,
-	})
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, path)
+	}, 0o600)
 }
 
 // LoadOrEnroll returns the stored credential, or spends the enrollment token to

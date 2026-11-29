@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"streamiq/gateway/internal/atomicfile"
 	"streamiq/gateway/internal/tunnel"
 )
 
@@ -117,10 +118,7 @@ func (rs *Reports) add(now time.Time, rep Report) error {
 	if err != nil {
 		return err
 	}
-	if err = os.MkdirAll(rs.Dir, 0o700); err != nil {
-		return err
-	}
-	if err = os.WriteFile(filepath.Join(rs.Dir, "report-"+rep.ID+".json"), b, 0o600); err != nil {
+	if err = atomicfile.Write(filepath.Join(rs.Dir, "report-"+rep.ID+".json"), b, 0o600); err != nil {
 		return err
 	}
 	_, err = rs.prune(now)

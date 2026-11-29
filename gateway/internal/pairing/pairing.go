@@ -11,11 +11,9 @@ import (
 	"crypto/x509"
 	"encoding/binary"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"math/big"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -24,6 +22,7 @@ import (
 	"unicode"
 	"unicode/utf16"
 
+	"streamiq/gateway/internal/atomicfile"
 	"streamiq/gateway/internal/identity"
 )
 
@@ -129,14 +128,10 @@ type Store struct {
 
 func Open(dir string) (*Store, error) {
 	s := &Store{path: filepath.Join(dir, "allowlist.json"), profiles: openProfiles(dir)}
-	b, err := os.ReadFile(s.path)
-	if errors.Is(err, os.ErrNotExist) {
-		return s, nil
-	}
-	if err != nil {
+	if err := atomicfile.Load(s.path, &s.paired); err != nil {
 		return nil, err
 	}
-	return s, json.Unmarshal(b, &s.paired)
+	return s, nil
 }
 
 func (s *Store) Allowed(keyFp string) bool {
@@ -300,9 +295,5 @@ func (s *Store) drop(r *Request) {
 }
 
 func (s *Store) save() error { // caller holds mu
-	b, _ := json.MarshalIndent(s.paired, "", " ")
-	if err := os.MkdirAll(filepath.Dir(s.path), 0o700); err != nil {
-		return err
-	}
-	return os.WriteFile(s.path, b, 0o600)
+	return atomicfile.Save(s.path, s.paired, 0o600)
 }

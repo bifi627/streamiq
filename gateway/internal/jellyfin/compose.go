@@ -10,6 +10,8 @@ import (
 	"os/exec"
 	"regexp"
 	"time"
+
+	"streamiq/gateway/internal/atomicfile"
 )
 
 // Image is the Jellyfin image this release pins in jellyfin-compose.yml
@@ -63,8 +65,9 @@ func Upgrade(ctx context.Context, file string, out io.Writer) error {
 	}
 	jailed, migrated, err := Jail(b)
 	if err == nil && migrated { // a shape Jail misread must not reach the user's file
-		tmp := file + ".jail-check.yml" // same dir: relative mounts resolve the same
-		if err = os.WriteFile(tmp, jailed, 0o644); err == nil {
+		// same dir: relative mounts resolve the same
+		tmp := file + ".jail-check.yml"
+		if err = os.WriteFile(tmp, jailed, 0o644); err == nil { //nolint:forbidigo // a probe removed right after
 			err = composeQuiet(ctx, tmp, "config", "--quiet")
 			os.Remove(tmp)
 		}
@@ -78,12 +81,12 @@ func Upgrade(ctx context.Context, file string, out io.Writer) error {
 		fmt.Fprintln(out, "Already on", Image)
 		return nil
 	}
-	if err := os.WriteFile(file, jailed, 0o644); err != nil {
+	if err := atomicfile.Write(file, jailed, 0o644); err != nil {
 		return err
 	}
 	if err := Compose(ctx, file, "up", "-d"); err != nil {
 		// the status reads the file: keep it saying what runs
-		return errors.Join(err, os.WriteFile(file, orig, 0o644))
+		return errors.Join(err, atomicfile.Write(file, orig, 0o644))
 	}
 	fmt.Fprintln(out, "Jellyfin now runs", Image)
 	if marked {

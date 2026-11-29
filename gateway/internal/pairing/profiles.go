@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"sync"
 	"time"
+
+	"streamiq/gateway/internal/atomicfile"
 )
 
 // profiles holds each paired client's last capability probe (profiles.json in
@@ -69,16 +71,6 @@ func (p *profiles) drop(keyFp string) {
 	}
 }
 
-// save writes a temp file and renames it over profiles.json: a crash leaves
-// the old file or the new one, never half of one. Caller holds mu.
-func (p *profiles) save() error {
-	b, _ := json.MarshalIndent(p.m, "", " ")
-	if err := os.MkdirAll(filepath.Dir(p.path), 0o700); err != nil {
-		return err
-	}
-	tmp := p.path + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, p.path)
+func (p *profiles) save() error { // caller holds mu
+	return atomicfile.Save(p.path, p.m, 0o600)
 }

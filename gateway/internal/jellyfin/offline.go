@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"streamiq/gateway/internal/atomicfile"
 )
 
 // Forwarder is the socat image that publishes Jellyfin's port while Jellyfin
@@ -169,14 +171,14 @@ func OfflineCLI(ctx context.Context, file string, offline bool, out io.Writer) e
 		fmt.Fprintln(out, "Jellyfin is already", state)
 		return nil
 	}
-	if err := os.WriteFile(file, res, 0o644); err != nil {
+	if err := atomicfile.Write(file, res, 0o644); err != nil {
 		return err
 	}
 	// --remove-orphans: turning the jail off comments the forwarder out, and its
 	// container still holds the port Jellyfin publishes again.
 	if err := Compose(ctx, file, "up", "-d", "--remove-orphans"); err != nil {
 		// the status reads the file: keep it saying what runs
-		return errors.Join(err, os.WriteFile(file, b, 0o644))
+		return errors.Join(err, atomicfile.Write(file, b, 0o644))
 	}
 	fmt.Fprintln(out, "Jellyfin is now", state)
 	return nil

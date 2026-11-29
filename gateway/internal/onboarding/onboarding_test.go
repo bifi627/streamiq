@@ -362,7 +362,11 @@ func TestNameAPI(t *testing.T) {
 	if st.CurrentName() != "Living room" {
 		t.Fatalf("stored %q", st.CurrentName())
 	}
-	st.path = filepath.Join(dir, "missing", "gateway.json") // the state dir unwritable
+	// the state dir unwritable: a file where its directory would be
+	if err := os.WriteFile(filepath.Join(dir, "file"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	st.path = filepath.Join(dir, "file", "gateway.json")
 	if s, _, _, _ := tunnel.Do(
 		api,
 		tunnel.Session{Role: tunnel.Admin},

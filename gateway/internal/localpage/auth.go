@@ -11,6 +11,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"streamiq/gateway/internal/atomicfile"
 )
 
 const cookieName = "streamiq_page"
@@ -25,12 +27,12 @@ func Token(stateDir, lanURL string) (string, error) {
 	tok := strings.TrimSpace(string(b))
 	if errors.Is(err, fs.ErrNotExist) || (err == nil && tok == "") {
 		tok = rand.Text() + rand.Text() // 2×128 bits, base32
-		err = os.WriteFile(path, []byte(tok+"\n"), 0o600)
+		err = atomicfile.Write(path, []byte(tok+"\n"), 0o600)
 	}
 	if err != nil {
 		return "", err
 	}
-	return tok, os.WriteFile(filepath.Join(stateDir, "page-link"), []byte(lanURL+"/?t="+tok+"\n"), 0o600)
+	return tok, atomicfile.Write(filepath.Join(stateDir, "page-link"), []byte(lanURL+"/?t="+tok+"\n"), 0o600)
 }
 
 var loginForm = template.Must(template.New("login").Parse(`<!doctype html>

@@ -162,8 +162,30 @@ func TestAppendUnlessSeesYesterdaysFile(t *testing.T) {
 	s := &Store{Dir: t.TempDir(), Kind: "views"}
 	midnight := time.Date(2026, 11, 27, 0, 0, 0, 0, time.UTC)
 	seedView(t, s, "u1", item1, midnight.Add(-time.Hour))
-	mine := func(l View) bool { return l.UserID == "u1" }
-	if err := AppendUnless(s, midnight.Add(time.Hour), View{ItemID: item1, UserID: "u1"}, mine); err != nil {
+	clock := func() time.Time { return midnight.Add(time.Hour) }
+	record := func(time.Time) (View, func(View) bool) {
+		return View{ItemID: item1, UserID: "u1"}, func(l View) bool { return l.UserID == "u1" }
+	}
+	if err := AppendUnless(s, clock, record); err != nil {
+		t.Fatal(err)
+	}
+	if rows, _ := Read[View](s); len(rows) != 1 {
+		t.Fatalf("rows %+v", rows)
+	}
+}
+
+func TestAppendUnlessSeesYesterdaysFileOnADSTChange(t *testing.T) {
+	ny, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Skip(err)
+	}
+	s := &Store{Dir: t.TempDir(), Kind: "views"}
+	seedView(t, s, "u1", item1, time.Date(2026, 11, 1, 22, 0, 0, 0, time.UTC)) // the day NY falls back
+	clock := func() time.Time { return time.Date(2026, 11, 2, 0, 30, 0, 0, time.UTC).In(ny) }
+	record := func(time.Time) (View, func(View) bool) {
+		return View{ItemID: item1, UserID: "u1"}, func(l View) bool { return l.UserID == "u1" }
+	}
+	if err := AppendUnless(s, clock, record); err != nil {
 		t.Fatal(err)
 	}
 	if rows, _ := Read[View](s); len(rows) != 1 {

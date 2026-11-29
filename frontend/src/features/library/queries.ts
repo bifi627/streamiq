@@ -1,5 +1,6 @@
 // The library's polls and reads over the gateway's open tunnel. Keyed by
 // gatewayId: the queryFn always runs on the pc it was last rendered with.
+import { useSyncExternalStore } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { pairInfo } from '../../shared/stats'
 import { routeOn, screensOn, statusOn } from '../gateways/api'
@@ -7,15 +8,18 @@ import { useTunnelQuery } from './art'
 import type { Item } from './items'
 import * as jf from './jellyfin'
 import { polled } from '../screen/remote'
+import { barHidden, onBar, pollEvery } from './poll'
 
 type PC = RTCPeerConnection
+
+const useBarHidden = () => useSyncExternalStore(onBar, barHidden)
 
 /** The live selected candidate pair; a failed read keeps the last one. */
 export const usePairInfo = (gatewayId: string, pc: PC) =>
   useQuery({
     queryKey: ['pairInfo', gatewayId],
     queryFn: async () => pairInfo(await pc.getStats()),
-    refetchInterval: 2000,
+    ...pollEvery(2000, useBarHidden()),
     gcTime: 0,
   }).data ?? null
 
@@ -26,7 +30,7 @@ export function useOnLan(gatewayId: string, pc: PC) {
     queryKey: ['route', gatewayId],
     queryFn: async () => (await routeOn(pc)).route === 'lan',
     // ponytail: every 10 s, a changed network shows up that late; each ask is a request
-    refetchInterval: 10_000,
+    ...pollEvery(10_000, useBarHidden()),
     gcTime: 0,
   })
   return q.data ?? (q.isError ? false : null) // the last answer survives a hiccup

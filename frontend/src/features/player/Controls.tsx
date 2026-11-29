@@ -48,6 +48,7 @@ import {
   type Ui,
 } from './handlers'
 import { clock } from '../library/items'
+import { setBarHidden } from '../library/poll'
 import { SKIP } from './keys'
 import './Player.css'
 import { ICON } from './icons'
@@ -415,6 +416,8 @@ export function Controls({
   }, [page])
 
   const visible = shown || blocked
+  useEffect(() => setBarHidden(!visible), [visible])
+  useEffect(() => () => setBarHidden(false), [])
   const onPicture = (e: { target: unknown }) =>
     !bar.current?.contains(e.target as Node)
   return (

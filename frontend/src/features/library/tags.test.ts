@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   addTag,
   customTags,
+  inputAfterSave,
   itemTagsUrl,
   removeTag,
   suggestions,
@@ -46,4 +47,10 @@ test('addTag: the gateway’s limits say why', () => {
 test('removeTag and the PUT URL', () => {
   assert.deepEqual(removeTag(['a', 'b'], 'a'), ['b'])
   assert.equal(itemTagsUrl('a b'), '/streamiq/tags/a%20b')
+})
+
+test('inputAfterSave: a success clears only the text that save added', () => {
+  assert.equal(inputAfterSave('funny', 'funny', true), '')
+  assert.equal(inputAfterSave('Cozy', 'funny', true), 'Cozy') // typed during the save
+  assert.equal(inputAfterSave('funny', 'funny', false), 'funny') // a failure keeps it
 })

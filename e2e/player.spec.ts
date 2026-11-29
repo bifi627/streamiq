@@ -829,11 +829,13 @@ test('hidden bar (#1048): no write in its DOM while it is hidden; current at onc
   const show = () =>
     page.mouse.move(box.x + box.width / 2 + (x ^= 1), box.y + box.height / 2)
   await expect(bar).toHaveAttribute('data-shown', 'false', { timeout: 10_000 })
-  // Every attribute, style and text write in the bar; the seek fill's apart.
+  // Every attribute, style and text write under the top row (seek row, menu,
+  // buttons); the seek fill's apart. The top row's privacy badge follows the
+  // route, which a read just after the hide can change.
   await page.evaluate(() => {
     const w = window as unknown as { writes: number; fills: number }
     w.writes = w.fills = 0
-    const el = document.querySelector('.player .bar') as Element
+    const el = document.querySelector('.player .bar .bottom') as Element
     new MutationObserver((ms) =>
       ms.forEach((m) => {
         w.writes++

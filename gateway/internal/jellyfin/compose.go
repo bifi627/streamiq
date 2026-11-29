@@ -65,7 +65,8 @@ func Upgrade(ctx context.Context, file string, out io.Writer) error {
 	}
 	jailed, migrated, err := Jail(b)
 	if err == nil && migrated { // a shape Jail misread must not reach the user's file
-		tmp := file + ".jail-check.yml" // same dir: relative mounts resolve the same
+		// same dir: relative mounts resolve the same
+		tmp := file + ".jail-check.yml"
 		if err = os.WriteFile(tmp, jailed, 0o644); err == nil { //nolint:forbidigo // a probe removed right after
 			err = composeQuiet(ctx, tmp, "config", "--quiet")
 			os.Remove(tmp)

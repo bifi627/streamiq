@@ -12,21 +12,22 @@ import (
 	"path/filepath"
 )
 
-// Write replaces path with b: a temp file beside it, fsync, rename. A failed
-// write leaves path as it was. The temp name ends in .tmp, so a reader's glob
-// on the real name never sees it.
+// Write replaces path with b: a temp file of its own beside it, fsync, rename.
+// A failed write leaves path as it was; of two writers at once, the last rename
+// wins, whole. The temp name ends in .tmp, so a reader's glob on the real name
+// never sees it.
 // ponytail: no fsync of the directory, so a power cut right after the rename may
 // bring back the old file (never a torn one); add it if a lost last write matters.
 func Write(path string, b []byte, perm fs.FileMode) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	tmp := path + ".tmp"
-	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, perm)
+	f, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
 	if err != nil {
 		return err
 	}
-	err = f.Chmod(perm) // a leftover temp file keeps its old mode
+	tmp := f.Name()
+	err = f.Chmod(perm) // CreateTemp makes it 0600
 	if err == nil {
 		_, err = f.Write(b)
 	}

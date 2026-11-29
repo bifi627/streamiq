@@ -135,7 +135,7 @@ func Download(ctx context.Context, dl, asset, dst string, bar io.Writer) error {
 		return err
 	}
 	defer res.Body.Close()
-	f, err := os.Create(dst)
+	f, err := os.Create(dst) //nolint:forbidigo // checked against SHA256SUMS, removed on a mismatch
 	if err != nil {
 		return err
 	}

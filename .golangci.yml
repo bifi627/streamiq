@@ -8,8 +8,8 @@ linters:
   # gosec, limited to the HTTP-server checks below, nolintlint (a //nolint
   # that suppresses nothing fails, like oxlint's unused-directive check in the frontend),
   # gocritic (only commentedOutCode), predeclared (a local named min, len, new ...) and
-  # forbidigo (time.Sleep in tests, os.WriteFile in the gateway) and depguard (API and gateway
-  # slices don't import each other)
+  # forbidigo (time.Sleep in tests, os.WriteFile / os.Create in the gateway) and depguard (API
+  # and gateway slices don't import each other)
   enable: [gocyclo, funlen, gosec, nolintlint, gocritic, predeclared, forbidigo, depguard]
   exclusions:
     # errcheck skips Close, fmt.Fprint*, os.Remove*, os.Setenv and the like; test
@@ -26,10 +26,10 @@ linters:
       # a gateway file is written whole through atomicfile; tests write fixtures, the API has no files
       - path-except: ^gateway/
         linters: [forbidigo]
-        text: os\.WriteFile
+        text: os\.(WriteFile|Create)
       - path: _test\.go
         linters: [forbidigo]
-        text: os\.WriteFile
+        text: os\.(WriteFile|Create)
   settings:
     gosec:
       # G112: an http.Server without ReadHeaderTimeout; G114: a bare http.ListenAndServe/Serve
@@ -52,7 +52,7 @@ linters:
       forbid:
         - pattern: ^time\.Sleep$
         # a crash mid-write leaves half a file (#1069); throwaway files: //nolint with the reason
-        - pattern: ^os\.WriteFile$
+        - pattern: ^os\.(WriteFile|Create)$
           msg: use atomicfile.Write
     depguard:
       rules:

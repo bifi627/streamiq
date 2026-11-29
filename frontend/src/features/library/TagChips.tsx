@@ -124,9 +124,7 @@ export function Tags({ item }: { item: Item }) {
               <option key={n} value={n} />
             ))}
           </datalist>
-          <button type="submit">
-            Add
-          </button>
+          <button type="submit">Add</button>
         </form>
       )}
       {msg && (

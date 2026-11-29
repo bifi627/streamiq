@@ -38,12 +38,14 @@ func (v *Views) ServeAdd(w http.ResponseWriter, r *http.Request) {
 		tunnel.Fail(w, http.StatusBadRequest, errors.New("views: bad body"))
 		return
 	}
-	now := time.Now().UTC()
-	seen := func(l View) bool {
-		ago := now.Sub(l.At) // a view stamped ahead of a clock set back is not one
-		return l.UserID == user && l.ItemID == b.ItemID && ago >= 0 && ago < ViewWindow
+	record := func(now time.Time) (View, func(View) bool) {
+		now = now.UTC()
+		return View{ItemID: b.ItemID, At: now, UserID: user}, func(l View) bool {
+			ago := now.Sub(l.At) // a view stamped ahead of a clock set back is not one
+			return l.UserID == user && l.ItemID == b.ItemID && ago >= 0 && ago < ViewWindow
+		}
 	}
-	if err := AppendUnless(v.Store, now, View{ItemID: b.ItemID, At: now, UserID: user}, seen); err != nil {
+	if err := AppendUnless(v.Store, time.Now, record); err != nil {
 		tunnel.Fail(w, http.StatusInternalServerError, err)
 		return
 	}

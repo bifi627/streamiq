@@ -35,6 +35,7 @@ type Reports struct {
 	// Sample is the box's health now; nil = an empty sample (tests).
 	Sample func(context.Context) Sample
 	mu     sync.Mutex
+	last   int64 // the newest report's nanos sent since start (under mu)
 }
 
 // ServeAdd is POST /streamiq/reports: stores the text unparsed with the session's user,
@@ -58,7 +59,7 @@ func (rs *Reports) ServeAdd(w http.ResponseWriter, r *http.Request) {
 	}
 	now := time.Now().UTC()
 	rep := Report{
-		GatewayID: rs.Gateway, At: now, UserID: who.User, DeviceKey: who.Key, Tunnel: who.ID,
+		GatewayID: rs.Gateway, UserID: who.User, DeviceKey: who.Key, Tunnel: who.ID,
 		Kind: b.Kind, GatewayVersion: rs.Version, Text: b.Text,
 		Health: row(entry{At: now, GatewayVersion: rs.Version, Sample: h}),
 	}
@@ -101,17 +102,21 @@ func (rs *Reports) ServeList(w http.ResponseWriter, r *http.Request) {
 	tunnel.JSON(w, http.StatusOK, out)
 }
 
+// add stores rep at now, or 1 ns after the report before it when the clock hasn't moved
+// on (Windows' coarse clock): its At and file name then sort strictly by send order.
 func (rs *Reports) add(now time.Time, rep Report) error {
+	rs.mu.Lock()
+	defer rs.mu.Unlock()
+	rs.last = max(now.UnixNano(), rs.last+1)
+	rep.At = time.Unix(0, rs.last).UTC()
 	rnd := make([]byte, 4)
 	_, _ = rand.Read(rnd) // never fails (crypto/rand)
 	// Zero-padded nanos: the names sort by time.
-	rep.ID = fmt.Sprintf("%019d-%s", now.UnixNano(), hex.EncodeToString(rnd))
+	rep.ID = fmt.Sprintf("%019d-%s", rs.last, hex.EncodeToString(rnd))
 	b, err := json.Marshal(rep)
 	if err != nil {
 		return err
 	}
-	rs.mu.Lock()
-	defer rs.mu.Unlock()
 	if err = os.MkdirAll(rs.Dir, 0o700); err != nil {
 		return err
 	}

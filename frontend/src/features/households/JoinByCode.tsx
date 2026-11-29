@@ -9,7 +9,13 @@ import { arrowFocus } from '../../shared/focus'
 import { ErrorView } from '../../shared/ErrorView'
 import { useQrSvg } from '../tv/qr'
 import { householdLabel, switchHousehold, useHousehold } from './household'
-import { codeMessage, formatCode, joinedHousehold, RENEW_MS } from './joinCode'
+import {
+  codeMessage,
+  formatCode,
+  joinedHousehold,
+  RENEW_MS,
+  renewIn,
+} from './joinCode'
 
 // The code lives in the link's fragment, as an invite's token: never in a server log.
 const linkFor = (code: string) => `${location.origin}/join-code#${code}`
@@ -20,10 +26,11 @@ export function JoinCodeBox() {
   const code = useQuery({
     queryKey: ['join-code'],
     queryFn: () => authed<JoinCode>('/join-codes', { method: 'POST' }),
-    // Renewed by age, not by a timer alone: a remount or a TV back from the background
-    // after RENEW_MS refetches. Not sooner: each fetch replaces the code an admin may be typing.
+    // Renewed by the code's age, not a timer from mount (a remount restarts that):
+    // staleTime for a TV back from the background, the interval for the rest.
+    // Not sooner: each fetch replaces the code an admin may be typing.
     staleTime: RENEW_MS,
-    refetchInterval: RENEW_MS,
+    refetchInterval: (q) => renewIn(q.state.dataUpdatedAt, Date.now()),
   })
   const me = useQuery({
     queryKey: ['join-code-me'],

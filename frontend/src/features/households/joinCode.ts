@@ -4,6 +4,10 @@ import { ADMIN_ONLY, describe, type AppError } from '../../shared/errors.ts'
 /** The API gives a code 10 minutes: ask for the next one a minute early. */
 export const RENEW_MS = 9 * 60_000
 
+/** ms until the code fetched at fetchedAt (epoch ms) is due again; at least a second. */
+export const renewIn = (fetchedAt: number, now: number) =>
+  Math.max(1000, RENEW_MS - (now - fetchedAt))
+
 /** ABCDEFGH → ABCD-EFGH, read off a TV in two halves. */
 export const formatCode = (code: string) =>
   `${code.slice(0, 4)}-${code.slice(4)}`

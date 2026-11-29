@@ -1,6 +1,5 @@
 // The library's polls and reads over the gateway's open tunnel. Keyed by
 // gatewayId: the queryFn always runs on the pc it was last rendered with.
-import { useSyncExternalStore } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { pairInfo } from '../../shared/stats'
 import { routeOn, screensOn, statusOn } from '../gateways/api'
@@ -8,11 +7,9 @@ import { useTunnelQuery } from './art'
 import type { Item } from './items'
 import * as jf from './jellyfin'
 import { polled } from '../screen/remote'
-import { barHidden, onBar, pollEvery } from './poll'
+import { pollEvery, useBarHidden } from './poll'
 
 type PC = RTCPeerConnection
-
-const useBarHidden = () => useSyncExternalStore(onBar, barHidden)
 
 /** The live selected candidate pair; a failed read keeps the last one. */
 export const usePairInfo = (gatewayId: string, pc: PC) =>

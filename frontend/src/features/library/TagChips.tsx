@@ -60,7 +60,7 @@ export function Tags({ item }: { item: Item }) {
     setBusy(false)
     return saved
   }
-  // One save at a time, in order: an Add pressed during a save runs after it (#1059).
+  // One save at a time, in order: an Add pressed during a save runs after it, not dropped.
   const save = (change: (have: string[], all: Tag[]) => Change) =>
     (queue.current = queue.current.then(() => write(change)))
   const add = async (e: FormEvent) => {

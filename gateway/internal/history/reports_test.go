@@ -150,3 +150,22 @@ func TestTheReportsListOwnOrHouseholdNewestFirst(t *testing.T) {
 		t.Fatalf("no user: %+v", none)
 	}
 }
+
+func TestReportsSentAtTheSameClockTimeListInSendOrder(t *testing.T) {
+	rs := &Reports{Dir: t.TempDir(), Gateway: "g1"}
+	now := time.Now()
+	for _, text := range []string{"first", "second", "third"} {
+		if err := rs.add(now, Report{GatewayID: "g1", UserID: "u1", Text: text}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rows, err := rs.read(now)
+	if err != nil || len(rows) != 3 {
+		t.Fatalf("%v %+v", err, rows)
+	}
+	for i, want := range []string{"third", "second", "first"} {
+		if rows[i].Text != want || (i > 0 && !rows[i-1].At.After(rows[i].At)) {
+			t.Fatalf("row %d: %+v", i, rows)
+		}
+	}
+}

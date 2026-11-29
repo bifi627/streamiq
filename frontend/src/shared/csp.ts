@@ -42,8 +42,8 @@ export function csp({ dev, api, emulator, authDomain }: CspInput): string {
     'img-src': ["'self'", 'blob:', 'data:'],
     // hls.js plays through a MediaSource blob URL; subtitles are blob VTT tracks.
     'media-src': ["'self'", 'blob:'],
-    // hls.js starts its transmux worker from a blob URL.
-    'worker-src': ["'self'", 'blob:'],
+    // hls.js's transmux worker is a file of the build (hls.ts workerPath).
+    'worker-src': ["'self'"],
     // Firebase's sign-in iframe on the auth domain (or the emulator).
     // Dev 'self': the LAN preview proxies the emulator to the app's own origin.
     'frame-src': [

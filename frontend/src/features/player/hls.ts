@@ -3,6 +3,11 @@
 // reports failures (errors and stuck video appends) to the fallback
 // chain (onFailure, profile.ts).
 import Hls from 'hls.js'
+// The ESM build Vite takes bundles no transmux worker: without workerPath,
+// every segment is remuxed on the main thread. Emitted as a file of the build
+// (worker-src 'self'); if it fails to load, hls.js remuxes on the main thread
+// and raises a non-fatal demuxerWorker error, logged below.
+import workerPath from 'hls.js/dist/hls.worker.js?url'
 import { changed, diag, event, ranges } from '../../shared/diag'
 import { BUFFER } from './buffer'
 import { tunnelLoader } from './loader'
@@ -22,11 +27,17 @@ export function newHls(
   const h = new Hls({
     loader: tunnelLoader(pc),
     startPosition: o.startPosition,
+    workerPath,
     ...BUFFER,
   })
   h.on(Hls.Events.ERROR, (_e, e) => {
+    // A worker that failed to load raises a bare Event: no message to show.
+    const why =
+      e.event === 'demuxerWorker'
+        ? 'worker failed, remuxing on the main thread'
+        : e.error?.message
     event(
-      `hls ${e.fatal ? 'FATAL' : 'error'}: ${e.details}${e.error ? ` (${e.error.message})` : ''}`,
+      `hls ${e.fatal ? 'FATAL' : 'error'}: ${e.details}${why ? ` (${why})` : ''}`,
     )
     // Audio fallback: the device can't take the audio Jellyfin sent
     // (e.g. 5.1 AAC on old webOS). Once per playback.

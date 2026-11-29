@@ -1,7 +1,7 @@
 // The player, on a paired browser with its own gateway (fixtures.ts
 // `paired`): the privacy badge (+ inline fullscreen's title), the profile line, the deep link (inline + the old /play/) + Back key,
 // the bar's controls, volume, quality, a dropped tunnel, compatible mode (+ the transcode report), Auto on a slow link, the
-// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode, Report a problem and the back buffer. Per-device settings
+// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode, Report a problem, the back buffer and the transmux worker. Per-device settings
 // are arranged in localStorage before the app loads (their toggles on /settings/playback are
 // shell.spec's). Movies → clip → Play and the Resume spot are smoke.spec's;
 // Play on TV is the screen spec's, rung choice and decisions profile.test.ts's.
@@ -24,6 +24,8 @@ import {
 import { must } from './must.ts'
 
 const CLIP = 'streamiq e2e clip' // 30 s, 360p H.264, English 440 Hz + German 880 Hz, .en.srt
+/** hls.js's transmux worker file (hls.ts workerPath). */
+const WORKER = /\/hls\.worker(-[\w-]+)?\.js$/
 const LONG = 'streamiq e2e long' // 120 s, 180p H.264 + AAC
 /** LONG's segment length, s: Jellyfin's 6 s, cut at its 3 s keyframes (stack.ts). */
 const SEGMENT = 6
@@ -721,4 +723,33 @@ test('back buffer (#1045): played media over 30 s behind the playhead leaves the
   const rewound = (await segments()).filter((n) => +n * SEGMENT < 50)
   expect(rewound).toEqual([...new Set(rewound)])
   expect(rewound.length).toBeGreaterThan(30 / SEGMENT)
+})
+
+test("transmux worker (#1046): hls.js remuxes in its worker, a file of the app's own origin @player", async ({
+  paired,
+}) => {
+  const { page } = paired
+  await play(page)
+  // `vite dev` serves it from node_modules, the build as /assets/hls.worker-<hash>.js.
+  const workers = page.workers().map((w) => new URL(w.url()))
+  expect(workers.map((u) => u.pathname)).toContainEqual(
+    expect.stringMatching(WORKER),
+  )
+  for (const u of workers) expect(u.origin).toBe(new URL(page.url()).origin)
+})
+
+test('transmux worker unavailable (#1046): plays on the main thread, the failure in the problem report @player', async ({
+  paired,
+}) => {
+  const { page, gateway } = paired
+  await page.route(WORKER, (r) => r.abort())
+  await play(page, CLIP, 3)
+  await menu(page)
+  const entry = page.getByRole('menuitem', { name: /^Report a problem/ })
+  await entry.click()
+  await expect(entry).toContainText('Sent')
+  const [r] = problemReports(gateway.stateDir)
+  expect(r.text).toContain(
+    'hls error: internalException (worker failed, remuxing on the main thread)',
+  )
 })

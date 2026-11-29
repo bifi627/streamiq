@@ -784,10 +784,17 @@ test('hidden bar (#1047): no getStats() and no route request while it is hidden;
   let x = 0
   const show = () =>
     page.mouse.move(box.x + box.width / 2 + (x ^= 1), box.y + box.height / 2)
+  /** Waits until secs more of the video have played: the clock it runs on. */
+  const played = async (secs: number) => {
+    const t = await videoTime(page)
+    await expect
+      .poll(() => videoTime(page), { timeout: secs * 1000 + 10_000 })
+      .toBeGreaterThan(t + secs)
+  }
   // Shown at the start, hidden after HIDE_MS without a pointer move.
   await expect(bar).toHaveAttribute('data-shown', 'false', { timeout: 10_000 })
   const before = await counts()
-  await page.waitForTimeout(11_000) // past the route's 10 s
+  await played(11) // past the route's 10 s
   expect(await counts()).toEqual(before)
   // Up again: both are older than their interval, one read each at once...
   await show()
@@ -800,7 +807,7 @@ test('hidden bar (#1047): no getStats() and no route request while it is hidden;
   await expect(bar).toHaveAttribute('data-shown', 'false', { timeout: 10_000 })
   await show()
   await expect(bar).toHaveAttribute('data-shown', 'true')
-  await page.waitForTimeout(1000)
+  await played(1)
   const now = await counts()
   expect(now.routes).toBe(before.routes + 1)
   // getStats() every 2 s while the bar stays up, paused included.

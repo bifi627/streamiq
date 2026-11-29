@@ -31,8 +31,13 @@ export function newHls(
     ...BUFFER,
   })
   h.on(Hls.Events.ERROR, (_e, e) => {
+    // A worker that failed to load raises a bare Event: no message to show.
+    const why =
+      e.event === 'demuxerWorker'
+        ? 'worker failed, remuxing on the main thread'
+        : e.error?.message
     event(
-      `hls ${e.fatal ? 'FATAL' : 'error'}: ${e.details}${e.error ? ` (${e.error.message})` : ''}`,
+      `hls ${e.fatal ? 'FATAL' : 'error'}: ${e.details}${why ? ` (${why})` : ''}`,
     )
     // Audio fallback: the device can't take the audio Jellyfin sent
     // (e.g. 5.1 AAC on old webOS). Once per playback.

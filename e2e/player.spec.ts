@@ -749,5 +749,7 @@ test('transmux worker unavailable (#1046): plays on the main thread, the failure
   await entry.click()
   await expect(entry).toContainText('Sent')
   const [r] = problemReports(gateway.stateDir)
-  expect(r.text).toMatch(/hls error: internalException/)
+  expect(r.text).toContain(
+    'hls error: internalException (worker failed, remuxing on the main thread)',
+  )
 })

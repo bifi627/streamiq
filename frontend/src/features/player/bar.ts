@@ -22,3 +22,6 @@ export const summary = (s: {
   status?: string
 }) =>
   `${s.options.find((o) => o.value === s.value)?.label ?? ''}${s.status ? ` · ${s.status}` : ''} ›`
+
+export const barTime = (visible: boolean, hasFrame: boolean, t: number) =>
+  visible && hasFrame ? Math.floor(t) : null

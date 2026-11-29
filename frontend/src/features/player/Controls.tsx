@@ -36,7 +36,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import { summary, tap } from './bar'
+import { barTime, summary, tap } from './bar'
 import {
   loadVol,
   makeUi,
@@ -75,11 +75,35 @@ export type Setting = {
   act?: () => void
 }
 
+/** The seek bar's time in whole seconds, from the video while the bar is up
+ *  (barTime); read once when it shows. */
+function useTime(video: RefObject<HTMLVideoElement | null>, visible: boolean) {
+  const [time, setTime] = useState(0)
+  useEffect(() => {
+    const v = video.current
+    if (!v) return
+    // null leaves the bar: hidden, or no frame yet (a reload reads 0 until
+    // the new stream seeks to the playhead).
+    const sync = () => {
+      const t = barTime(
+        visible,
+        v.readyState >= v.HAVE_CURRENT_DATA,
+        v.currentTime,
+      )
+      if (t !== null) setTime(t)
+    }
+    const evs = ['pause', 'timeupdate', 'seeked', 'loadstart'] as const
+    sync()
+    evs.forEach((e) => v.addEventListener(e, sync))
+    return () => evs.forEach((e) => v.removeEventListener(e, sync))
+  }, [video, visible])
+  return [time, setTime] as const
+}
+
 /** The <video>'s state for the bar, kept in sync by its events; restores
  *  the volume. `onPlay` restarts the hide countdown. */
 function useMedia(
   video: RefObject<HTMLVideoElement | null>,
-  setTime: (t: number) => void,
   onPlay: () => void,
 ) {
   const [paused, setPaused] = useState(true)
@@ -91,9 +115,6 @@ function useMedia(
     if (!v) return
     const sync = () => {
       setPaused(v.paused)
-      // No frame yet (a reload): currentTime reads 0 until the new
-      // stream seeks to the playhead; keep the bar where it was.
-      if (v.readyState >= v.HAVE_CURRENT_DATA) setTime(v.currentTime)
       setMuted(v.muted)
       setVolume(v.volume)
     }
@@ -103,13 +124,7 @@ function useMedia(
     }
     const fs = () => setFull(!!document.fullscreenElement)
     // loadstart: a load drops a pending volumechange (handlers.ts, saveVol).
-    const evs = [
-      'pause',
-      'timeupdate',
-      'volumechange',
-      'seeked',
-      'loadstart',
-    ] as const
+    const evs = ['pause', 'volumechange', 'loadstart'] as const
     loadVol(v)
     sync() // no volumechange when the stored level is the element's own (1)
     evs.forEach((e) => v.addEventListener(e, sync))
@@ -120,7 +135,7 @@ function useMedia(
       v.removeEventListener('play', playing)
       document.removeEventListener('fullscreenchange', fs)
     }
-  }, [video, setTime, onPlay])
+  }, [video, onPlay])
   return { paused, muted, volume, full }
 }
 
@@ -374,7 +389,8 @@ export function Controls({
   const [shown, setShown] = useState(true)
   const [page, setPage] = useState<Page>(null)
   const [from, setFrom] = useState(0) // setting whose page was open last
-  const [time, setTime] = useState(0)
+  const visible = useSharedBar(shown || blocked)
+  const [time, setTime] = useTime(video, visible)
   const [r] = useState<Refs>(() => ({
     video,
     root,
@@ -388,7 +404,7 @@ export function Controls({
     blocked: isBlocked,
   }))
   const [ui] = useState(() => makeUi(r, setShown, setPage, setTime))
-  const media = useMedia(video, setTime, ui.poke)
+  const media = useMedia(video, ui.poke)
 
   useEffect(() => {
     const v = video.current
@@ -415,7 +431,6 @@ export function Controls({
       ?.focus({ preventScroll: true })
   }, [page])
 
-  const visible = useSharedBar(shown || blocked)
   const onPicture = (e: { target: unknown }) =>
     !bar.current?.contains(e.target as Node)
   return (

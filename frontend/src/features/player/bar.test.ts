@@ -1,7 +1,7 @@
 // Run: node --test src/features/player/bar.test.ts (part of scripts/check.sh).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { seekTarget, storedVolume, summary, tap } from './bar.ts'
+import { barTime, seekTarget, storedVolume, summary, tap } from './bar.ts'
 
 test('stored volume: 50 % when unset, invalid or 0; muted only on "1"', () => {
   assert.deepEqual(storedVolume(null, null), { volume: 0.5, muted: false })
@@ -36,4 +36,11 @@ test('a setting row names the current option and what is in effect', () => {
   }
   assert.equal(summary(s), 'Auto ›')
   assert.equal(summary({ ...s, status: 'Original 4K' }), 'Auto · Original 4K ›')
+})
+
+test('bar time: whole seconds while shown; none while hidden or without a frame', () => {
+  assert.equal(barTime(true, true, 12.75), 12)
+  assert.equal(barTime(true, true, 0.2), 0)
+  assert.equal(barTime(false, true, 12.75), null)
+  assert.equal(barTime(true, false, 12.75), null) // a reload: bar stays put
 })

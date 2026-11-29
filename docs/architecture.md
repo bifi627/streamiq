@@ -325,7 +325,9 @@ mode only the chips; any error (an old gateway's 404) shows nothing.
   page (`/i/<id>?play=<id>`, an episode on its series' page; `playTarget` in `items.ts`).
 - Connection badge (`features/gateways/Badge.tsx`), the top bar's right end: the active
   gateway (the route's, else the Library tab's) with its dot and the connection type
-  (the player's `RouteBadge`). Library routes feed it from their live tunnel (`LiveRoute`);
+  (the player's `RouteBadge`). Library routes feed it from their live tunnel (`LiveRoute`:
+  `getStats()` every 2 s, the route every 10 s, both paused while the player's control bar
+  is hidden and read again on its show only if stale, `library/poll.ts`, #1047);
   elsewhere one check tunnel per page load and gateway (connect, `/streamiq/route`, close),
   kept in the query cache (`['connection', id]`) until a library tunnel or a new pairing
   replaces it. Offline or no pin on this browser: no check ("Not paired").

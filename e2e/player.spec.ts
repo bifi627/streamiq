@@ -1,7 +1,7 @@
 // The player, on a paired browser with its own gateway (fixtures.ts
 // `paired`): the privacy badge (+ inline fullscreen's title), the profile line, the deep link (inline + the old /play/) + Back key,
 // the bar's controls, volume, quality, a dropped tunnel, compatible mode (+ the transcode report), Auto on a slow link, the
-// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode, Report a problem, the back buffer and the transmux worker. Per-device settings
+// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode, Report a problem, the back buffer, the transmux worker and the polls a hidden bar pauses. Per-device settings
 // are arranged in localStorage before the app loads (their toggles on /settings/playback are
 // shell.spec's). Movies → clip → Play and the Resume spot are smoke.spec's;
 // Play on TV is the screen spec's, rung choice and decisions profile.test.ts's.
@@ -752,4 +752,67 @@ test('transmux worker unavailable (#1046): plays on the main thread, the failure
   expect(r.text).toContain(
     'hls error: internalException (worker failed, remuxing on the main thread)',
   )
+})
+
+test('hidden bar (#1047): no getStats() and no route request while it is hidden; back at once when it shows, each only if stale @player', async ({
+  paired,
+}) => {
+  const { page } = paired
+  await page.addInitScript(() => {
+    const w = window as unknown as { stats: number; routes: number }
+    w.stats = w.routes = 0
+    const get = RTCPeerConnection.prototype.getStats
+    RTCPeerConnection.prototype.getStats = function (...a) {
+      w.stats++
+      return get.apply(this, a)
+    }
+    const create = RTCPeerConnection.prototype.createDataChannel
+    RTCPeerConnection.prototype.createDataChannel = function (l, o) {
+      if (l.startsWith('req:/streamiq/route')) w.routes++
+      return create.call(this, l, o)
+    }
+  })
+  await page.reload()
+  await play(page, LONG)
+  const counts = () =>
+    page.evaluate(() => {
+      const w = window as unknown as { stats: number; routes: number }
+      return { stats: w.stats, routes: w.routes }
+    })
+  const bar = page.locator('.player .bar')
+  const box = must(await page.locator('.player').boundingBox(), 'player box')
+  let x = 0
+  const show = () =>
+    page.mouse.move(box.x + box.width / 2 + (x ^= 1), box.y + box.height / 2)
+  /** Waits until secs more of the video have played: the clock it runs on. */
+  const played = async (secs: number) => {
+    const t = await videoTime(page)
+    await expect
+      .poll(() => videoTime(page), { timeout: secs * 1000 + 10_000 })
+      .toBeGreaterThan(t + secs)
+  }
+  // Shown at the start, hidden after HIDE_MS without a pointer move.
+  await expect(bar).toHaveAttribute('data-shown', 'false', { timeout: 10_000 })
+  const before = await counts()
+  await played(11) // past the route's 10 s
+  expect(await counts()).toEqual(before)
+  // Up again: both are older than their interval, one read each at once...
+  await show()
+  await expect(bar).toHaveAttribute('data-shown', 'true')
+  await expect.poll(counts).toEqual({
+    stats: before.stats + 1,
+    routes: before.routes + 1,
+  })
+  // Hidden (HIDE_MS) and up again within 10 s of that route read: none again.
+  await expect(bar).toHaveAttribute('data-shown', 'false', { timeout: 10_000 })
+  await show()
+  await expect(bar).toHaveAttribute('data-shown', 'true')
+  await played(1)
+  const now = await counts()
+  expect(now.routes).toBe(before.routes + 1)
+  // getStats() every 2 s while the bar stays up, paused included.
+  await page.getByRole('button', { name: 'Pause', exact: true }).click()
+  await expect
+    .poll(async () => (await show(), (await counts()).stats))
+    .toBeGreaterThanOrEqual(now.stats + 2)
 })

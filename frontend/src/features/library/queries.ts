@@ -7,6 +7,7 @@ import { useTunnelQuery } from './art'
 import type { Item } from './items'
 import * as jf from './jellyfin'
 import { polled } from '../screen/remote'
+import { pollEvery, useBarHidden } from './poll'
 
 type PC = RTCPeerConnection
 
@@ -15,7 +16,7 @@ export const usePairInfo = (gatewayId: string, pc: PC) =>
   useQuery({
     queryKey: ['pairInfo', gatewayId],
     queryFn: async () => pairInfo(await pc.getStats()),
-    refetchInterval: 2000,
+    ...pollEvery(2000, useBarHidden()),
     gcTime: 0,
   }).data ?? null
 
@@ -26,7 +27,7 @@ export function useOnLan(gatewayId: string, pc: PC) {
     queryKey: ['route', gatewayId],
     queryFn: async () => (await routeOn(pc)).route === 'lan',
     // ponytail: every 10 s, a changed network shows up that late; each ask is a request
-    refetchInterval: 10_000,
+    ...pollEvery(10_000, useBarHidden()),
     gcTime: 0,
   })
   return q.data ?? (q.isError ? false : null) // the last answer survives a hiccup

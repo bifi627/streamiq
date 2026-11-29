@@ -1,7 +1,7 @@
 // The player, on a paired browser with its own gateway (fixtures.ts
 // `paired`): the privacy badge (+ inline fullscreen's title), the profile line, the deep link (inline + the old /play/) + Back key,
 // the bar's controls, volume, quality, a dropped tunnel, compatible mode (+ the transcode report), Auto on a slow link, the
-// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode, Report a problem, the back buffer, the transmux worker and the polls a hidden bar pauses. Per-device settings
+// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode, Report a problem, the back buffer, the transmux worker and the polls and bar writes a hidden bar pauses. Per-device settings
 // are arranged in localStorage before the app loads (their toggles on /settings/playback are
 // shell.spec's). Movies → clip → Play and the Resume spot are smoke.spec's;
 // Play on TV is the screen spec's, rung choice and decisions profile.test.ts's.
@@ -815,4 +815,74 @@ test('hidden bar (#1047): no getStats() and no route request while it is hidden;
   await expect
     .poll(async () => (await show(), (await counts()).stats))
     .toBeGreaterThanOrEqual(now.stats + 2)
+})
+
+test('hidden bar (#1048): no write in its DOM while it is hidden; current at once when it shows; whole seconds while it is up @player', async ({
+  paired,
+}) => {
+  const { page } = paired
+  await play(page, LONG)
+  const bar = page.locator('.player .bar')
+  const seek = page.getByRole('slider', { name: 'Seek' })
+  const box = must(await page.locator('.player').boundingBox(), 'player box')
+  let x = 0
+  const show = () =>
+    page.mouse.move(box.x + box.width / 2 + (x ^= 1), box.y + box.height / 2)
+  await expect(bar).toHaveAttribute('data-shown', 'false', { timeout: 10_000 })
+  // Every attribute, style and text write in the bar; the seek fill's apart.
+  await page.evaluate(() => {
+    const w = window as unknown as { writes: number; fills: number }
+    w.writes = w.fills = 0
+    const el = document.querySelector('.player .bar') as Element
+    new MutationObserver((ms) =>
+      ms.forEach((m) => {
+        w.writes++
+        if (
+          m.attributeName === 'style' &&
+          (m.target as Element).matches('[data-seek]')
+        )
+          w.fills++
+      }),
+    ).observe(el, {
+      subtree: true,
+      attributes: true,
+      characterData: true,
+      childList: true,
+    })
+  })
+  const counts = () =>
+    page.evaluate(() => {
+      const w = window as unknown as { writes: number; fills: number }
+      return { writes: w.writes, fills: w.fills }
+    })
+  const t0 = await videoTime(page)
+  await expect
+    .poll(() => videoTime(page), { timeout: 15_000 })
+    .toBeGreaterThan(t0 + 3)
+  expect((await counts()).writes).toBe(0)
+
+  // Paused and seeked while hidden: the bar has it the moment it shows.
+  await page.locator('video').evaluate(async (v: HTMLVideoElement) => {
+    v.pause()
+    v.currentTime = 50.6
+    await new Promise((r) => v.addEventListener('seeked', r, { once: true }))
+  })
+  await expect.poll(() => videoTime(page)).toBeGreaterThan(50)
+  await show()
+  await expect(bar).toHaveAttribute('data-shown', 'true')
+  await expect(seek).toHaveValue('50')
+  await expect(seek).toHaveAttribute('style', /--p: ?41\.66/) // 50 of 120 s
+  await expect(bar.locator('.time')).toHaveText(/^0:50 \//)
+
+  // Up while it plays: the fill moves once per whole second, not per timeupdate.
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  const t1 = await videoTime(page)
+  const before = await counts()
+  await expect
+    .poll(async () => (await show(), videoTime(page)), { timeout: 15_000 })
+    .toBeGreaterThan(t1 + 3)
+  const secs = (await videoTime(page)) - t1
+  const fills = (await counts()).fills - before.fills
+  expect(fills).toBeGreaterThanOrEqual(2)
+  expect(fills).toBeLessThanOrEqual(Math.ceil(secs) + 1)
 })

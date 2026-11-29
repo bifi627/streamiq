@@ -41,7 +41,9 @@ is not a status log: open work lives in `gh issue list`, history in git.
   `gateway_by_credential(hash)` for the gateway socket, `claim_enrollment_token(hash)`
   for enrollment, which also spends the token, `invite_by_hash(hash)` for an invite's
   preview, `claim_invite(hash)` for accept and `create_household(user)` for a new
-  household with its first membership, `0005_households_invites.sql`; `sign_in(firebase uid)`
+  household with its first membership, `0005_households_invites.sql`; `create_join_code`,
+  `join_code_user` and `claim_join_code` for join codes, whose table `streamiq_app` has no
+  grant on, `0014_join_codes.sql`; `sign_in(firebase uid)`
   finds or adds the user, `0006_rls_tenants_users.sql`). `tenants` has the same policy on
   its own `id`, and `streamiq_app` may not insert or delete one; `users` is read only:
   the members of the transaction's tenant, written only by `sign_in`. Every timestamp scans as UTC (`db.Connect`), so
@@ -62,8 +64,8 @@ is not a status log: open work lives in `gh issue list`, history in git.
   dev). Own `users.id`, `firebase_uid` as a column.
 - Tenant = **household**; isolation is row-level security in the Go API (above).
 - `memberships` (tenant, user, role `admin`/`member`); a user can belong to several.
-  Sign-up creates none: a user joins by invite or creates one (`POST /api/households`,
-  becoming its admin). With none, only `/me`, invites and creating one work.
+  Sign-up creates none: a user joins by invite or join code, or creates one (`POST /api/households`,
+  becoming its admin). With none, only `/me`, invites, their join code and creating one work.
 - Each HTTP request acts in one household, named by the `X-StreamIQ-Household` header
   (default: the oldest membership). The tenant is set only from the signed-in user's own
   membership (`auth.Handler` through `memberships_of`) or from a claim.
@@ -74,6 +76,13 @@ is not a status log: open work lives in `gh issue list`, history in git.
 - **Invites** (`api/internal/invites`): an admin makes a single-use 7-day link
   (`/join#<token>`, only the hash stored). Accepting adds the signed-in user as `member`;
   the token picks the household. Unknown, revoked, used and expired are one `404`.
+  Turned around for a TV, a **join code**: the no-household page (TV mode too, without
+  Create and the invite field) gets one (`POST /api/join-codes`: 8 letters, 10 minutes,
+  single use, the user's last one replaced, only the hash stored) and shows it as text and
+  as a QR of `/join-code#<code>`. An admin opens that or types it under Add by code,
+  previews whom it adds and adds them as `member` to the request's household
+  (`/api/join-codes/preview`, `/add`; `403` for a member, `404` unknown/used/expired, `409`
+  already a member, the code unspent). The page polls `/me` and reloads into the household.
 - **Members** (`api/internal/members`): anyone lists (aliases from Firebase per call:
   `displayName` picked after sign-up, else the email; only your own email shown; members
   who show the same name get a short userId tag in the web app) and
@@ -128,8 +137,8 @@ is not a status log: open work lives in `gh issue list`, history in git.
   `tunnel.AdminOnly` answer a member `403`.
 - Rate limits: new sockets per client IP and minute, one budget with enrollment and
   enrollment tokens (`api/internal/iplimit`; `STREAMIQ_SIGNALING_PER_MINUTE`,
-  `STREAMIQ_CLIENT_IP_HEADER` = Railway `X-Real-IP`; new invites and new households spend
-  it too), per-socket
+  `STREAMIQ_CLIENT_IP_HEADER` = Railway `X-Real-IP`; new invites, new households and join
+  codes spend it too), per-socket
   message buckets (`golang.org/x/time/rate`), 10 s auth deadline.
 - TURN (`api/internal/turn`): credentials minted per broker session in `ready` and revoked at its end; no
   standalone TURN endpoint. Only for the gateway the browser names in `auth` (`gatewayId`), when it is a

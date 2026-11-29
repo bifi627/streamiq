@@ -19,6 +19,7 @@ import {
 } from './household'
 import { DeleteHousehold } from './DeleteHousehold'
 import { Invites } from './Invites'
+import { AddByCode, JoinCodeBox } from './JoinByCode'
 import { Members } from './Members'
 import { PageBar } from '../../shared/PageBar'
 import { Activity } from '../activity/Activity'
@@ -59,6 +60,7 @@ export function Household() {
         {current?.role === 'admin' && (
           <Tile title="Invites">
             <Invites />
+            <AddByCode />
           </Tile>
         )}
         <ActivityTile />
@@ -141,9 +143,10 @@ function Title({
 }
 
 // Signed in, in no household: sign-up makes none. Shell shows this in place
-// of every page but Settings and /join. Create one (as its admin), or open an
-// invite link someone sent. Both reload into the household they lead to.
-export function NoHousehold() {
+// of every page but Settings and /join. The join code (an admin adds this account),
+// and off a TV also: create one (as its admin), or open an invite link someone sent.
+// Each reloads into the household it leads to.
+export function NoHousehold({ tv }: { tv: boolean }) {
   const [link, setLink] = useState('')
   const { err, busy, create } = useCreate()
   // A whole link (…/join#<token>) or the bare token.
@@ -156,38 +159,50 @@ export function NoHousehold() {
       </svg>
       <h1>You're not in a household yet</h1>
       <p className="muted">
-        A household shares its gateways with its members. Create your own to add
-        your home PC or NAS, or join one with an invite link.
+        A household shares its gateways with its members.{' '}
+        {tv
+          ? 'Join one with this join code.'
+          : 'Create your own to add your home PC or NAS, or join one with an invite link.'}
       </p>
-      {err && <ErrorView error={err} />}
-      <div className="actions">
-        <button
-          type="button"
-          className="primary"
-          disabled={busy}
-          onClick={create}
-        >
-          Create a household
-        </button>
-      </div>
-      <form
-        className="actions"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (token) location.assign(`/join#${encodeURIComponent(token)}`) // base64url: unchanged
-        }}
-      >
-        <input
-          autoFocus // not on Create: one stray OK on a TV would make a household
-          aria-label="Invite link"
-          placeholder="Paste an invite link"
-          value={link}
-          onChange={(e) => setLink(e.target.value)}
-        />
-        <button type="submit" disabled={!token}>
-          Open
-        </button>
-      </form>
+      <JoinCodeBox />
+      {tv ? (
+        <p className="muted">
+          To start a household of your own, open{' '}
+          <b>{location.origin}/settings/households</b> on your phone or PC.
+        </p>
+      ) : (
+        <>
+          {err && <ErrorView error={err} />}
+          <div className="actions">
+            <button
+              type="button"
+              className="primary"
+              disabled={busy}
+              onClick={create}
+            >
+              Create a household
+            </button>
+          </div>
+          <form
+            className="actions"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (token) location.assign(`/join#${encodeURIComponent(token)}`) // base64url: unchanged
+            }}
+          >
+            <input
+              autoFocus // not on Create: one stray OK would make a household
+              aria-label="Invite link"
+              placeholder="Paste an invite link"
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+            />
+            <button type="submit" disabled={!token}>
+              Open
+            </button>
+          </form>
+        </>
+      )}
       <button type="button" className="link" onClick={() => signOut(auth)}>
         Sign out
       </button>

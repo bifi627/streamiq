@@ -1,7 +1,7 @@
 // The player, on a paired browser with its own gateway (fixtures.ts
 // `paired`): the privacy badge (+ inline fullscreen's title), the profile line, the deep link (inline + the old /play/) + Back key,
 // the bar's controls, volume, quality, a dropped tunnel, compatible mode (+ the transcode report), Auto on a slow link, the
-// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode, Report a problem, the back buffer, the transmux worker and the polls and bar writes a hidden bar pauses. Per-device settings
+// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode, Report a problem, the back buffer, the transmux worker, the polls and bar writes a hidden bar pauses, and no diagnostics work while it is off. Per-device settings
 // are arranged in localStorage before the app loads (their toggles on /settings/playback are
 // shell.spec's). Movies → clip → Play and the Resume spot are smoke.spec's;
 // Play on TV is the screen spec's, rung choice and decisions profile.test.ts's.
@@ -815,6 +815,49 @@ test('hidden bar (#1047): no getStats() and no route request while it is hidden;
   await expect
     .poll(async () => (await show(), (await counts()).stats))
     .toBeGreaterThanOrEqual(now.stats + 2)
+})
+
+test('diagnostics off (#1049): no flag read per changed() during playback; ?debug brings the dock without a reload @player @diagnostics', async ({
+  paired,
+}) => {
+  const { page } = paired
+  await page.addInitScript(() => {
+    const w = window as unknown as { flagReads: number }
+    w.flagReads = 0
+    const get = Storage.prototype.getItem
+    Storage.prototype.getItem = function (k) {
+      if (k === 'streamiq.debug' || k === 'streamiq.dock') w.flagReads++
+      return get.call(this, k)
+    }
+  })
+  await play(page, LONG)
+  // diag.ts's change counter, from the module the page loaded (vite dev).
+  const changes = () =>
+    page.evaluate<number>(
+      "import('/src/shared/diag.ts').then((d) => d.snapshot())",
+    )
+  const reads = () =>
+    page.evaluate(() => (window as unknown as { flagReads: number }).flagReads)
+  const [c0, r0] = [await changes(), await reads()]
+  const t0 = await videoTime(page)
+  await expect
+    .poll(() => videoTime(page), { timeout: 15_000 })
+    .toBeGreaterThan(t0 + 3)
+  expect(await changes()).toBeGreaterThan(c0 + 3) // the video watcher: 1/s
+  expect(await reads()).toBe(r0)
+
+  const dock = page.getByRole('complementary', { name: 'Diagnostics' })
+  await expect(dock).toHaveCount(0)
+  await page.evaluate(() => {
+    ;(window as unknown as { kept: boolean }).kept = true
+    const q = location.search ? `${location.search}&` : '?' // keeps ?play=
+    history.pushState(history.state, '', `${location.pathname}${q}debug`)
+    dispatchEvent(new PopStateEvent('popstate', { state: history.state }))
+  })
+  await expect(dock).toBeVisible()
+  expect(
+    await page.evaluate(() => (window as unknown as { kept?: boolean }).kept),
+  ).toBe(true) // no reload
 })
 
 test('hidden bar (#1048): no write in its DOM while it is hidden; current at once when it shows; whole seconds while it is up @player', async ({

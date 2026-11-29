@@ -4,6 +4,7 @@ import {
   WINDOW_MS,
   ahead,
   identity,
+  memoryLine,
   keep,
   lag,
   requestLine,
@@ -58,7 +59,12 @@ const me: Identity = {
     raw: true,
     tv: true,
   },
+  diagnostics: 'on, open',
   network: { type: 'cellular', effectiveType: '4g', saveData: true },
+  memory: {
+    heap: { usedJSHeapSize: 34.4 * 2 ** 20, jsHeapSizeLimit: 4096 * 2 ** 20 },
+    deviceGB: 2,
+  },
   page: '/gateways/g1/play/x?t=1',
 }
 
@@ -70,10 +76,23 @@ test('every report starts with the identity block', () => {
     'screen: 1920x1080 @1x, window 1920x1080',
     'codecs: h264 high · hevc',
     'settings: quality Source · compatible mode off · data saver Automatic (on) · raw on · TV mode on',
+    'diagnostics: on, open',
     'network: cellular · effective 4g · save-data',
+    'memory: JS heap 34 of 4096 MB · device 2 GB',
     'page: /gateways/g1/play/x',
   ])
-  assert.equal(identity({ ...me, network: undefined })[6], 'network: not told')
+  assert.equal(identity({ ...me, network: undefined })[7], 'network: not told')
+})
+
+test('the memory line says what the browser tells, `not told` for none', () => {
+  assert.equal(memoryLine({}), 'memory: not told')
+  assert.equal(memoryLine({ deviceGB: 0.5 }), 'memory: device 0.5 GB')
+  assert.equal(
+    memoryLine({
+      heap: { usedJSHeapSize: 10 * 2 ** 20, jsHeapSizeLimit: 2 ** 31 },
+    }),
+    'memory: JS heap 10 of 2048 MB',
+  )
 })
 
 test('a report holds no credentials or email: paths go without their query', () => {

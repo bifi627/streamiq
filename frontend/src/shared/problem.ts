@@ -58,8 +58,28 @@ export type Identity = {
     raw: boolean
     tv: boolean
   }
+  diagnostics: string // off / on, collapsed / on, open
   network?: { type?: string; effectiveType?: string; saveData?: boolean }
+  memory: Memory
   page: string
+}
+
+/** What the browser tells of its memory, in bytes / GB; Chromium only. */
+export type Memory = {
+  heap?: { usedJSHeapSize: number; jsHeapSizeLimit: number }
+  deviceGB?: number
+}
+
+const mib = (b: number) => Math.round(b / 2 ** 20)
+
+/** performance.memory is the JS heap only, cached up to 20 minutes by Chromium. */
+export function memoryLine(m: Memory) {
+  const told = [
+    m.heap &&
+      `JS heap ${mib(m.heap.usedJSHeapSize)} of ${mib(m.heap.jsHeapSizeLimit)} MB`,
+    m.deviceGB !== undefined && `device ${m.deviceGB} GB`,
+  ].filter(Boolean)
+  return `memory: ${told.join(' · ') || 'not told'}`
 }
 
 const onOff = (b: boolean) => (b ? 'on' : 'off')
@@ -80,7 +100,9 @@ export function identity(i: Identity) {
     `screen: ${i.screen}`,
     `codecs: ${i.codecs}`,
     `settings: quality ${s.quality} · compatible mode ${onOff(s.compatible)} · data saver ${s.dataSaver} (${onOff(s.saving)}) · raw ${onOff(s.raw)} · TV mode ${onOff(s.tv)}`,
+    `diagnostics: ${i.diagnostics}`,
     `network: ${net.join(' · ') || 'not told'}`,
+    memoryLine(i.memory),
     `page: ${i.page.split('?')[0]}`,
   ]
 }

@@ -48,3 +48,8 @@ export function addTag(
 
 export const removeTag = (have: string[], name: string) =>
   have.filter((t) => t !== name)
+
+/** The add field after a save of `typed`: cleared on success, unless the user has
+ * typed something else since that save started. */
+export const inputAfterSave = (now: string, typed: string, saved: boolean) =>
+  saved && now === typed ? '' : now

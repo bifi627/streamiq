@@ -17,7 +17,7 @@ is not a status log: open work lives in `gh issue list`, history in git.
   `front` is `/healthz`, CORS, the security headers (`nosniff`, `strict-origin-when-cross-origin`
   and a Content-Security-Policy, on every response) and the web app (a file that
   exists, else `index.html` for a path without an extension; `/api/*` stays a 404). The policy
-  comes from `frontend/src/shared/csp.ts` (own origin, Firebase sign-in, `blob:` media/workers/posters,
+  comes from `frontend/src/shared/csp.ts` (own origin, Firebase sign-in, `blob:` media/posters, workers from the own origin,
   nothing inline): Vite sends it from `vite dev` (wider: inline scripts and styles, the HMR
   socket) and `vite preview`, and writes the build's into `csp.txt`, which `front` sends with
   the web app (the API won't start without it); without a web app it is

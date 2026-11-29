@@ -3,7 +3,13 @@
 // reports failures (errors and stuck video appends) to the fallback
 // chain (onFailure, profile.ts).
 import Hls from 'hls.js'
+// The ESM build Vite takes bundles no transmux worker: without workerPath,
+// every segment is remuxed on the main thread. Emitted as a file of the build
+// (worker-src 'self'); if it fails to load, hls.js remuxes on the main thread
+// and raises a non-fatal demuxerWorker error, logged below.
+import workerPath from 'hls.js/dist/hls.worker.js?url'
 import { changed, diag, event, ranges } from '../../shared/diag'
+import { BUFFER } from './buffer'
 import { tunnelLoader } from './loader'
 import type { Failure } from './profile'
 import { covers, STUCK_APPENDS } from '../library/items'
@@ -21,20 +27,17 @@ export function newHls(
   const h = new Hls({
     loader: tunnelLoader(pc),
     startPosition: o.startPosition,
-    // hls.js grows the forward buffer up to 600 s for low bitrates; a TV's
-    // MSE quota fills long before that (bufferFullError on webOS).
-    maxMaxBufferLength: 60,
-    // Forward buffer = max(maxBufferSize (60 MB) in seconds at the level bitrate,
-    // maxBufferLength). The default 30 s floor is ~230 MB at 4K/60 Mbps, past
-    // Chrome's ~150 MB MSE quota (bufferFullError, re-fetches); a 4 s floor lets the
-    // 60 MB budget rule (≤ 8 Mbps still gets 60 s). No backBufferLength: the browser
-    // and hls.js evict played media on a full buffer (a 10 s cap made 1080p re-fetch
-    // on a seek back).
-    maxBufferLength: 4,
+    workerPath,
+    ...BUFFER,
   })
   h.on(Hls.Events.ERROR, (_e, e) => {
+    // A worker that failed to load raises a bare Event: no message to show.
+    const why =
+      e.event === 'demuxerWorker'
+        ? 'worker failed, remuxing on the main thread'
+        : e.error?.message
     event(
-      `hls ${e.fatal ? 'FATAL' : 'error'}: ${e.details}${e.error ? ` (${e.error.message})` : ''}`,
+      `hls ${e.fatal ? 'FATAL' : 'error'}: ${e.details}${why ? ` (${why})` : ''}`,
     )
     // Audio fallback: the device can't take the audio Jellyfin sent
     // (e.g. 5.1 AAC on old webOS). Once per playback.

@@ -22,7 +22,7 @@ test('the production policy: own origin, Firebase, blobs; nothing inline', () =>
   ])
   assert.deepEqual(p['frame-src'], ['https://app.firebaseapp.com'])
   assert.deepEqual(p['media-src'], ["'self'", 'blob:'])
-  assert.deepEqual(p['worker-src'], ["'self'", 'blob:'])
+  assert.deepEqual(p['worker-src'], ["'self'"])
   assert.deepEqual(p['img-src'], ["'self'", 'blob:', 'data:'])
   assert.deepEqual(p['object-src'], ["'none'"])
   assert.deepEqual(p['base-uri'], ["'self'"])

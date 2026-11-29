@@ -60,8 +60,8 @@ func Install(exe string) error {
 	}
 	// Written next to the exe, not %TEMP%: quirk(#69) antivirus heuristics. Removed right after.
 	path := filepath.Join(filepath.Dir(exe), "task.xml")
-	xml := TaskXML(u.Username, exe, filepath.Dir(exe))
-	if err := os.WriteFile(path, xml, 0o600); err != nil { //nolint:forbidigo // removed right after
+	task := TaskXML(u.Username, exe, filepath.Dir(exe))
+	if err := os.WriteFile(path, task, 0o600); err != nil { //nolint:forbidigo // removed right after
 		return err
 	}
 	defer os.Remove(path)

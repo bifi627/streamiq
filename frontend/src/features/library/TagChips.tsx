@@ -39,7 +39,6 @@ export function Tags({ item }: { item: Item }) {
   // ponytail: a last-write-wins window of one round trip; a per-item add/remove API if it bites.
   const write = async (change: (have: string[], all: Tag[]) => Change) => {
     setBusy(true)
-    setMsg('')
     let saved = false
     try {
       const fresh = await qc.fetchQuery({
@@ -61,8 +60,11 @@ export function Tags({ item }: { item: Item }) {
     return saved
   }
   // One save at a time, in order: an Add pressed during a save runs after it, not dropped.
-  const save = (change: (have: string[], all: Tag[]) => Change) =>
-    (queue.current = queue.current.then(() => write(change)))
+  // The message clears on press, not when a queued save starts: that keeps the error of the one before.
+  const save = (change: (have: string[], all: Tag[]) => Change) => {
+    setMsg('')
+    return (queue.current = queue.current.then(() => write(change)))
+  }
   const add = async (e: FormEvent) => {
     e.preventDefault()
     const typed = input

@@ -326,7 +326,7 @@ test('TV mode, no household: the join code instead of the handoff, no Create; it
   const c = await signedInPage(browser, C, '/')
   await c.evaluate(() => localStorage.setItem('streamiq.settings.tv', '1'))
   await c.reload()
-  await expect(c.locator('html')).toHaveClass(/tv/)
+  await expect(c.locator('html')).toHaveClass(/\btv\b/)
   await expect(none(c)).toBeVisible()
   await expect(
     c.getByRole('heading', { name: 'Do this on your phone or PC' }),

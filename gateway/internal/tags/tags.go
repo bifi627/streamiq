@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
-	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -18,6 +17,7 @@ import (
 	"sync"
 	"unicode/utf8"
 
+	"streamiq/gateway/internal/atomicfile"
 	"streamiq/gateway/internal/tunnel"
 )
 
@@ -37,14 +37,8 @@ type Store struct {
 // Load reads dir's tags.json; none yet is an empty store.
 func Load(dir string) (*Store, error) {
 	s := &Store{path: filepath.Join(dir, File), m: map[string][]string{}}
-	b, err := os.ReadFile(s.path)
-	if errors.Is(err, os.ErrNotExist) {
-		return s, nil
-	} else if err != nil {
-		return nil, err
-	}
-	if err := json.Unmarshal(b, &s.m); err != nil {
-		return nil, fmt.Errorf("tags: %s: %w", s.path, err)
+	if err := atomicfile.Load(s.path, &s.m); err != nil {
+		return nil, fmt.Errorf("tags: %w", err)
 	}
 	if s.m == nil { // the file says null
 		s.m = map[string][]string{}
@@ -131,16 +125,6 @@ func (s *Store) set(id string, ts []string) error {
 	return nil
 }
 
-// save writes a temp file and renames it over path: a crash leaves the old file
-// or the new one, never half of one.
 func save(path string, m map[string][]string) error {
-	b, err := json.Marshal(m)
-	if err != nil {
-		return err
-	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, path)
+	return atomicfile.Save(path, m, 0o600)
 }

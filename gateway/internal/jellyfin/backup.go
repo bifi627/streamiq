@@ -15,6 +15,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"streamiq/gateway/internal/atomicfile"
 )
 
 // Jellyfin's backup API on the Jellyfin the gateway set up with
@@ -238,10 +240,7 @@ func (s *Setup) restore(
 	if err := s.awaitRestored(ctx, bc, opTimeout); err != nil {
 		return fmt.Errorf("%w; %s. The gateway's Jellyfin login (%s) is unchanged", err, logs, s.path())
 	}
-	if err := os.WriteFile(s.path(), creds, 0o600); err != nil {
-		return err
-	}
-	if err := os.Chmod(s.path(), 0o600); err != nil { // WriteFile keeps an existing file's mode
+	if err := atomicfile.Write(s.path(), creds, 0o600); err != nil {
 		return err
 	}
 	fmt.Fprintf(out, "Restored Jellyfin and wrote the backup's Jellyfin login to %s.\n", s.path())

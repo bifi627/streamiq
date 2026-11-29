@@ -256,6 +256,12 @@ mode only the chips; any error (an old gateway's 404) shows nothing.
   and the gateway API's `Router` (its own endpoints: burst, route). Each feature registers
   its endpoints in `cmd/gateway` wiring: the screen relay (`screen`, docs/protocol.md
   "Screens"), pairing, onboarding, update, history.
+- Every file the gateway keeps is written whole through `atomicfile` (temp file, fsync,
+  rename; #1069): the state dir (`gateway.json`, `identity.pem`, `allowlist.json`,
+  `profiles.json`, `jellyfin.json`, `tags.json`, `page-token` / `page-link`, the problem
+  reports), the Jellyfin compose and env files, the `.pid` file. A crash leaves the old
+  file or the new one. The day logs (`history.Store`) are appended. forbidigo bans
+  `os.WriteFile` in `gateway/`.
 - Released on GitHub Releases: a merge changing what the gateway builds with (`gateway/**`, repo
   packages it imports, its modules or the `go`/`toolchain` line in `go.mod`; `docs/tools.md`) auto-versions a release after
   green CI (`!` in the subject = minor bump; major = a hand-pushed `gateway-v*` tag;

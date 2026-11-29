@@ -30,6 +30,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"streamiq/gateway/internal/atomicfile"
 )
 
 // Tested is the Jellyfin major.minor this gateway release is tested with. Image
@@ -153,8 +155,7 @@ func (s *Setup) Load() error {
 }
 
 func (s *Setup) save(c Creds) error {
-	b, _ := json.MarshalIndent(c, "", "  ")
-	if err := os.WriteFile(s.path(), b, 0o600); err != nil {
+	if err := atomicfile.Save(s.path(), c, 0o600); err != nil {
 		return err
 	}
 	fi, _ := os.Stat(s.path()) // ponytail: an edit landing between write and stat is missed until the next one

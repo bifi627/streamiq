@@ -16,6 +16,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"streamiq/gateway/internal/atomicfile"
 )
 
 // File is the identity key in the state dir.
@@ -59,11 +61,8 @@ func create(dir, path string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err = os.MkdirAll(dir, 0o700); err != nil {
-		return nil, err
-	}
 	pems := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})
-	if err = os.WriteFile(path, pems, 0o600); err != nil {
+	if err = atomicfile.Write(path, pems, 0o600); err != nil {
 		return nil, err
 	}
 	if err = os.Remove(filepath.Join(dir, legacyCert)); err != nil && !errors.Is(err, os.ErrNotExist) {

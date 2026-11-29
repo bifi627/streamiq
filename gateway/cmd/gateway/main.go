@@ -28,6 +28,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"streamiq/gateway/internal/atomicfile"
 	"streamiq/gateway/internal/backup"
 	"streamiq/gateway/internal/history"
 	"streamiq/gateway/internal/host"
@@ -292,7 +293,7 @@ func instance(file string) error {
 		port = u.Port()
 	}
 	b = jellyfin.Instance(b, service.Name("streamiq-jellyfin", filepath.Dir(file)), port)
-	return os.WriteFile(file, b, 0o644)
+	return atomicfile.Write(file, b, 0o644)
 }
 
 // gatewayAPI is the gateway API's route table (docs/protocol.md); burst +

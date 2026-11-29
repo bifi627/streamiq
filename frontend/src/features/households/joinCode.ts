@@ -15,7 +15,7 @@ export const joinedHousehold = (me: Pick<Me, 'memberships'> | undefined) =>
 /** The confirm page's text for a failed preview or Add. */
 export const codeMessage = (e: AppError) =>
   e.context.status === 404
-    ? 'This code is unknown, used or expired. Use the one the TV shows now.'
+    ? 'This code is unknown, used or expired. Use the code shown now.'
     : e.context.status === 409
       ? 'This account is already a member of this household.'
       : e.context.status === 403

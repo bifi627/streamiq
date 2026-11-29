@@ -203,12 +203,7 @@ export function NoHousehold({ tv }: { tv: boolean }) {
           </form>
         </>
       )}
-      <button
-        type="button"
-        className="link"
-        autoFocus={tv}
-        onClick={() => signOut(auth)}
-      >
+      <button type="button" className="link" onClick={() => signOut(auth)}>
         Sign out
       </button>
     </section>

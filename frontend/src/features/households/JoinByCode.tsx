@@ -6,6 +6,7 @@ import type { Me } from '../../generated/me'
 import type { CodePreview, JoinCode } from '../../generated/invites'
 import { toAppError, type AppError } from '../../shared/errors'
 import { arrowFocus } from '../../shared/focus'
+import { ErrorView } from '../../shared/ErrorView'
 import { useQrSvg } from '../tv/qr'
 import { householdLabel, switchHousehold, useHousehold } from './household'
 import { codeMessage, formatCode, joinedHousehold, RENEW_MS } from './joinCode'
@@ -19,8 +20,9 @@ export function JoinCodeBox() {
   const code = useQuery({
     queryKey: ['join-code'],
     queryFn: () => authed<JoinCode>('/join-codes', { method: 'POST' }),
-    staleTime: Infinity,
-    refetchOnWindowFocus: false, // each fetch replaces the code on the admin's screen
+    // Renewed by age, not by a timer alone: a remount or a TV back from the background
+    // after RENEW_MS refetches. Not sooner: each fetch replaces the code an admin may be typing.
+    staleTime: RENEW_MS,
     refetchInterval: RENEW_MS,
   })
   const me = useQuery({
@@ -36,7 +38,9 @@ export function JoinCodeBox() {
     code.data ? linkFor(code.data.code) : '',
     'QR code of the join code',
   )
-  if (!code.data) return null // a failed fetch leaves the invite field
+  if (code.isError)
+    return <ErrorView error={code.error} onRetry={() => void code.refetch()} />
+  if (!code.data) return null
   return (
     <div className="pair-box join-code">
       <p>Show this to an admin of the household you want to join:</p>
@@ -119,7 +123,7 @@ export function JoinCodePage() {
         </p>
       ) : state === 'added' ? (
         <p>
-          Added {who} to {where}. The TV opens the household by itself.
+          Added {who} to {where}. Their device opens the household by itself.
         </p>
       ) : (
         <>

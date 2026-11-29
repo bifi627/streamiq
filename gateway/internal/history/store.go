@@ -49,7 +49,7 @@ func (s *Store) Append(now time.Time, v any) error {
 func AppendUnless[T any](s *Store, clock func() time.Time, record func(now time.Time) (v T, seen func(T) bool)) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	now := clock()
+	now := clock().UTC() // day files are UTC days: AddDate on a local time can skip one at a DST change
 	v, seen := record(now)
 	var rows []T
 	for _, d := range []time.Time{now.AddDate(0, 0, -1), now} {

@@ -39,7 +39,6 @@ func (v *Views) ServeAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	record := func(now time.Time) (View, func(View) bool) {
-		now = now.UTC()
 		return View{ItemID: b.ItemID, At: now, UserID: user}, func(l View) bool {
 			ago := now.Sub(l.At) // a view stamped ahead of a clock set back is not one
 			return l.UserID == user && l.ItemID == b.ItemID && ago >= 0 && ago < ViewWindow

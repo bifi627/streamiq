@@ -23,9 +23,5 @@ export const summary = (s: {
 }) =>
   `${s.options.find((o) => o.value === s.value)?.label ?? ''}${s.status ? ` · ${s.status}` : ''} ›`
 
-/** The seek bar's time from the video, or null to leave it: nothing while the
- *  bar is hidden (no render), nor without a frame yet (a reload reads 0 until
- *  the new stream seeks to the playhead); whole seconds, so it renders once
- *  per second. */
 export const barTime = (visible: boolean, hasFrame: boolean, t: number) =>
   visible && hasFrame ? Math.floor(t) : null

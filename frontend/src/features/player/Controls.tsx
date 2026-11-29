@@ -75,13 +75,15 @@ export type Setting = {
   act?: () => void
 }
 
-/** The seek bar's time, from the video's events while the bar is visible
+/** The seek bar's time in whole seconds, from the video while the bar is up
  *  (barTime); read once when it shows. */
 function useTime(video: RefObject<HTMLVideoElement | null>, visible: boolean) {
   const [time, setTime] = useState(0)
   useEffect(() => {
     const v = video.current
     if (!v) return
+    // null leaves the bar: hidden, or no frame yet (a reload reads 0 until
+    // the new stream seeks to the playhead).
     const sync = () => {
       const t = barTime(
         visible,

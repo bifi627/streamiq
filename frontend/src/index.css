@@ -2583,6 +2583,14 @@ html.tv .episode:focus-visible {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+/* The no-household page's join code: QR and code centered, like the card around it. */
+.pair-box.join-code {
+  align-items: center;
+  text-align: center;
+}
+.join-code .pair-code {
+  padding-left: 0.15em; /* balances letter-spacing's trailing gap */
+}
 .handoff-qr svg {
   display: block;
   width: 14rem;

@@ -18,6 +18,7 @@ import {
   speedEvery,
 } from '../../shared/settings'
 import { netReport } from './network'
+import { COUNTDOWN } from '../player/next'
 
 // /settings/playback: autoplay, compatible mode, data saver, measuring, Raw.
 export function Playback() {
@@ -50,8 +51,8 @@ export function Playback() {
               Autoplay
             </label>
             <p className="muted">
-              At the end of an episode, the next one starts after a 10 s
-              countdown you can cancel.
+              At the end of an episode, the next one starts after a {COUNTDOWN}{' '}
+              s countdown you can cancel.
             </p>
           </li>
           <li>

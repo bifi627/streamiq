@@ -169,6 +169,7 @@ export function Player({
           ref={video}
           onEnded={() => setTimeout(end.ended)}
           onPlay={end.hide}
+          onSeeking={end.hide}
         />
         {end.card}
         {stalled && !view.err && (

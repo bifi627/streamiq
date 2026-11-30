@@ -22,6 +22,10 @@ import (
 // skip: machine-specific (the page login is per LAN address, made again on start).
 var skip = []string{"page-token", "page-link"}
 
+// temp is an atomicfile temp file: a crash's leftover, or a write caught halfway,
+// so never backed up nor restored.
+func temp(name string) bool { return strings.HasSuffix(name, ".tmp") }
+
 // historyDir is the history slice's directory (history.Dir): the one subdirectory a
 // backup carries, as entries "history/<name>".
 const historyDir = "history"
@@ -99,7 +103,7 @@ func zipState(zw *zip.Writer, dir string) error {
 	}
 	have := 0
 	for _, e := range entries {
-		if !e.Type().IsRegular() || slices.Contains(skip, e.Name()) {
+		if !e.Type().IsRegular() || slices.Contains(skip, e.Name()) || temp(e.Name()) {
 			continue
 		}
 		b, err := os.ReadFile(filepath.Join(dir, e.Name()))
@@ -122,13 +126,16 @@ func zipState(zw *zip.Writer, dir string) error {
 	return zipHistory(zw, dir)
 }
 
-// zipHistory adds the regular files in dir's historyDir, if there is one.
+// zipHistory adds the regular files in dir's historyDir but temp ones, if there is one.
 func zipHistory(zw *zip.Writer, dir string) error {
 	names, err := historyFiles(dir)
 	if err != nil {
 		return err
 	}
 	for _, n := range names {
+		if temp(n) {
+			continue
+		}
 		b, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(n)))
 		if err != nil {
 			return err
@@ -321,7 +328,7 @@ func readEntries(path string, zf []*zip.File) (map[string][]byte, error) {
 	files := map[string][]byte{}
 	total := 0
 	for _, f := range zf {
-		if f.Name == JellyfinEntry {
+		if f.Name == JellyfinEntry || temp(f.Name) {
 			continue
 		}
 		rc, err := f.Open()

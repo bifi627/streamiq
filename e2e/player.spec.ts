@@ -18,6 +18,7 @@ import {
   openLibrary,
   pitch,
   problemReports,
+  toEnd,
   videoTime,
   type User,
 } from './helpers.ts'
@@ -604,11 +605,6 @@ test('subtitles (#136, #269): off at first; the SRT cue at its own time; Off cle
   await expect.poll(cue).toBe('')
 })
 
-/** Plays p's video to its last half second, so it ends. */
-const toEnd = (p: Page) =>
-  p
-    .locator('video')
-    .evaluate((v: HTMLVideoElement) => (v.currentTime = v.duration - 0.5))
 const upNext = (p: Page) => p.getByRole('dialog', { name: 'Up next' })
 
 test('next episode (#205, #344, #378, #1097): the following one, across seasons, by the button or the countdown; none after the last @player', async ({

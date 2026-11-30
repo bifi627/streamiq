@@ -37,7 +37,7 @@ func Register(rt *tunnel.Router) {
 // valid can refuse a field that belongs to another kind. The gateway re-encodes it
 // (wire), so only the command's own fields reach the TV.
 type screenCommand struct {
-	Type       string `json:"type"` // play | pause | resume | seek | stop | tracks
+	Type       string `json:"type"` // play | pause | resume | seek | stop | tracks | cancelNext
 	ItemID     string `json:"itemId,omitempty"`
 	StartTicks *int64 `json:"startTicks,omitempty"`
 	Ticks      *int64 `json:"ticks,omitempty"`
@@ -49,7 +49,7 @@ var itemID = regexp.MustCompile(`^` + tunnel.JellyfinID + `$`)
 
 func (c screenCommand) valid() bool {
 	switch c.Type {
-	case "pause", "resume", "stop":
+	case "pause", "resume", "stop", "cancelNext":
 		return c.bare()
 	case "play":
 		ok := itemID.MatchString(c.ItemID) && atLeast(c.StartTicks, 0)
@@ -81,6 +81,8 @@ func (c screenCommand) wire() any {
 		return ResumeCommand{c.Type}
 	case "stop":
 		return StopCommand{c.Type}
+	case "cancelNext":
+		return CancelNextCommand{c.Type}
 	case "seek":
 		return SeekCommand{c.Type, *c.Ticks}
 	}
@@ -196,7 +198,8 @@ func serveScreenState(w http.ResponseWriter, r *http.Request) {
 	var st ScreenState
 	if json.Unmarshal(body(r), &st) != nil || st.PositionTicks < 0 || st.DurationTicks < 0 ||
 		(st.ItemID != "" && !itemID.MatchString(st.ItemID)) ||
-		(st.Audio != nil && *st.Audio < 0) || (st.Subtitle != nil && *st.Subtitle < -1) {
+		(st.Audio != nil && *st.Audio < 0) || (st.Subtitle != nil && *st.Subtitle < -1) ||
+		(st.Next != nil && (!itemID.MatchString(st.Next.ItemID) || st.Next.SecondsLeft < 0)) {
 		tunnel.Fail(w, http.StatusBadRequest, fmt.Errorf("screen: bad state"))
 		return
 	}

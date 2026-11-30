@@ -13,6 +13,15 @@ type ScreenState struct {
 	Paused        bool   `json:"paused"`
 	Audio         *int   `json:"audio"         tstype:"number | null,required"`
 	Subtitle      *int   `json:"subtitle"      tstype:"number | null,required"`
+
+	// Next: only while the countdown card shows.
+	Next *NextState `json:"next,omitempty"`
+}
+
+// NextState is the TV's next-episode countdown: the item it plays at 0.
+type NextState struct {
+	ItemID      string `json:"itemId"`
+	SecondsLeft int    `json:"secondsLeft"`
 }
 
 // Screen is one item of GET ScreensPath.
@@ -37,6 +46,11 @@ type PauseCommand struct {
 
 type ResumeCommand struct {
 	Type string `json:"type" tstype:"'resume'"`
+}
+
+// CancelNextCommand cancels the TV's countdown; Play now is a play of its item.
+type CancelNextCommand struct {
+	Type string `json:"type" tstype:"'cancelNext'"`
 }
 
 type StopCommand struct {

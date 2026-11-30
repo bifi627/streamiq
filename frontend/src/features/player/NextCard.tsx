@@ -1,37 +1,30 @@
 // The card at an episode's end: the next one plays after a countdown unless
-// cancelled (next.ts). Its keys come before the bar's (a capture listener):
+// cancelled (useNextCard.tsx counts). Its keys come before the bar's (a capture listener):
 // OK presses the focused button, Back cancels, an arrow switches buttons.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { isBack } from '../library/items'
-import { cardKey, secondsLeft } from './next'
+import { cardKey } from './next'
 
 export function NextCard({
   name,
+  left,
   onPlay,
   onCancel,
 }: {
   name: string
+  left: number
   onPlay: () => void
   onCancel: () => void
 }) {
   const play = useRef<HTMLButtonElement>(null)
   const cancel = useRef<HTMLButtonElement>(null)
-  const [from] = useState(Date.now)
-  const [left, setLeft] = useState(() => secondsLeft(from, from))
-  const acts = useRef({ onPlay, onCancel })
+  const acts = useRef({ onCancel })
   useEffect(() => {
-    acts.current = { onPlay, onCancel }
+    acts.current = { onCancel }
   })
 
   useEffect(() => {
     play.current?.focus({ preventScroll: true })
-    const t = setInterval(() => {
-      const s = secondsLeft(from, Date.now())
-      setLeft(s)
-      if (s > 0) return
-      clearInterval(t)
-      acts.current.onPlay()
-    }, 250)
     const key = (e: KeyboardEvent) => {
       const k = cardKey(isBack(e), e.key)
       if (!k) return
@@ -46,11 +39,8 @@ export function NextCard({
         ).current?.focus()
     }
     addEventListener('keydown', key, true)
-    return () => {
-      clearInterval(t)
-      removeEventListener('keydown', key, true)
-    }
-  }, [from])
+    return () => removeEventListener('keydown', key, true)
+  }, [])
 
   // Clicks stay here: on the picture they would play-pause the video.
   const stop = (e: React.SyntheticEvent) => e.stopPropagation()

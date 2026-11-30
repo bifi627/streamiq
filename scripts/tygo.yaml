@@ -84,6 +84,7 @@ packages:
         | StopCommand
         | SeekCommand
         | TracksCommand
+        | CancelNextCommand
   - path: "streamiq/gateway/internal/pairing"
     output_path: "frontend/src/generated/pairing.ts"
     include_files: ["types.go"]

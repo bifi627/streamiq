@@ -346,6 +346,12 @@ export const videoTime = (p: Page) =>
     .locator('video')
     .evaluate((v: HTMLVideoElement) => (v.readyState >= 2 ? v.currentTime : -1))
 
+/** Plays p's video to its last half second, so it ends. */
+export const toEnd = (p: Page) =>
+  p
+    .locator('video')
+    .evaluate((v: HTMLVideoElement) => (v.currentTime = v.duration - 0.5))
+
 /** Stops inline playback with the player's own exit (the Back key with focus
  * in it; a shown bar hides first) and stays on the detail page. */
 export async function exitInline(p: Page) {

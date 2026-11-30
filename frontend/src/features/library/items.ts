@@ -254,3 +254,7 @@ export function watchedBar(i: Item) {
     max,
   }
 }
+
+/** An episode as the player names it: "S1 · E2 Name". */
+export const episodeLine = (i: Item) =>
+  `S${i.ParentIndexNumber ?? '?'} · E${i.IndexNumber ?? '?'} ${i.Name}`

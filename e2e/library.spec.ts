@@ -490,7 +490,9 @@ test('watched marks: a finished episode reads Watched, a part-played one its tim
   await a
     .locator('video')
     .evaluate((v: HTMLVideoElement) => (v.currentTime = v.duration - 0.5))
-  // The end stops inline playback: the hero card is back.
+  // Cancel the next episode's countdown: inline playback stops, the
+  // hero card is back.
+  await a.getByRole('button', { name: 'Cancel' }).click()
   await expect(a.locator('button.hero')).toBeVisible()
   await second.getByRole('button').first().click()
   await expect.poll(() => videoTime(a), { timeout: 30_000 }).toBeGreaterThan(2)
@@ -652,6 +654,7 @@ test('next up: the next unstarted episode, right after Continue watching; an in-
   await a
     .locator('video')
     .evaluate((v: HTMLVideoElement) => (v.currentTime = v.duration - 0.5))
+  await a.getByRole('button', { name: 'Cancel' }).click() // the next episode's countdown
   await expect(a.locator('button.hero')).toBeVisible()
   await open(a)
   await expect(row.getByRole('button')).toHaveText([/StreamIQ Test Series/])

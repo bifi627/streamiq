@@ -27,7 +27,7 @@
 //   body, only F/M/K and ←/→ seek are the player's; every other key (Space,
 //   ↑/↓, Escape, …) is the page's. Focus inside the player, or fullscreen:
 //   all of the above.
-// - `onNext` adds "Next episode" before the gear.
+// - `onNext` adds "Next episode" before the gear, in the last 3 min (next.ts).
 import {
   useEffect,
   useRef,
@@ -50,6 +50,7 @@ import {
 import { clock } from '../library/items'
 import { useSharedBar } from '../library/poll'
 import { SKIP } from './keys'
+import { nextButton } from './next'
 import './Player.css'
 import { ICON } from './icons'
 
@@ -503,7 +504,7 @@ export function Controls({
             menuOpen={page !== null}
             onGear={() => setPage(page === null ? 'main' : null)}
             onVolume={(x) => video.current && setVol(video.current, x)}
-            onNext={onNext}
+            onNext={nextButton(time, duration) ? onNext : undefined}
           />
         </div>
       </div>

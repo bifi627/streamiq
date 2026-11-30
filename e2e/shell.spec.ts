@@ -433,7 +433,9 @@ test('Playback settings persist across a reload @shell', async ({
     saver.getByRole('button', { name: 'Automatic' }),
   ).toHaveAttribute('aria-pressed', 'true')
   await expect(p.getByText(/^Off now:/)).toBeVisible()
+  await expect(p.getByLabel('Autoplay')).toBeChecked() // on by default
 
+  await p.getByLabel('Autoplay').uncheck()
   await p.getByLabel('Compatible mode').check()
   await saver.getByRole('button', { name: 'On' }).click()
   await expect(p.getByText(/^On now:/)).toBeVisible()
@@ -442,6 +444,7 @@ test('Playback settings persist across a reload @shell', async ({
   await p.getByLabel('Raw quality option').check()
 
   await p.reload()
+  await expect(p.getByLabel('Autoplay')).not.toBeChecked()
   await expect(p.getByLabel('Compatible mode')).toBeChecked()
   await expect(saver.getByRole('button', { name: 'On' })).toHaveAttribute(
     'aria-pressed',
@@ -465,11 +468,13 @@ test('Playback D-pad: off a checkbox, Down past Data saver and Measure to Raw @s
   browser,
 }) => {
   const p = await signedIn(browser, '/settings/playback')
-  const compatible = p.getByLabel('Compatible mode')
-  await expect(compatible).toBeFocused() // the page's first setting
+  const autoplay = p.getByLabel('Autoplay')
+  await expect(autoplay).toBeFocused() // the page's first setting
   await p.keyboard.press('ArrowLeft')
-  await expect(compatible).not.toBeFocused()
-  await compatible.focus()
+  await expect(autoplay).not.toBeFocused()
+  await autoplay.focus()
+  await p.keyboard.press('ArrowDown')
+  await expect(p.getByLabel('Compatible mode')).toBeFocused()
   await p.keyboard.press('ArrowDown')
   const saver = p.getByRole('group', { name: 'Data saver' })
   await expect(saver.getByRole('button', { name: 'Off' })).toBeFocused()

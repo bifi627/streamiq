@@ -39,6 +39,30 @@
     animation-duration: 3s;
   }
 }
+/* The next episode's countdown (NextCard.tsx): over the bar, bottom right. */
+.player .next-card {
+  position: absolute;
+  right: 5%;
+  bottom: 6rem;
+  z-index: 1;
+  max-width: 22rem;
+  padding: var(--sp-4);
+  background: rgba(24, 24, 27, 0.95);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  color: var(--text);
+  text-align: left;
+}
+.player .next-card p {
+  margin: 0 0 var(--sp-2);
+}
+.player .next-card .next-name {
+  font-weight: 600;
+}
+.player .next-actions {
+  display: flex;
+  gap: var(--sp-2);
+}
 .player[data-idle='true'] {
   cursor: none;
 }
@@ -339,6 +363,15 @@ html.tv .player .bar .popover button:focus {
   max-height: none;
 }
 @media (max-width: 600px) {
+  .player .next-card {
+    left: var(--sp-2);
+    right: var(--sp-2);
+    top: 50%;
+    bottom: auto;
+    max-width: none;
+    padding: var(--sp-2) var(--sp-3);
+    transform: translateY(-50%);
+  }
   .hero-player .player video {
     height: 12rem;
   }

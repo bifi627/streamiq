@@ -117,7 +117,7 @@ func (s *Sessions) Handle(raw []byte, send func(any)) {
 				return
 			}
 			if err := pc.AddICECandidate(*m.Candidate); err != nil {
-				log.Printf("gateway: session %s: ice: %v", m.Session, err)
+				tunnel.Logf(m.Session, "ice: %v", err)
 			}
 		}
 	case "bye":
@@ -152,7 +152,7 @@ func (s *Sessions) offer(m Msg, live bool, send func(any)) {
 	case offerIgnore:
 		return
 	case offerRefuse:
-		log.Printf("gateway: session %s: offer without user or known role (%q) refused", m.Session, m.Role)
+		tunnel.Logf(m.Session, "offer without user or known role (%q) refused", m.Role)
 		return
 	}
 	pre := s.admit()
@@ -160,15 +160,15 @@ func (s *Sessions) offer(m Msg, live bool, send func(any)) {
 		s.refuse(m.Session, m.User, send)
 		return
 	}
-	log.Printf("gateway: session %s: user %s (%s)", m.Session, m.User, m.Role)
+	tunnel.Logf(m.Session, "user %s (%s)", m.User, m.Role)
 	pc, err := s.newPeer(m.Session, m.User, m.Role, pre, send)
 	if err != nil {
 		pre.leave()
-		log.Printf("gateway: session %s: %v", m.Session, err)
+		tunnel.Logf(m.Session, "peer: %v", err)
 		return
 	}
 	if err := answer(pc, *m.SDP, m.Session, send); err != nil {
-		log.Printf("gateway: session %s: answer: %v", m.Session, err)
+		tunnel.Logf(m.Session, "answer: %v", err)
 		s.end(m.Session)
 	}
 }
@@ -226,11 +226,11 @@ func (s *Sessions) newPeer(id, user, role string, pre *preAuth, send func(any)) 
 		}
 	})
 	pc.OnConnectionStateChange(func(st webrtc.PeerConnectionState) {
-		log.Printf("gateway: session %s: %s", id, st)
+		tunnel.Logf(id, "connection %s", st)
 		if p, err := pc.SCTP().Transport().ICETransport().GetSelectedCandidatePair(); err == nil && p != nil {
 			pair.Store(p)
 			if !s.relay() && relayed(p, &cands) {
-				log.Printf("gateway: session %s: over a relay, but relay is off: closed", id)
+				tunnel.Logf(id, "over a relay, but relay is off: closed")
 				end(false)
 				return
 			}

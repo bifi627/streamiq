@@ -175,7 +175,7 @@ func TestAReportsLogLinesGoToAnAdminOnly(t *testing.T) {
 	var asked string
 	rs := &Reports{Dir: t.TempDir(), Gateway: "g1", Log: func(key string) []string {
 		asked = key
-		return []string{`{"msg":"gateway: session s1: tunnel -> 204"}`}
+		return []string{`{"msg":"gateway: tunnel -> 204","session":"s1"}`}
 	}}
 	rt := reportsAPI(rs)
 	for _, u := range []string{"admin", "member"} {

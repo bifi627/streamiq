@@ -68,7 +68,7 @@ test("the gateway's side, and Copy takes it with the text", () => {
 
 test("an admin's report: Copy ends with the gateway's log lines, compact", () => {
   const log = [
-    '{"time":"2026-11-30T18:40:25.123Z","level":"INFO","msg":"gateway: session s1: tunnel -> 204"}',
+    '{"time":"2026-11-30T18:40:25.123Z","level":"INFO","msg":"gateway: tunnel -> 204","session":"s1"}',
     'not a record',
   ]
   assert.equal(gatewayLog(r), '')

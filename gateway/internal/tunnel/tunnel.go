@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -105,7 +104,7 @@ func Serve(d *webrtc.DataChannel, root *Root, who Session, slots chan struct{}) 
 	select {
 	case slots <- struct{}{}:
 	default:
-		log.Printf("gateway: session %s: tunnel: over %d channels, closed", who.ID, cap(slots))
+		Logf(who.ID, "tunnel: over %d channels, closed", cap(slots))
 		d.OnOpen(func() { d.Close() })
 		return
 	}
@@ -142,10 +141,10 @@ func handleReq(d *webrtc.DataChannel, root *Root, raw []byte, who Session) {
 		case w.err != nil:
 			Log(w, w.err)
 		case w.cut:
-			log.Printf("gateway: session %s: tunnel -> %d, body cut off", who.ID, w.status)
+			Logf(who.ID, "tunnel -> %d, body cut off", w.status)
 			end = `{"error":"body cut off"}` // ponytail: details stay in the log (they name LAN addresses)
 		default:
-			log.Printf("gateway: session %s: tunnel -> %d", who.ID, w.status)
+			Logf(who.ID, "tunnel -> %d", w.status)
 		}
 		if err := d.SendText(end); err == nil {
 			select {
@@ -313,7 +312,7 @@ func (w *frameWriter) WriteHeader(status int) {
 	w.status = status
 	b, _ := json.Marshal(map[string]any{"status": status, "headers": firstValues(w.hdr)})
 	if err := w.d.SendText(string(b)); err != nil {
-		log.Printf("gateway: session %s: send head: %v", w.session, err)
+		Logf(w.session, "send head: %v", err)
 	}
 }
 

@@ -3,7 +3,7 @@
 package recentlog
 
 import (
-	"regexp"
+	"encoding/json"
 	"slices"
 	"strings"
 	"sync"
@@ -17,9 +17,6 @@ const (
 	Max    = 500
 	keep   = 20 * Max
 )
-
-// A tunnel's line names its session first: "gateway: session <id>: …" (sessions, tunnel).
-var sessionRe = regexp.MustCompile(`"msg":"gateway: session ([^ :"]+):`)
 
 // Log is an io.Writer under the gateway's slog handler: one JSON record per Write.
 type Log struct {
@@ -50,10 +47,12 @@ func (l *Log) clock() time.Time {
 
 func (l *Log) Write(p []byte) (int, error) {
 	s := strings.TrimSuffix(string(p), "\n")
-	session := ""
-	if m := sessionRe.FindStringSubmatch(s); m != nil {
-		session = m[1]
+	// A line about one session carries it as the attribute "session" (tunnel.Logf).
+	var rec struct {
+		Session string `json:"session"`
 	}
+	_ = json.Unmarshal(p, &rec) // not a record: no session, gateway-wide
+	session := rec.Session
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.clock()

@@ -281,10 +281,13 @@ test('Send to gateway (#1033): a problem report on the gateway, in Activity with
     /^gateway: .*\nreceived: [\s\S]*\n\nStreamIQ problem report\n[\s\S]*\n\ngateway log \(\d+, \D+([+-]\d\d:\d\d)?\):\n.*\d{3}\D* INFO gateway: /,
   )
   // An admin reads the gateway's log lines of this device's tunnels, stored as
-  // JSON records, shown compact: local time with ms, level, msg.
-  expect(stored.log.join('\n')).toMatch(/gateway: session \S+: tunnel -> 200/)
+  // JSON records with the session as an attribute, shown compact: local time with
+  // ms, level, msg, then the attributes.
+  expect(stored.log.join('\n')).toMatch(
+    /"msg":"gateway: tunnel -> 200","session":"[^"]+"/,
+  )
   await expect(page.getByLabel('Gateway log')).toContainText(
-    /\d{3}\D* INFO gateway: session \S+: tunnel -> 200/,
+    /\d{3}\D* INFO gateway: tunnel -> 200 session=\S+/,
   )
 })
 
@@ -304,7 +307,9 @@ test("a member's problem report (#1075): stored with the gateway's log lines, an
   await b.getByRole('button', { name: 'Send to gateway' }).click()
   await expect(b.getByText('Sent', { exact: true })).toBeVisible()
   const [stored] = problemReports(gateway.stateDir)
-  expect(stored.log.join('\n')).toMatch(/gateway: session \S+: tunnel -> 200/)
+  expect(stored.log.join('\n')).toMatch(
+    /"msg":"gateway: tunnel -> 200","session":"[^"]+"/,
+  )
   await openActivity(b)
   await b.locator('summary', { hasText: /Diagnostics$/ }).click()
   await expect(b.getByText(/health at receipt: Jellyfin/)).toBeVisible()

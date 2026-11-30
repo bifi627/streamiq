@@ -13,9 +13,9 @@ const local = new Date(at).toLocaleTimeString(undefined, {
 test('a record reads compact: local time, level, msg', () => {
   assert.equal(
     logLine(
-      `{"time":"${at}","level":"INFO","msg":"gateway: session s1: tunnel -> 204"}`,
+      `{"time":"${at}","level":"INFO","msg":"gateway: tunnel -> 204","session":"s1"}`,
     ),
-    `${local} INFO gateway: session s1: tunnel -> 204`,
+    `${local} INFO gateway: tunnel -> 204 session=s1`,
   )
 })
 

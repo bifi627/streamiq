@@ -4,7 +4,6 @@
 package sessions
 
 import (
-	"log"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -49,7 +48,7 @@ func (s *Sessions) admit() *preAuth {
 // refuse answers an offer over MaxUnauthed: the broker relays the error to the
 // browser, the tunnel history gets the failure.
 func (s *Sessions) refuse(id, user string, send func(any)) {
-	log.Printf("gateway: session %s: refused, %d connections not authenticated yet", id, MaxUnauthed)
+	tunnel.Logf(id, "refused, %d connections not authenticated yet", MaxUnauthed)
 	send(protocol.GatewayError{Type: "error", Session: id, Error: busy})
 	s.ended(tunnel.Report{Session: id, Failure: ptr(busy)}, user, time.Now(), 0)
 }

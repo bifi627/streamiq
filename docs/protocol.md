@@ -493,7 +493,7 @@ with the gateway's time, the session's user, device (client key + its pairing na
 receipt (the fields of a `GET /streamiq/health` row, not a stored one), and the gateway's own
 log lines of the 5 minutes before it (#1075; the JSON records, newest 500): those of every
 tunnel that authenticated with the session's client key, closed ones too, and those of no
-tunnel; a tunnel's line names it (`gateway: session <id>: …`). The newest 20 of the
+tunnel; a line about one tunnel carries it as the record's `session` attribute (`tunnel.Logf`). The newest 20 of the
 last 30 days are kept. The body is capped by the tunnel's request body (64 KiB, `413`; the
 web app trims the oldest lines to fit), not JSON / an unknown kind / an empty text → `400`,
 no user on the session → `403`. A gateway older than this answers `404` (the web app says

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"path"
@@ -161,10 +162,10 @@ func refuse(w http.ResponseWriter, status int, err error) {
 	w.WriteHeader(status)
 }
 
-// Log is a tunnel request's error line, naming its session (w from the tunnel).
+// Log is a tunnel request's error line, with its session (w from the tunnel).
 func Log(w http.ResponseWriter, err error) {
 	if fw, ok := w.(*frameWriter); ok {
-		log.Printf("gateway: session %s: tunnel: %v", fw.session, err)
+		Logf(fw.session, "tunnel: %v", err)
 		return
 	}
 	log.Printf("gateway: tunnel: %v", err)
@@ -247,3 +248,9 @@ func (w *pipeWriter) WriteHeader(status int) {
 	}
 }
 func (w *pipeWriter) Write(b []byte) (int, error) { w.WriteHeader(200); return w.pw.Write(b) }
+
+// Logf is a line about one session: "gateway: " + the message, with the session as the
+// attribute "session" (recentlog picks a device's lines by it).
+func Logf(session, format string, args ...any) {
+	slog.Info(fmt.Sprintf("gateway: "+format, args...), "session", session)
+}

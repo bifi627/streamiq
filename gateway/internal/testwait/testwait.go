@@ -4,6 +4,12 @@
 package testwait
 
 import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -17,4 +23,38 @@ func Until(t testing.TB, timeout time.Duration, cond func() bool, msg string, ar
 		}
 		time.Sleep(10 * time.Millisecond) //nolint:forbidigo // real I/O: synctest can't fake it
 	}
+}
+
+// Logged sends the slog default to a buffer for the test (the log package with it) and
+// returns whether a record with msg starting with prefix and attribute session=session
+// came out yet: a line the connection's goroutines write.
+func Logged(t testing.TB) func(session, prefix string) bool {
+	var mu sync.Mutex
+	var buf bytes.Buffer
+	old := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(lockedWriter{&mu, &buf}, nil)))
+	t.Cleanup(func() { slog.SetDefault(old) })
+	return func(session, prefix string) bool {
+		mu.Lock()
+		defer mu.Unlock()
+		for l := range strings.Lines(buf.String()) {
+			var rec struct{ Msg, Session string }
+			if json.Unmarshal([]byte(l), &rec) == nil && rec.Session == session &&
+				strings.HasPrefix(rec.Msg, prefix) {
+				return true
+			}
+		}
+		return false
+	}
+}
+
+type lockedWriter struct {
+	mu *sync.Mutex
+	w  io.Writer
+}
+
+func (l lockedWriter) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.w.Write(p)
 }

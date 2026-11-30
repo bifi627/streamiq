@@ -6,7 +6,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"log"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -16,6 +15,7 @@ import (
 
 	"streamiq/gateway/internal/identity"
 	"streamiq/gateway/internal/pairing"
+	"streamiq/gateway/internal/tunnel"
 )
 
 // serveAuth runs challenge → auth → (ok | unpaired → commit → nonce → reveal →
@@ -105,7 +105,7 @@ func (a *authRun) say(m any) { b, _ := json.Marshal(m); _ = a.send(string(b)) }
 func (a *authRun) end() { a.once.Do(func() { close(a.done) }) }
 
 func (a *authRun) fail(reason string) {
-	log.Printf("gateway: session %s: auth: %s", a.id, reason)
+	tunnel.Logf(a.id, "auth: %s", reason)
 	a.why.Store(reason)
 	a.say(Rejected{Type: "rejected", Reason: reason})
 	_ = a.hangUp()
@@ -208,7 +208,7 @@ func (s *Sessions) pair(
 	select {
 	case nB = <-reveal:
 	case <-done:
-		log.Printf("gateway: session %s: pairing abandoned after commit", id)
+		tunnel.Logf(id, "pairing abandoned after commit")
 		return
 	case <-time.After(pairing.PendingFor):
 		fail("no reveal")

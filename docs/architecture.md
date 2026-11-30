@@ -243,7 +243,8 @@ minutes of the next page load leads with that "previous run", once (#1072). A pl
 error offers "Send report"; a failed send keeps the run for the next report. The gateway keeps it unparsed with its own side
 (`history.Reports`, one file per report in `state/history/`, so a backup carries them;
 newest 20, 30 days), with the gateway's log lines for that device: `recentlog` sits under the
-slog handler beside `gateway.log` and keeps the last 5 minutes in memory, each session's client
+slog handler beside `gateway.log` and keeps the last 5 minutes in memory, a line's session from its
+`session` attribute (`tunnel.Logf`, every line about one session), each session's client
 key from `sessions.Authed` (#1075). Activity lists them per gateway (`ProblemReports.tsx`, own /
 household like the tunnels); a row opens the gateway's side and the text, with Copy; an admin
 also sees the log lines, compact (`logLine.ts`: local time with ms, level, msg, every other field as

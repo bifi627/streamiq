@@ -15,20 +15,20 @@ func TestLinesOfOneDevice(t *testing.T) {
 	log := slog.New(slog.NewJSONHandler(l, nil))
 	log.Info("gateway: too old")
 	now = now.Add(Window + time.Second)
-	log.Info("gateway: session a: connecting") // before its auth: still a's
+	log.Info("gateway: a: connecting", "session", "a") // before its auth: still a's
 	l.Authed("a", "tv")
-	log.Info("gateway: session a: tunnel -> 204")
-	log.Info("gateway: session b: tunnel -> 200") // another device
+	log.Info("gateway: a: tunnel -> 204", "session", "a")
+	log.Info("gateway: b: tunnel -> 200", "session", "b") // another device
 	l.Authed("b", "phone")
-	log.Info("gateway: session c: failed") // never authed
+	log.Info("gateway: c: failed", "session", "c") // never authed
 	log.Info("gateway: Jellyfin settings not applied", "err", "x")
 	l.Authed("d", "tv") // a later tunnel of the same device
-	log.Info("gateway: session d: tunnel -> 206")
+	log.Info("gateway: d: tunnel -> 206", "session", "d")
 
 	got := msgs(l.Lines("tv"))
 	want := []string{
-		"gateway: session a: connecting", "gateway: session a: tunnel -> 204",
-		"gateway: Jellyfin settings not applied", "gateway: session d: tunnel -> 206",
+		"gateway: a: connecting", "gateway: a: tunnel -> 204",
+		"gateway: Jellyfin settings not applied", "gateway: d: tunnel -> 206",
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("tv's lines = %q, want %q", got, want)
@@ -40,12 +40,12 @@ func TestLinesOfOneDevice(t *testing.T) {
 	l.Ended("a")
 	l.Ended("d")
 	now = now.Add(time.Second)
-	log.Info("gateway: session x: offer") // a write prunes
+	log.Info("gateway: x: offer", "session", "x") // a write prunes
 	if got := msgs(l.Lines("tv")); !slices.Equal(got, want) {
 		t.Fatalf("just after the end = %q, want %q", got, want)
 	}
 	now = now.Add(Window)
-	log.Info("gateway: session d: late") // pruned its device
+	log.Info("gateway: d: late", "session", "d") // pruned its device
 	if got := msgs(l.Lines("tv")); len(got) != 0 {
 		t.Fatalf("after Window = %q, want none", got)
 	}
@@ -57,11 +57,11 @@ func TestSilentOpenTunnelKeepsItsDevice(t *testing.T) {
 	l := &Log{now: func() time.Time { return now }}
 	log := slog.New(slog.NewJSONHandler(l, nil))
 	l.Authed("tv1", "tv")
-	log.Info("gateway: session tv1: tunnel -> 200")
+	log.Info("gateway: tv1: tunnel -> 200", "session", "tv1")
 	now = now.Add(2 * Window)
-	log.Info("gateway: session phone1: tunnel -> 204") // another source prunes
-	log.Info("gateway: session tv1: tunnel -> 200")
-	if got := msgs(l.Lines("tv")); !slices.Equal(got, []string{"gateway: session tv1: tunnel -> 200"}) {
+	log.Info("gateway: phone1: tunnel -> 204", "session", "phone1") // another source prunes
+	log.Info("gateway: tv1: tunnel -> 200", "session", "tv1")
+	if got := msgs(l.Lines("tv")); !slices.Equal(got, []string{"gateway: tv1: tunnel -> 200"}) {
 		t.Fatalf("tv's lines = %q, want its line after the silence", got)
 	}
 }

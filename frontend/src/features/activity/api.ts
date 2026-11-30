@@ -57,5 +57,9 @@ export async function loadReports(admin: boolean) {
 }
 
 /** One report whole, with its text (and, for an admin, the gateway's log lines). */
-export const loadReport = (gateway: string, admin: boolean, id: string) =>
-  viaTunnel<Report>(gateway, reportPath(admin, id))
+export async function loadReport(gateway: string, admin: boolean, id: string) {
+  const r = await viaTunnel<Report | Report[]>(gateway, reportPath(admin, id))
+  // An older gateway ignores ?id= and answers the list.
+  if (Array.isArray(r)) throw new Error('the gateway needs an update')
+  return r
+}

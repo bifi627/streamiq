@@ -4,7 +4,14 @@ import { copyText } from '../../shared/clipboard'
 import type { Report } from '../../generated/history'
 import { loadReports } from './api'
 import { memberLabel } from './household'
-import { copyable, gatewaySide, kind, reportWhen, withReports } from './reports'
+import {
+  copyable,
+  gatewayLog,
+  gatewaySide,
+  kind,
+  reportWhen,
+  withReports,
+} from './reports'
 
 // Activity's problem reports, per gateway that has any: a member's own, an admin's
 // the household's. A row opens the report.
@@ -66,6 +73,11 @@ function Opened({ report, gateway }: { report: Report; gateway: string }) {
       </button>
       {copied && <p role="status">{copied}</p>}
       <pre className="report">{report.text}</pre>
+      {gatewayLog(report) && (
+        <pre className="report" aria-label="Gateway log">
+          {gatewayLog(report)}
+        </pre>
+      )}
     </>
   )
 }

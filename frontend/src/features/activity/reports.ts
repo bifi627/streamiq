@@ -44,6 +44,10 @@ export function gatewaySide(r: Report, gateway: string) {
   ].join('\n')
 }
 
-/** Copy takes both: the gateway's side, then the browser's text. */
+/** The gateway's log lines for that device (an admin's only), as its JSON records; '' = none. */
+export const gatewayLog = (r: Report) =>
+  r.log?.length ? `gateway log (${r.log.length}):\n${r.log.join('\n')}` : ''
+
+/** Copy takes all: the gateway's side, the browser's text, then the gateway's log. */
 export const copyable = (r: Report, gateway: string) =>
-  `${gatewaySide(r, gateway)}\n\n${r.text}`
+  [gatewaySide(r, gateway), r.text, gatewayLog(r)].filter(Boolean).join('\n\n')

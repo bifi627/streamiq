@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 
 	"streamiq/gateway/internal/tunnel"
@@ -84,6 +83,6 @@ func libFail(w http.ResponseWriter, what string, err error) {
 		tunnel.Fail(w, http.StatusConflict, fmt.Errorf("gateway API: library %s: %w", what, err))
 		return
 	}
-	log.Printf("gateway: tunnel: gateway API: library %s: %v", what, err)
+	tunnel.Log(w, fmt.Errorf("gateway API: library %s: %w", what, err))
 	tunnel.JSON(w, http.StatusBadGateway, LibraryError{err.Error()})
 }

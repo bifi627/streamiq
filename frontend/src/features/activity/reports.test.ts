@@ -1,7 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Report } from '../../generated/history'
-import { copyable, gatewaySide, reportsPath, withReports } from './reports.ts'
+import {
+  copyable,
+  gatewayLog,
+  gatewaySide,
+  reportsPath,
+  withReports,
+} from './reports.ts'
 
 const r: Report = {
   id: '1',
@@ -25,6 +31,7 @@ const r: Report = {
     memory: null,
   },
   text: 'StreamIQ problem report\nbuild: abc',
+  log: null,
 }
 
 test('reports: an admin reads the household, a gateway without any is no list', () => {
@@ -55,5 +62,19 @@ test("the gateway's side, and Copy takes it with the text", () => {
       'Den',
     ),
     /\(\?\)\nhealth at receipt: Jellyfin unreachable/,
+  )
+})
+
+test("an admin's report: Copy ends with the gateway's log lines", () => {
+  const log = ['{"msg":"gateway: session s1: tunnel -> 204"}', '{"msg":"b"}']
+  assert.equal(gatewayLog(r), '')
+  assert.equal(gatewayLog({ ...r, log: [] }), '')
+  assert.equal(
+    gatewayLog({ ...r, log }),
+    `gateway log (2):\n${log[0]}\n${log[1]}`,
+  )
+  assert.equal(
+    copyable({ ...r, log }, 'Den'),
+    `${gatewaySide(r, 'Den')}\n\n${r.text}\n\n${gatewayLog({ ...r, log })}`,
   )
 })

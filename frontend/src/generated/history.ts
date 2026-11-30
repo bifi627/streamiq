@@ -120,4 +120,10 @@ export interface Report {
   gatewayVersion: string;
   health: HealthRow; // sampled when the report arrived, not a stored row
   text: string;
+  /**
+   * Log: the gateway's JSON log lines of the 5 minutes before it arrived, of this
+   * device's tunnels and of none (recentlog). Stored on every report, answered to an
+   * admin only: error lines name LAN addresses.
+   */
+  log: string[] | null;
 }

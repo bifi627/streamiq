@@ -6,10 +6,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -542,8 +545,11 @@ func TestRedactLimit(t *testing.T) {
 }
 
 // A body cut off upstream ends in an error frame, never the EOF frame that
-// would pass it off as complete (#263).
+// would pass it off as complete (#263). Its log lines name the session (#1075).
 func TestCutOffBodyEndsInError(t *testing.T) {
+	var logged syncBuffer
+	log.SetOutput(&logged)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
 	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "video/mp2t")
 		w.Header().Set("Content-Length", "100000")
@@ -560,7 +566,7 @@ func TestCutOffBodyEndsInError(t *testing.T) {
 	gateway, _ := webrtc.NewPeerConnection(webrtc.Configuration{})
 	t.Cleanup(func() { browser.Close(); gateway.Close() })
 	gateway.OnDataChannel(
-		func(d *webrtc.DataChannel) { Serve(d, &Root{Jellyfin: j}, Session{}, make(chan struct{}, 1)) },
+		func(d *webrtc.DataChannel) { Serve(d, &Root{Jellyfin: j}, Session{ID: "s1"}, make(chan struct{}, 1)) },
 	)
 	d, _ := browser.CreateDataChannel("req", nil)
 	d.OnOpen(func() {
@@ -607,6 +613,31 @@ func TestCutOffBodyEndsInError(t *testing.T) {
 			t.Fatalf("frame %d never arrived", i)
 		}
 	}
+	// Both lines are out before the end frame: the copy's error, then the request's.
+	got := logged.String()
+	for _, want := range []string{"gateway: session s1: tunnel: ", "gateway: session s1: tunnel -> 200, body cut off\n"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("log = %q, want a line %q", got, want)
+		}
+	}
+}
+
+// syncBuffer is a log output the pion goroutines may write to while the test reads.
+type syncBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (s *syncBuffer) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.Write(p)
+}
+
+func (s *syncBuffer) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.String()
 }
 
 // frameWriter.Write reports every byte it sent, across ChunkSize frames (#520).

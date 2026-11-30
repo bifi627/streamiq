@@ -41,6 +41,9 @@ type Sessions struct {
 	// Relay: false = direct connections only (the gateway's setting): no TURN of our
 	// own, the browser's relay candidates dropped. nil = on.
 	Relay func() bool
+	// Authed gets each session that authenticated, with its client key fp: a report
+	// picks that device's log lines by it. nil = none.
+	Authed func(session, key string)
 
 	mu    sync.Mutex
 	pcs   map[string]*webrtc.PeerConnection
@@ -322,8 +325,11 @@ func failure(iceFailed, authed bool, why string) *string {
 // authorize opens the tunnel to a paired session, after making sure its user
 // has their own Jellyfin viewer, so their first request already plays as it.
 // The session leaves the pre-auth limits.
-func (s *Sessions) authorize(user string, pre *preAuth, authed *atomic.Bool) {
+func (s *Sessions) authorize(id, user string, pre *preAuth, authed *atomic.Bool) {
 	pre.passed.Store(true)
+	if s.Authed != nil {
+		s.Authed(id, s.key(id))
+	}
 	if s.Viewers != nil {
 		s.Viewers(user)
 	}

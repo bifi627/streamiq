@@ -57,6 +57,12 @@ func TestPairThenTunnel(t *testing.T) {
 		defer vmu.Unlock()
 		viewers = append(viewers, u)
 	}}
+	var authed []string // sessions handed to Authed, with their client key (#1075)
+	gateway.Authed = func(session, key string) {
+		vmu.Lock()
+		defer vmu.Unlock()
+		authed = append(authed, session+"="+key)
+	}
 	ensured := func() string { vmu.Lock(); defer vmu.Unlock(); return strings.Join(viewers, ",") }
 	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 
@@ -110,6 +116,11 @@ func TestPairThenTunnel(t *testing.T) {
 	if connect(t, gateway, "s3", other, false).say(nil)["type"] != "unpaired" {
 		t.Fatal("a different key must not inherit the pairing")
 	}
+	vmu.Lock()
+	if c := identity.Fingerprint(spki(key)); strings.Join(authed, ",") != "s1="+c+",s2="+c {
+		t.Errorf("Authed got %q, want s1 and s2 with the client key %s", authed, c)
+	}
+	vmu.Unlock()
 	gateway.mu.Lock()
 	defer gateway.mu.Unlock()
 	if gateway.unauthed != 2 { // s2b, s3: approved s1 and ok s2 left the pre-auth count

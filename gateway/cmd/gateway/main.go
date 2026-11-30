@@ -37,6 +37,7 @@ import (
 	"streamiq/gateway/internal/localpage"
 	"streamiq/gateway/internal/onboarding"
 	"streamiq/gateway/internal/pairing"
+	"streamiq/gateway/internal/recentlog"
 	"streamiq/gateway/internal/screen"
 	"streamiq/gateway/internal/service"
 	"streamiq/gateway/internal/sessions"
@@ -350,7 +351,7 @@ func histories(stateDir, gatewayID string) (*history.Health, *history.Tunnels, *
 }
 
 // run is the gateway daemon; compose is jellyfin-compose.yml next to the binary.
-func run(ctx context.Context, compose string) {
+func run(ctx context.Context, compose string, recent *recentlog.Log) {
 	stateDir := stateDir()
 	key, fp, err := identity.LoadOrCreate(stateDir)
 	if err != nil {
@@ -395,7 +396,7 @@ func run(ctx context.Context, compose string) {
 	if api == "" {
 		log.Fatal("gateway: STREAMIQ_API_URL not set (use the install command from the web app)")
 	}
-	enrollAndServe(ctx, stateDir, api, compose, key, fp, root, setup)
+	enrollAndServe(ctx, stateDir, api, compose, key, fp, root, setup, recent)
 
 	<-ctx.Done()
 }
@@ -403,7 +404,7 @@ func run(ctx context.Context, compose string) {
 // enrollAndServe enrolls once (or loads the stored credential), then serves the local page and keeps
 // the control socket up in the background; run waits on ctx.
 func enrollAndServe(ctx context.Context, stateDir, api, compose string, key *ecdsa.PrivateKey, fp string,
-	root *tunnel.Root, setup *jellyfin.Setup,
+	root *tunnel.Root, setup *jellyfin.Setup, recent *recentlog.Log,
 ) {
 	st, err := onboarding.LoadOrEnroll(ctx, stateDir, api, os.Getenv("STREAMIQ_ENROLL_TOKEN"))
 	if err != nil {
@@ -425,6 +426,7 @@ func enrollAndServe(ctx context.Context, stateDir, api, compose string, key *ecd
 		log.Fatalf("gateway: ICE: %v", err)
 	}
 	sess := &sessions.Sessions{Key: key, Fp: fp, Store: store, Root: root, API: webAPI, Relay: st.Relay,
+		Authed: recent.Authed,
 		Viewers: func(user string) {
 			viewerCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
 			defer cancel()
@@ -450,6 +452,7 @@ func enrollAndServe(ctx context.Context, stateDir, api, compose string, key *ecd
 	go b.record(ctx, health)
 	reports := &history.Reports{
 		Dir: filepath.Join(stateDir, history.Dir), Gateway: st.GatewayID, Version: version, Sample: b.health,
+		Log: recent.Lines,
 	}
 	root.API = gatewayAPI(
 		st, remote, store, b.status(started, store, remote), health, tunnels, views, reports, setup, tg,

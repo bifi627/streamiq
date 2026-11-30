@@ -166,7 +166,7 @@ func (a *authRun) auth(m Auth) {
 		return // ended meanwhile: no key to leak, no viewer to make
 	}
 	if a.s.Store.Allowed(fp) && !m.Pair {
-		a.s.authorize(a.user, a.pre, a.authed)
+		a.s.authorize(a.id, a.user, a.pre, a.authed)
 		a.say(OK{Type: "ok"})
 	} else {
 		a.why.Store("unpaired")
@@ -188,7 +188,7 @@ func (a *authRun) commit(m Commit) {
 		defer a.s.Store.Release(a.user)
 		defer a.pre.pairing.Store(false)
 		a.s.pair(a.id, a.keyFp, m.H, trim(m.Name), nA, a.user, a.reveal, a.done, a.fail, func() {
-			a.s.authorize(a.user, a.pre, a.authed)
+			a.s.authorize(a.id, a.user, a.pre, a.authed)
 			a.say(Approved{Type: "approved"})
 		})
 	}()

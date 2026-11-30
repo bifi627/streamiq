@@ -35,8 +35,10 @@ type Reports struct {
 	Version string // the gateway's
 	// Sample is the box's health now; nil = an empty sample (tests).
 	Sample func(context.Context) Sample
-	mu     sync.Mutex
-	last   int64 // the newest report's nanos sent since start (under mu)
+	// Log is the recent log lines of the device with that client key fp; nil = none.
+	Log  func(key string) []string
+	mu   sync.Mutex
+	last int64 // the newest report's nanos sent since start (under mu)
 }
 
 // ServeAdd is POST /streamiq/reports: stores the text unparsed with the session's user,
@@ -70,6 +72,9 @@ func (rs *Reports) ServeAdd(w http.ResponseWriter, r *http.Request) {
 	if who.Route != nil {
 		rep.Route = who.Route()
 	}
+	if rs.Log != nil {
+		rep.Log = rs.Log(who.Key)
+	}
 	if err := rs.add(now, rep); err != nil {
 		tunnel.Fail(w, http.StatusInternalServerError, err)
 		return
@@ -78,7 +83,8 @@ func (rs *Reports) ServeAdd(w http.ResponseWriter, r *http.Request) {
 }
 
 // ServeList is GET /streamiq/reports: the session user's own reports, or with
-// ?scope=household (admin only) every member's with their userId; newest first.
+// ?scope=household (admin only) every member's with their userId; newest first. The
+// log lines go to an admin only.
 func (rs *Reports) ServeList(w http.ResponseWriter, r *http.Request) {
 	who := tunnel.SessionOf(r)
 	household, ok := scope(w, r, "reports")
@@ -97,6 +103,9 @@ func (rs *Reports) ServeList(w http.ResponseWriter, r *http.Request) {
 			out = append(out, rep)
 		case who.User != "" && rep.UserID == who.User:
 			rep.UserID = ""
+			if who.Role != tunnel.Admin {
+				rep.Log = nil
+			}
 			out = append(out, rep)
 		}
 	}

@@ -156,9 +156,18 @@ func refuse(w http.ResponseWriter, status int, err error) {
 	if fw, ok := w.(*frameWriter); ok && fw.status == 0 {
 		fw.err = err // handleReq logs it
 	} else {
-		log.Printf("gateway: tunnel: %v", err)
+		Log(w, err)
 	}
 	w.WriteHeader(status)
+}
+
+// Log is a tunnel request's error line, naming its session (w from the tunnel).
+func Log(w http.ResponseWriter, err error) {
+	if fw, ok := w.(*frameWriter); ok {
+		log.Printf("gateway: session %s: tunnel: %v", fw.session, err)
+		return
+	}
+	log.Printf("gateway: tunnel: %v", err)
 }
 
 // JSON answers status with v as a JSON body, not cached.

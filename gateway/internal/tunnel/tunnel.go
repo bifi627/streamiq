@@ -105,7 +105,7 @@ func Serve(d *webrtc.DataChannel, root *Root, who Session, slots chan struct{}) 
 	select {
 	case slots <- struct{}{}:
 	default:
-		log.Printf("gateway: tunnel: over %d channels on session %s, closed", cap(slots), who.ID)
+		log.Printf("gateway: session %s: tunnel: over %d channels, closed", who.ID, cap(slots))
 		d.OnOpen(func() { d.Close() })
 		return
 	}
@@ -133,19 +133,19 @@ func Serve(d *webrtc.DataChannel, root *Root, who Session, slots chan struct{}) 
 // it on old Chromium (Chrome 87 on webOS drops frames still in flight on a
 // remote close; quirk(#72)).
 func handleReq(d *webrtc.DataChannel, root *Root, raw []byte, who Session) {
-	w := &frameWriter{d: d, hdr: http.Header{}, wait: Gate(d, who.Closed)}
+	w := &frameWriter{d: d, hdr: http.Header{}, wait: Gate(d, who.Closed), session: who.ID}
 	st := &reqState{who: who}
 	defer func() {
 		defer st.run() // AfterReply: once the browser has the reply and closed the channel
 		end := `{"eof":true}`
 		switch {
 		case w.err != nil:
-			log.Printf("gateway: tunnel: %v", w.err)
+			Log(w, w.err)
 		case w.cut:
-			log.Printf("gateway: tunnel -> %d, body cut off", w.status)
+			log.Printf("gateway: session %s: tunnel -> %d, body cut off", who.ID, w.status)
 			end = `{"error":"body cut off"}` // ponytail: details stay in the log (they name LAN addresses)
 		default:
-			log.Printf("gateway: tunnel -> %d", w.status)
+			log.Printf("gateway: session %s: tunnel -> %d", who.ID, w.status)
 		}
 		if err := d.SendText(end); err == nil {
 			select {
@@ -300,6 +300,8 @@ type frameWriter struct {
 	status int
 	err    error // from Fail: the refusal handleReq logs
 	cut    bool  // the body broke off: a send failed or the handler aborted
+	// session: its lines name it (recentlog picks a device's lines by it)
+	session string
 }
 
 func (w *frameWriter) Header() http.Header { return w.hdr }
@@ -311,7 +313,7 @@ func (w *frameWriter) WriteHeader(status int) {
 	w.status = status
 	b, _ := json.Marshal(map[string]any{"status": status, "headers": firstValues(w.hdr)})
 	if err := w.d.SendText(string(b)); err != nil {
-		log.Printf("gateway: send head: %v", err)
+		log.Printf("gateway: session %s: send head: %v", w.session, err)
 	}
 }
 

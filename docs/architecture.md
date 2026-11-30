@@ -242,8 +242,11 @@ marked closed on `pagehide` (no mark = a crash, hang or power-off); a report sen
 minutes of the next page load leads with that "previous run", once (#1072). A playback
 error offers "Send report"; a failed send keeps the run for the next report. The gateway keeps it unparsed with its own side
 (`history.Reports`, one file per report in `state/history/`, so a backup carries them;
-newest 20, 30 days). Activity lists them per gateway (`ProblemReports.tsx`, own / household
-like the tunnels); a row opens the gateway's side and the text, with Copy.
+newest 20, 30 days), with the gateway's log lines for that device: `recentlog` sits under the
+slog handler beside `gateway.log` and keeps the last 5 minutes in memory, each session's client
+key from `sessions.Authed` (#1075). Activity lists them per gateway (`ProblemReports.tsx`, own /
+household like the tunnels); a row opens the gateway's side and the text, with Copy; an admin
+also sees the log lines.
 
 **Tags** (#1038): the gateway's `state/tags.json` (Jellyfin item id → tags; `gateway/internal/tags`,
 one mutex, written via temp file + rename; `backup` carries it like every flat state file),

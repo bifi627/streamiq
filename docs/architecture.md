@@ -277,7 +277,8 @@ mode only the chips; any error (an old gateway's 404) shows nothing.
   `release-gateway.yml`).
 - `install.sh` / `install.ps1`: install = update, SHA256-checked. Config in `gateway.env`.
   Every update keeps the old binary and a state backup in `backups/` for
-  `gateway rollback`. JSON logs. User guide: `docs/install.md`.
+  `gateway rollback`. JSON logs, also to `gateway.log` in the install dir
+  (`internal/logfile`: one rotation at 10 MB). User guide: `docs/install.md`.
 - CLI: spf13/cobra, wired in `cmd/gateway/commands.go` (#433): per-command help,
   shell completion, usage errors exit 2. No command = `run`; Explorer double-click
   runs it too (mousetrap off). The installers detect a binary that can back itself

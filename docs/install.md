@@ -431,7 +431,7 @@ gateway) has its own backups: **Dashboard → Backups**.
 | Install dir | `%LOCALAPPDATA%\streamiq` | `~/.local/share/streamiq` |
 | Settings | `gateway.env` (yours, kept on updates) | same |
 | Identity, paired browsers, Jellyfin token, page token | `state\` (never touched by updates; [`gateway backup`](#back-up-and-restore-the-gateway) copies it) | `state/` |
-| Log | the gateway's console window (closing it stops the gateway) | `gateway.log` |
+| Log | `gateway.log` and the console window (closing it stops the gateway); at 10 MB it becomes `gateway.log.1` (one previous file kept) | `gateway.log` (same rotation) |
 | Autostart | scheduled task `streamiq-gateway` (`gateway service install`; [another folder's](#a-second-gateway-on-the-same-machine): `streamiq-gateway-<folder name>`) | your crontab line |
 | Running gateway's process id (an update, `rollback` and `jellyfin gpu` stop the copy it names) | — | `gateway.pid` |
 | Previous binaries + their state, for [`gateway rollback`](#roll-back-an-update) | `backups\` (the last 3 updates) | `backups/` |

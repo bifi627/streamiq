@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -165,10 +164,10 @@ func refuse(w http.ResponseWriter, status int, err error) {
 // Log is a tunnel request's error line, with its session (w from the tunnel).
 func Log(w http.ResponseWriter, err error) {
 	if fw, ok := w.(*frameWriter); ok {
-		Logf(fw.session, "tunnel: %v", err)
+		slog.Warn(fmt.Sprintf("gateway: tunnel: %v", err), "session", fw.session)
 		return
 	}
-	log.Printf("gateway: tunnel: %v", err)
+	slog.Warn(fmt.Sprintf("gateway: tunnel: %v", err))
 }
 
 // JSON answers status with v as a JSON body, not cached.

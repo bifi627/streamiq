@@ -41,6 +41,9 @@ test('a line that is no record comes back as it is', () => {
 })
 
 test("the lines' clock is named: the reader's UTC offset at that time", () => {
-  // "GMT+01:00", or "GMT" at UTC (the prefix is the locale's).
-  assert.match(zone(at), /^\D+([+-]\d\d:\d\d)?$/)
+  const z = zone(at)
+  assert.match(z, /^UTC[+-]\d\d:\d\d$/)
+  const [h, m] = z.slice(4).split(':').map(Number)
+  const east = (z[3] === '-' ? -1 : 1) * (h * 60 + m)
+  assert.equal(east, -new Date(at).getTimezoneOffset())
 })

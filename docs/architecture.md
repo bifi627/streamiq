@@ -249,7 +249,7 @@ key from `sessions.Authed` (#1075). Activity lists them per gateway (`ProblemRep
 household like the tunnels); a row opens the gateway's side and the text, with Copy; an admin
 also sees the log lines, compact (`logLine.ts`: local time with ms, level, msg, every other field as
 `key=value`; a line that is no record as it is), headed by the reader's UTC offset (`gateway log
-(n, GMT+01:00):`): the browser's side is on the sending device's clock.
+(n, UTC+01:00):`): the browser's side is on the sending device's clock.
 
 **Tags** (#1038): the gateway's `state/tags.json` (Jellyfin item id → tags; `gateway/internal/tags`,
 one mutex, written via temp file + rename; `backup` carries it like every flat state file),

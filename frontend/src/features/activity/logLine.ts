@@ -10,15 +10,16 @@ const time = new Intl.DateTimeFormat(undefined, {
 })
 const clock = (at: string) => time.format(new Date(at))
 
-const offset = new Intl.DateTimeFormat(undefined, {
-  timeZoneName: 'longOffset',
-})
+const two = (n: number) => String(n).padStart(2, '0')
 
-/** The reader's UTC offset at `at` ("GMT+01:00"): the compact lines' clock, which can
- * differ from the sending device's. */
-export const zone = (at: string) =>
-  offset.formatToParts(new Date(at)).find((p) => p.type === 'timeZoneName')
-    ?.value ?? ''
+/** The reader's UTC offset at `at` ("UTC+01:00"): the compact lines' clock, which can
+ * differ from the sending device's. Not Intl's timeZoneName 'longOffset': Chrome 87
+ * (webOS) throws on it. */
+export function zone(at: string) {
+  const east = -new Date(at).getTimezoneOffset()
+  const m = Math.abs(east)
+  return `UTC${east < 0 ? '-' : '+'}${two(Math.floor(m / 60))}:${two(m % 60)}`
+}
 
 // A string with a space or quote is quoted, so the next key=value stays apart.
 const value = (v: unknown) =>

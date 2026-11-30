@@ -741,7 +741,8 @@ export async function startStack(o: StackOptions) {
           'warn',
         ],
         path.join(root, 'frontend'),
-        { VITE_FIREBASE_AUTH_EMULATOR: emulator },
+        // VITE_API_URL empty = same origin, even when the shell exports one.
+        { VITE_FIREBASE_AUTH_EMULATOR: emulator, VITE_API_URL: '' },
       ),
     )
   const app = o.lan ? `https://localhost:${o.lan.port}` : api

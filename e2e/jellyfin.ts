@@ -105,9 +105,14 @@ export async function addLibraries(
 
   // The scan is async, and the one refreshLibrary=true starts can race the new
   // library's options (it then indexes /media as a plain folder): re-kick a
-  // full refresh every 10 s until the fixture shows up.
+  // full refresh while the fixture is missing, but only when no scan runs (a
+  // refresh cancels the running one).
+  const scanning = () =>
+    call('/ScheduledTasks', {}, token).then(
+      (tasks: { Key: string; State: string }[]) =>
+        tasks.some((t) => t.Key === 'RefreshLibrary' && t.State !== 'Idle'),
+    )
   for (let i = 0; i < 120; i++) {
-    if (i % 10 === 0) await call('/Library/Refresh', { method: 'POST' }, token)
     const count = (type: string) =>
       call(
         `/Items?userId=${login.User.Id}&recursive=true&includeItemTypes=${type}`,
@@ -122,6 +127,8 @@ export async function addLibraries(
       (!extra.length || (await count('Photo')) >= 4)
     )
       return step('scan')
+    if (i > 0 && !(await scanning()))
+      await call('/Library/Refresh', { method: 'POST' }, token)
     await new Promise((r) => setTimeout(r, 1000))
   }
   throw new Error('jellyfin: library scan found no media after 120s')

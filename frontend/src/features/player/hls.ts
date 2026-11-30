@@ -35,6 +35,10 @@ export function newHls(
     debug: log,
     ...BUFFER,
   })
+  // The logger is taken in the constructor. A truthy debug later would let a
+  // listener's exception escape into hls.js (no internalException error, a
+  // stalled SourceBuffer queue) and turn on the worker's console logs.
+  h.config.debug = false
   const rangesNow = bufferEvents(h, rm, log.flush)
   h.on(Hls.Events.ERROR, (_e, e) => {
     // A worker that failed to load raises a bare Event: no message to show.

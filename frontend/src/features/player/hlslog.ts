@@ -57,7 +57,7 @@ const PER_MINUTE = 10
 
 /** hls.js warnings as event lines: at most PER_MINUTE a minute; a repeat (same
  * text up to its numbers) within the minute is counted, and the counts come out
- * as lines when the minute is over or on flush(). */
+ * as lines with the first warning after the minute, or on flush(). */
 export function warnings() {
   let since = -Infinity
   let logged = 0

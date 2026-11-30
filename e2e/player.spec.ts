@@ -321,11 +321,11 @@ test('a dropped tunnel (#598): a new one, playback goes on at the playhead with 
     .getByRole('menuitemradio', { name: new RegExp(`^${de}.*AAC mono`) })
     .click()
   // The dock's log is newest first: German playing.
-  await expect(
-    page.getByText(
-      /audio copy \(aac 1ch, stream (\d+)\)[\s\S]*audio: switch to stream \1 @/,
-    ),
-  ).toBeVisible()
+  const switched =
+    /audio copy \(aac 1ch, stream (\d+)\)[\s\S]*audio: switch to stream \1 @/
+  const log = page.locator('pre.dock-log')
+  await expect(log).toContainText(switched)
+  const stream = must(switched.exec(await log.innerText()), 'switch')[1]
   // What a network change leaves: a dead tunnel (closed, like failed).
   const at = await videoTime(page)
   await page.evaluate(() =>
@@ -333,11 +333,13 @@ test('a dropped tunnel (#598): a new one, playback goes on at the playhead with 
       ?.findLast((x) => x.connectionState === 'connected')
       ?.close(),
   )
-  await expect(
-    page.getByText(
-      /audio copy \(aac 1ch, stream (\d+)\)[\s\S]*reconnected @([3-9]|[1-9]\d)\.[\s\S]*tunnel dropped: reconnecting[\s\S]*audio: switch to stream \1 @/,
+  // The switch line itself can be past the dock's 50 lines by now: two loads.
+  await expect(log).toContainText(
+    new RegExp(
+      String.raw`audio copy \(aac 1ch, stream ${stream}\)[\s\S]*reconnected @([3-9]|[1-9]\d)\.[\s\S]*tunnel dropped: reconnecting`,
     ),
-  ).toBeVisible({ timeout: 30_000 })
+    { timeout: 30_000 },
+  )
   await expect.poll(() => videoTime(page)).toBeGreaterThan(at + 1) // and plays on
   await expect(page.locator('main').getByRole('alert')).toHaveCount(0)
   await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0) // no spinner left
@@ -798,7 +800,7 @@ test("transmux worker (#1046): hls.js remuxes in its worker, a file of the app's
 }) => {
   const { page } = paired
   await play(page)
-  // `vite dev` serves it from node_modules, the build as /assets/hls.worker-<hash>.js.
+  // The build serves it as /assets/hls.worker-<hash>.js.
   const workers = page.workers().map((w) => new URL(w.url()))
   expect(workers.map((u) => u.pathname)).toContainEqual(
     expect.stringMatching(WORKER),
@@ -903,10 +905,12 @@ test('diagnostics off (#1049): no flag read per changed() during playback; ?debu
     }
   })
   await play(page, LONG)
-  // diag.ts's change counter, from the module the page loaded (vite dev).
+  // diag.ts's change counter.
   const changes = () =>
-    page.evaluate<number>(
-      "import('/src/shared/diag.ts').then((d) => d.snapshot())",
+    page.evaluate(() =>
+      (
+        window as unknown as { streamiqDiag: { snapshot: () => number } }
+      ).streamiqDiag.snapshot(),
     )
   const reads = () =>
     page.evaluate(() => (window as unknown as { flagReads: number }).flagReads)
@@ -915,7 +919,8 @@ test('diagnostics off (#1049): no flag read per changed() during playback; ?debu
   await expect
     .poll(() => videoTime(page), { timeout: 15_000 })
     .toBeGreaterThan(t0 + 3)
-  expect(await changes()).toBeGreaterThan(c0 + 3) // the video watcher: 1/s
+  // The video watcher: 1/s, so ~3 s of video can give exactly 3: wait for the 4th.
+  await expect.poll(changes).toBeGreaterThan(c0 + 3)
   expect(await reads()).toBe(r0)
 
   const dock = page.getByRole('complementary', { name: 'Diagnostics' })

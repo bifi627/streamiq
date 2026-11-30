@@ -298,9 +298,18 @@ export function timed<T>(name: string, task: Promise<T>): Promise<T> {
 }
 
 /** Runs a command to its end without blocking the event loop (the builds). */
-function run(cmd: string, args: string[], cwd: string) {
+function run(
+  cmd: string,
+  args: string[],
+  cwd: string,
+  env?: Record<string, string>,
+) {
   return new Promise<void>((resolve, reject) => {
-    const p = spawn(cmd, args, { cwd, stdio: 'inherit' })
+    const p = spawn(cmd, args, {
+      cwd,
+      stdio: 'inherit',
+      env: { ...process.env, ...env },
+    })
     p.on('error', reject)
     p.on('exit', (code) =>
       code === 0
@@ -713,17 +722,31 @@ export async function startStack(o: StackOptions) {
   const emulator = `http://${firebase.getHost()}:${firebase.getMappedPort(9099)}`
   const apiPort = await freePort()
   const api = `http://127.0.0.1:${apiPort}`
-  // Picked before the API starts: it's the API's CORS allowlist entry.
-  // (LAN: the proxy drops Origin — a same-origin app — so CORS never applies.)
-  const appPort = o.lan?.port ?? (await freePort())
-  const app = o.lan
-    ? `https://localhost:${appPort}`
-    : `http://127.0.0.1:${appPort}`
+  // The e2e app is the production build, served by the API with the build's
+  // CSP (front.go), as users get it. The LAN preview stays on `vite dev`:
+  // HTTPS on all interfaces, API + emulator proxied (vite.preview.config.ts).
+  const web = path.join(o.dir, 'web')
+  if (!o.lan)
+    await timed(
+      'vite build',
+      run(
+        process.execPath,
+        [
+          'node_modules/vite/bin/vite.js',
+          'build',
+          '--outDir',
+          web,
+          '--emptyOutDir',
+          '--logLevel',
+          'warn',
+        ],
+        path.join(root, 'frontend'),
+        // VITE_API_URL empty = same origin, even when the shell exports one.
+        { VITE_FIREBASE_AUTH_EMULATOR: emulator, VITE_API_URL: '' },
+      ),
+    )
+  const app = o.lan ? `https://localhost:${o.lan.port}` : api
   process.env.E2E_APP_URL = app
-  // The production build's origin (chrome87.spec.ts serves it with `vite preview`):
-  // the dev server above ships source untransformed, the build is what a TV gets.
-  const built = `http://127.0.0.1:${await freePort()}`
-  process.env.E2E_BUILD_URL = built
   process.env.E2E_API_URL = api // helpers.ts: users + invites over the API
   process.env.E2E_EMULATOR_URL = emulator
   const db = { host: pg.getHost(), port: pg.getMappedPort(5432) }
@@ -736,7 +759,9 @@ export async function startStack(o: StackOptions) {
       STREAMIQ_ENV: 'development',
       FIREBASE_AUTH_EMULATOR_HOST: new URL(emulator).host,
       FIREBASE_PROJECT_ID: 'demo-streamiq',
-      CORS_ORIGINS: `${app},${built}`,
+      // LAN: the proxy drops Origin (a same-origin app), so CORS never applies.
+      CORS_ORIGINS: app,
+      ...(!o.lan && { STREAMIQ_WEB_DIR: web }),
       // The broker mints per-session creds from these (dev path; prod: Cloudflare).
       STREAMIQ_TURN_URLS: `turn:127.0.0.1:${turnPort}?transport=udp`,
       STREAMIQ_TURN_SECRET: 'e2e',
@@ -748,39 +773,39 @@ export async function startStack(o: StackOptions) {
   const goApi = timed('api', waitHttp(`${api}/healthz`, apiProc))
   goApi.catch(() => {}) // rejects at its await below
 
-  const vite = start(
-    'vite',
-    process.execPath,
-    [
-      'node_modules/vite/bin/vite.js',
-      ...(o.lan
-        ? ['--config', path.join(import.meta.dirname, 'vite.preview.config.ts')]
-        : []),
-      '--host',
-      o.lan ? '0.0.0.0' : '127.0.0.1',
-      '--port',
-      String(appPort),
-      '--strictPort',
-    ],
-    {
-      cwd: path.join(root, 'frontend'),
-      env: o.lan
-        ? {
-            PREVIEW_API: api,
-            PREVIEW_AUTH: emulator,
-            PREVIEW_CERT: o.lan.cert,
-            PREVIEW_KEY: o.lan.key,
-          }
-        : { VITE_API_URL: api, VITE_FIREBASE_AUTH_EMULATOR: emulator },
-    },
-  )
+  const vite =
+    o.lan &&
+    start(
+      'vite',
+      process.execPath,
+      [
+        'node_modules/vite/bin/vite.js',
+        '--config',
+        path.join(import.meta.dirname, 'vite.preview.config.ts'),
+        '--host',
+        '0.0.0.0',
+        '--port',
+        String(o.lan.port),
+        '--strictPort',
+      ],
+      {
+        cwd: path.join(root, 'frontend'),
+        env: {
+          PREVIEW_API: api,
+          PREVIEW_AUTH: emulator,
+          PREVIEW_CERT: o.lan.cert,
+          PREVIEW_KEY: o.lan.key,
+        },
+      },
+    )
+  const procs = vite ? [apiProc, vite] : [apiProc]
 
   const [js] = await Promise.all([
     timed('jellyfins', jellyfins), // their start ran alongside everything above
     goApi,
-    // 127.0.0.1: Vite listens on IPv4 only. LAN: the caller trusts the
-    // self-signed cert (NODE_EXTRA_CA_CERTS).
-    timed('vite', waitHttp(app.replace('localhost', '127.0.0.1'), vite)),
+    // The caller trusts the self-signed cert (NODE_EXTRA_CA_CERTS).
+    vite &&
+      timed('vite', waitHttp(app.replace('localhost', '127.0.0.1'), vite)),
   ])
   process.env.E2E_JELLYFIN_URLS = js.map((j) => j.url).join(',') // fixtures.ts
 
@@ -788,9 +813,9 @@ export async function startStack(o: StackOptions) {
     app,
     api,
     emulator,
-    procs: [apiProc, vite],
+    procs,
     async stop() {
-      await Promise.all([apiProc.stop(), vite.stop()])
+      await Promise.all(procs.map((p) => p.stop()))
       // Ryuk reaps the containers even if this never runs (crash, Ctrl+C).
       await Promise.all([
         pg.stop(),

@@ -27,7 +27,7 @@ export function csp({ dev, api, emulator, authDomain }: CspInput): string {
     'style-src': ["'self'", ...extra(dev && "'unsafe-inline'")],
     'connect-src': [
       "'self'",
-      // API + broker socket when the app isn't served by the API (dev, e2e).
+      // API + broker socket when the app isn't served by the API (vite dev).
       ...extra(api && origin(api), api && wsOrigin(api)),
       // Firebase Auth's REST endpoints, or the emulator that stands in for them.
       'https://identitytoolkit.googleapis.com',

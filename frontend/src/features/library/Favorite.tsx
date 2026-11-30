@@ -28,8 +28,13 @@ function Heart({ item }: { item: Item }) {
       tunnelJson(pc, jf.userData(item.Id), { IsFavorite: v })
     setMsg(await flipFavorite(on, setOn, save))
     setBusy(false)
-    for (const url of [jf.item(item.Id), jf.favorites])
-      void qc.invalidateQueries({ queryKey: ['tunnel', gatewayId, url] })
+    for (const url of [jf.item(item.Id), jf.favorites]) {
+      const queryKey = ['tunnel', gatewayId, url]
+      // A first fetch still in flight (Home opened before the save landed) has
+      // the old list, and invalidate reuses it while the query has no data.
+      await qc.cancelQueries({ queryKey })
+      void qc.invalidateQueries({ queryKey })
+    }
     // On the next load only: the open favorites grid keeps the photo, so the
     // viewer can still step from it.
     void qc.invalidateQueries({

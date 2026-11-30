@@ -24,6 +24,7 @@ import {
 import { clampSeek, playOnOptions, polled } from './remote'
 import { serial } from './serial'
 import { JumpScareMarks, JumpScares } from './JumpScareControls'
+import { UpNext } from './UpNext'
 import { loadJumpScares } from './jumpscares'
 import { Player } from '../player/Player'
 import {
@@ -41,6 +42,14 @@ import { useOpenScreens, useScreens } from '../library/queries'
 import { tvOn } from '../../shared/settings'
 import { Artwork } from '../library/Home'
 
+type Play = { itemId: string; startTicks?: number; n: number }
+/** The next play: n is its Player's key, so even the same item gets a new one. */
+const playing = (itemId: string, startTicks?: number) => (p: Play | null) => ({
+  itemId,
+  startTicks,
+  n: (p?.n ?? 0) + 1,
+})
+
 // Screen mode (docs/protocol.md "Screens"): this device holds GET
 // /streamiq/screen and plays what a phone on the same gateway sends. The screen
 // lives as long as this view: leaving it (Back, tab closed) closes the channel,
@@ -49,11 +58,7 @@ import { Artwork } from '../library/Home'
 export function ScreenPage() {
   const { gatewayId, pc, speed } = useTunnel()
   const navigate = useNavigate()
-  const [play, setPlay] = useState<{
-    itemId: string
-    startTicks?: number
-    n: number
-  } | null>(null)
+  const [play, setPlay] = useState<Play | null>(null)
   const [ended, setEnded] = useState<string | null>(null)
   const players = useRef(new Set<(c: ScreenCommand) => void>())
   // Commands between a play and its Player's subscribe, replayed to it
@@ -108,7 +113,6 @@ export function ScreenPage() {
         event(`screen: page frozen ~${Math.round(gap / 1000)} s`)
       last = Date.now()
     }, 5_000)
-    let n = 0
     const close = screenFeed(
       pc,
       (c) => {
@@ -116,7 +120,7 @@ export function ScreenPage() {
         if (c.type === 'play') {
           players.current.clear() // the old Player is on its way out
           since.current = []
-          setPlay({ itemId: c.itemId, startTicks: c.startTicks, n: ++n })
+          setPlay(playing(c.itemId, c.startTicks))
         } else if (c.type === 'stop') setPlay(null)
         else {
           since.current?.push(c)
@@ -183,6 +187,7 @@ export function ScreenPage() {
             remote={remote}
             onState={post}
             onExit={() => setPlay(null)}
+            onNext={(i) => setPlay(playing(i.Id))}
           />
         </>
       ) : (
@@ -380,6 +385,7 @@ function Playing({
         className={`art remote-art${item && !backdrop(item) ? ' whole' : ''}`}
       />
       <h3>{item?.Name}</h3>
+      {st.next && <UpNext next={st.next} send={send} />}
       <div className="seek-wrap">
         <input
           type="range"

@@ -5,29 +5,20 @@
 // `onState` gets the playback state about once a second and on every change.
 import { useEffect, useRef, useState } from 'react'
 import { ErrorView } from '../../shared/ErrorView'
-import {
-  autoplayOn,
-  compatibleOn,
-  quality,
-  rawOn,
-  setQuality,
-} from '../../shared/settings'
+import { compatibleOn, quality, rawOn, setQuality } from '../../shared/settings'
 import type { Speed } from '../../shared/speed'
 import type { ScreenCommand, ScreenState } from '../gateways/api'
 import { useTunnel } from '../library/art'
 import { Controls } from './Controls'
-import { NextCard } from './NextCard'
+import { useNextCard } from './useNextCard'
 import { Privacy } from './Privacy'
 import { useNext } from '../library/queries'
 import { Engine, START_VIEW, type View } from './engine'
 import { qualityOptions } from './quality'
 import type { Quality } from './profile'
-import { TICKS_PER_SECOND, type Item } from '../library/items'
+import { episodeLine, TICKS_PER_SECOND, type Item } from '../library/items'
 import { STALL_EVENTS, stalls } from './stall'
 import { useReport } from './useReport'
-
-const episodeLine = (i: Item) =>
-  `S${i.ParentIndexNumber ?? '?'} · E${i.IndexNumber ?? '?'} ${i.Name}`
 
 // oxlint-disable-next-line complexity -- render branching
 export function Player({
@@ -51,7 +42,7 @@ export function Player({
   /** Playback state for the screen. Read through a ref. */
   onState?: (s: ScreenState) => void
   onExit: (item: Item | null) => void
-  /** Plays another item; unset (screen mode) = no "Next episode". */
+  /** Plays another item; unset = no "Next episode" nor countdown. */
   onNext?: (item: Item) => void
   onEnded?: () => void
   /** On the detail page, under its title row and the shell's badge: no Back
@@ -72,10 +63,7 @@ export function Player({
   const playNext = next && onNext && (() => onNext(next))
   const end = useNextCard(itemId, next && episodeLine(next), playNext, onEnded)
   const report = useReport(pc)
-  const stateRef = useRef(onState)
-  useEffect(() => {
-    stateRef.current = onState
-  })
+  const stateRef = useScreenNext(onState, remote, next?.Id, end)
 
   // A new pc (the tunnel was replaced) keeps the engine: it reloads.
   const tunnel = useRef({ pc, speed })
@@ -98,7 +86,7 @@ export function Player({
     })
     engine.current = e
     return e.open(gatewayId, startTicks, remote)
-  }, [itemId, startTicks, remote, gatewayId])
+  }, [itemId, startTicks, remote, gatewayId, stateRef]) // stateRef: a ref, stable
 
   return (
     <div>
@@ -204,27 +192,30 @@ function useStall(video: React.RefObject<HTMLVideoElement | null>) {
   return on
 }
 
-/** The card for one item's end: `ended` shows it (Autoplay on and a next
- * episode to play) or ends as before (`onEnded`); `hide` drops it. */
-function useNextCard(
-  itemId: string,
-  name: string | undefined,
-  playNext: (() => void) | undefined,
-  onEnded: (() => void) | undefined,
+/** Screen mode: the state for the phone carries the countdown (`next`), and
+ * the phone's cancelNext cancels it. Returns onState, as a ref. */
+function useScreenNext(
+  onState: ((s: ScreenState) => void) | undefined,
+  remote: ((apply: (c: ScreenCommand) => void) => () => void) | undefined,
+  nextId: string | undefined,
+  end: { left?: number; cancel: () => void },
 ) {
-  const [endedId, setEndedId] = useState<string>()
-  const hide = () => setEndedId(undefined)
-  const ended = () =>
-    playNext && autoplayOn() ? setEndedId(itemId) : onEnded?.()
-  const card = name && playNext && endedId === itemId && (
-    <NextCard
-      name={name}
-      onPlay={playNext}
-      onCancel={() => {
-        hide()
-        onEnded?.()
-      }}
-    />
+  const next =
+    nextId && end.left !== undefined
+      ? { itemId: nextId, secondsLeft: end.left }
+      : undefined
+  const stateRef = useRef(onState)
+  const cancel = useRef(end.cancel)
+  useEffect(() => {
+    stateRef.current = onState && ((s) => onState({ ...s, next }))
+    cancel.current = end.cancel
+  })
+  useEffect(
+    () =>
+      remote?.((c) => {
+        if (c.type === 'cancelNext') cancel.current()
+      }),
+    [remote],
   )
-  return { ended, hide, card }
+  return stateRef
 }

@@ -7,12 +7,19 @@ package screen
 // item). Ticks are integers. Audio / Subtitle are Jellyfin stream indexes; null =
 // none chosen, subtitle -1 = off.
 type ScreenState struct {
-	ItemID        string `json:"itemId"` // "" while nothing plays
-	PositionTicks int64  `json:"positionTicks"`
-	DurationTicks int64  `json:"durationTicks"`
-	Paused        bool   `json:"paused"`
-	Audio         *int   `json:"audio"         tstype:"number | null,required"`
-	Subtitle      *int   `json:"subtitle"      tstype:"number | null,required"`
+	ItemID        string     `json:"itemId"` // "" while nothing plays
+	PositionTicks int64      `json:"positionTicks"`
+	DurationTicks int64      `json:"durationTicks"`
+	Paused        bool       `json:"paused"`
+	Audio         *int       `json:"audio"         tstype:"number | null,required"`
+	Subtitle      *int       `json:"subtitle"      tstype:"number | null,required"`
+	Next          *NextState `json:"next,omitempty"` // only while the countdown card shows
+}
+
+// NextState is the TV's next-episode countdown: the item it plays at 0.
+type NextState struct {
+	ItemID      string `json:"itemId"`
+	SecondsLeft int    `json:"secondsLeft"`
 }
 
 // Screen is one item of GET ScreensPath.
@@ -37,6 +44,11 @@ type PauseCommand struct {
 
 type ResumeCommand struct {
 	Type string `json:"type" tstype:"'resume'"`
+}
+
+// CancelNextCommand cancels the TV's countdown; Play now is a play of its item.
+type CancelNextCommand struct {
+	Type string `json:"type" tstype:"'cancelNext'"`
 }
 
 type StopCommand struct {

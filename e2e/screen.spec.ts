@@ -1,6 +1,6 @@
 // Screen mode, on a paired browser with its own gateway
 // (fixtures.ts `paired`): the entry, Play on…, the phone remote's commands, two
-// phones, jump scares (marks, hint, list), the remote button, closing, the D-pad after Leave. TV = the fixture's page; phones = more tabs of the same
+// phones, jump scares (marks, hint, list), the remote button, the next-episode countdown (+ its mirror on the phone), closing, the D-pad after Leave. TV = the fixture's page; phones = more tabs of the same
 // paired browser (each its own tunnel session). Refusals, another user's screen
 // and the relay between sessions are Go tests (screen/screen_test.go,
 // sessions_test.go); the TV mode toggle is shell.spec's, the player's own
@@ -13,6 +13,8 @@ import {
   openGateway,
   openLibrary,
   pitch,
+  toEnd,
+  toEnd,
   videoTime,
   viaTunnel,
 } from './helpers.ts'
@@ -441,4 +443,69 @@ test('Leave: the D-pad still works on the page it returns to @player', async ({
   expect(await onBody()).toBe(true)
   await tv.keyboard.press('ArrowDown')
   await expect.poll(onBody).toBe(false)
+})
+
+test('next episode (#1098): the TV counts down, the phone mirrors it; Play now, Cancel and 0 act on the TV; Autoplay off: none @player', async ({
+  paired,
+}) => {
+  const { page: tv } = paired
+  const name = await useAsScreen(tv)
+  const phone = await tv.context().newPage()
+  await keepPcs(phone)
+  await phone.goto(tv.url().replace(/\/screen$/, ''))
+  await phone.getByRole('button', { name: /Shows/ }).click()
+  await phone.getByRole('button', { name: /StreamIQ Test Series/ }).click()
+  await playOn(phone).first().selectOption({ label: name }) // the title's: S1 · E1
+  const now = (ep: string) => tv.locator('.now p', { hasText: ep })
+  const playing = async (ep: string) => {
+    await expect(now(ep)).toBeVisible({ timeout: 20_000 })
+    await expect
+      .poll(() => videoTime(tv), { timeout: 30_000 })
+      .toBeGreaterThan(1)
+  }
+  const card = tv.getByRole('dialog', { name: 'Up next' })
+  const mirror = phone.getByRole('region', { name: 'Up next' })
+  await playing('S1 · E1')
+
+  // The phone's Play now plays the next one on the TV.
+  await toEnd(tv)
+  await expect(card).toContainText('S1 · E2')
+  await expect(mirror).toContainText('S1 · E2')
+  await expect(mirror).toContainText(/Next episode in \d+ s/)
+  await mirror.getByRole('button', { name: 'Play now' }).click()
+  await playing('S1 · E2')
+  await expect(mirror).toHaveCount(0)
+
+  // Nobody acts: at 0 the TV plays the next one, across seasons.
+  await toEnd(tv)
+  await expect(mirror).toContainText('S2 · E1')
+  await playing('S2 · E1')
+  await expect(mirror).toHaveCount(0)
+
+  // The phone's Cancel: the TV stays on the episode's end.
+  await toEnd(tv)
+  await expect(mirror).toContainText('S2 · E2')
+  await mirror.getByRole('button', { name: 'Cancel' }).click()
+  await expect(card).toHaveCount(0)
+  await expect(mirror).toHaveCount(0)
+  await expect(now('S2 · E1')).toBeVisible()
+  expect(
+    await tv.locator('video').evaluate((v: HTMLVideoElement) => v.ended),
+  ).toBe(true)
+
+  // The TV's Autoplay off: its end works as before, on both.
+  await tv.evaluate(() =>
+    localStorage.setItem('streamiq.settings.autoplayOff', '1'),
+  )
+  await phone.getByRole('button', { name: 'Play', exact: true }).click() // from the start
+  await playing('S2 · E1')
+  await toEnd(tv)
+  await expect
+    .poll(() => tv.locator('video').evaluate((v: HTMLVideoElement) => v.ended))
+    .toBe(true)
+  await expect(
+    phone.getByRole('button', { name: 'Play', exact: true }),
+  ).toBeVisible() // its state arrived
+  await expect(card).toHaveCount(0)
+  await expect(mirror).toHaveCount(0)
 })

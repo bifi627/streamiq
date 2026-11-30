@@ -7,6 +7,7 @@ export type ScreenCommand =
   | StopCommand
   | SeekCommand
   | TracksCommand
+  | CancelNextCommand
 
 //////////
 // source: types.go
@@ -23,6 +24,14 @@ export interface ScreenState {
   paused: boolean;
   audio: number | null;
   subtitle: number | null;
+  next?: NextState; // only while the countdown card shows
+}
+/**
+ * NextState is the TV's next-episode countdown: the item it plays at 0.
+ */
+export interface NextState {
+  itemId: string;
+  secondsLeft: number /* int */;
 }
 /**
  * Screen is one item of GET ScreensPath.
@@ -42,6 +51,12 @@ export interface PauseCommand {
 }
 export interface ResumeCommand {
   type: 'resume';
+}
+/**
+ * CancelNextCommand cancels the TV's countdown; Play now is a play of its item.
+ */
+export interface CancelNextCommand {
+  type: 'cancelNext';
 }
 export interface StopCommand {
   type: 'stop';

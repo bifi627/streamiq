@@ -658,14 +658,18 @@ an open screen gets `409`.
 
 **`POST /streamiq/screen/state`** (TV): the screen's playback state, about once a
 second and on every change. `204`. `404` from a session without a screen; `400`
-if malformed (negative ticks, `itemId` not a Jellyfin id, `audio` < 0, `subtitle` < -1).
+if malformed (negative ticks, `itemId` not a Jellyfin id, `audio` < 0, `subtitle` < -1,
+a `next` without a Jellyfin `itemId` or with `secondsLeft` < 0).
 ```json
 { "itemId": "aad7…", "positionTicks": 1200000000, "durationTicks": 26000000000,
   "paused": false, "audio": 1, "subtitle": null }
 ```
 Ticks are integers (Jellyfin ticks, 10⁷ per second; a fractional number is
 `400`). `audio` / `subtitle` are Jellyfin stream indexes, `subtitle: -1` = off,
-`null` = not known; `itemId` is `""` while nothing plays.
+`null` = not known; `itemId` is `""` while nothing plays. `next` is there only while
+the TV's next-episode countdown card shows (#1098):
+`"next": { "itemId": "<the next episode>", "secondsLeft": 7 }`; at 0 the TV plays it.
+The TV's own Autoplay setting decides: off, no card and no `next`.
 
 **`GET /streamiq/screens`** (phone): the open screens on this gateway, `200`, JSON;
 `state` is `null` until the TV first posts one.
@@ -684,6 +688,7 @@ sends the next one after the previous `204`.
 |---|---|
 | `{"type":"play","itemId":"…","startTicks":0}` | `itemId` required (Jellyfin id); `startTicks` optional, integer ≥ 0 |
 | `{"type":"pause"}` / `{"type":"resume"}` / `{"type":"stop"}` | none |
+| `{"type":"cancelNext"}` | none; cancels the countdown in the state's `next` (Play now is a `play` of its `itemId`) |
 | `{"type":"seek","ticks":1200000000}` | `ticks` required, integer ≥ 0 (absolute position) |
 | `{"type":"tracks","audio":1,"subtitle":-1}` | at least one; Jellyfin stream index (`audio` ≥ 0, `subtitle` ≥ -1; -1 = off) |
 

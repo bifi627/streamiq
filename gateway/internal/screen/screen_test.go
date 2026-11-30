@@ -250,6 +250,9 @@ func TestScreenCommandValid(t *testing.T) {
 		`{"type":"tracks","audio":0,"itemId":"` + item + `"}`:     false,
 		`{"type":"tracks","audio":0,"startTicks":0}`:              false,
 		`{"type":"tracks","audio":0,"ticks":0}`:                   false,
+		`{"type":"cancelNext"}`:                                   true,
+		`{"type":"cancelNext","itemId":"` + item + `"}`:           false,
+		`{"type":"cancelNext","ticks":0}`:                         false,
 	} {
 		var c screenCommand
 		if err := json.Unmarshal([]byte(body), &c); err != nil {
@@ -291,6 +294,10 @@ func TestScreenStateBounds(t *testing.T) {
 		`{"durationTicks":-1}`: 400,
 		`{"audio":-1}`:         400,
 		`{"subtitle":-2}`:      400,
+		`{"next":{"itemId":"aad7cecccec3a4dc85db63021e5bfd99","secondsLeft":0}}`:  204,
+		`{"next":{"itemId":"aad7cecccec3a4dc85db63021e5bfd99","secondsLeft":-1}}`: 400,
+		`{"next":{"itemId":"../x","secondsLeft":5}}`:                              400,
+		`{"next":{"secondsLeft":5}}`:                                              400,
 	} {
 		if s, _ := call(t, "POST", ScreenPath+"/state", state, tv); s != want {
 			t.Errorf("state %s: %d, want %d", state, s, want)

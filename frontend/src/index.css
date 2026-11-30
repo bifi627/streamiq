@@ -1525,6 +1525,28 @@ button.secondary:hover {
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+.remote-next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+.remote-next p {
+  margin: 0;
+}
+.remote-next-name {
+  min-height: 1.5em; /* the name loads: the keys don't jump */
+  font-weight: 600;
+}
+.remote-next .next-actions {
+  display: flex;
+  gap: var(--sp-2);
+}
+.remote-next button {
+  flex: 1;
+}
 .remote-time {
   margin-top: calc(-1 * var(--sp-4));
   color: var(--text-muted);

@@ -321,11 +321,11 @@ test('a dropped tunnel (#598): a new one, playback goes on at the playhead with 
     .getByRole('menuitemradio', { name: new RegExp(`^${de}.*AAC mono`) })
     .click()
   // The dock's log is newest first: German playing.
-  await expect(
-    page.getByText(
-      /audio copy \(aac 1ch, stream (\d+)\)[\s\S]*audio: switch to stream \1 @/,
-    ),
-  ).toBeVisible()
+  const switched =
+    /audio copy \(aac 1ch, stream (\d+)\)[\s\S]*audio: switch to stream \1 @/
+  const log = page.locator('pre.dock-log')
+  await expect(log).toContainText(switched)
+  const stream = must(switched.exec(await log.innerText()), 'switch')[1]
   // What a network change leaves: a dead tunnel (closed, like failed).
   const at = await videoTime(page)
   await page.evaluate(() =>
@@ -333,11 +333,13 @@ test('a dropped tunnel (#598): a new one, playback goes on at the playhead with 
       ?.findLast((x) => x.connectionState === 'connected')
       ?.close(),
   )
-  await expect(
-    page.getByText(
-      /audio copy \(aac 1ch, stream (\d+)\)[\s\S]*reconnected @([3-9]|[1-9]\d)\.[\s\S]*tunnel dropped: reconnecting[\s\S]*audio: switch to stream \1 @/,
+  // The switch line itself can be past the dock's 50 lines by now: two loads.
+  await expect(log).toContainText(
+    new RegExp(
+      String.raw`audio copy \(aac 1ch, stream ${stream}\)[\s\S]*reconnected @([3-9]|[1-9]\d)\.[\s\S]*tunnel dropped: reconnecting`,
     ),
-  ).toBeVisible({ timeout: 30_000 })
+    { timeout: 30_000 },
+  )
   await expect.poll(() => videoTime(page)).toBeGreaterThan(at + 1) // and plays on
   await expect(page.locator('main').getByRole('alert')).toHaveCount(0)
   await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0) // no spinner left

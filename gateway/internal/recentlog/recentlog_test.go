@@ -39,7 +39,12 @@ func TestLinesOfOneDevice(t *testing.T) {
 	// A closed tunnel's lines stay for Window after it ended, then go with it.
 	l.Ended("a")
 	l.Ended("d")
-	now = now.Add(Window + time.Second)
+	now = now.Add(time.Second)
+	log.Info("gateway: session x: offer") // a write prunes
+	if got := msgs(l.Lines("tv")); !slices.Equal(got, want) {
+		t.Fatalf("just after the end = %q, want %q", got, want)
+	}
+	now = now.Add(Window)
 	log.Info("gateway: session d: late") // pruned its device
 	if got := msgs(l.Lines("tv")); len(got) != 0 {
 		t.Fatalf("after Window = %q, want none", got)

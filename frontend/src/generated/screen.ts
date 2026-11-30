@@ -24,7 +24,10 @@ export interface ScreenState {
   paused: boolean;
   audio: number | null;
   subtitle: number | null;
-  next?: NextState; // only while the countdown card shows
+  /**
+   * Next: only while the countdown card shows.
+   */
+  next?: NextState;
 }
 /**
  * NextState is the TV's next-episode countdown: the item it plays at 0.

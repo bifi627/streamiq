@@ -7,13 +7,15 @@ package screen
 // item). Ticks are integers. Audio / Subtitle are Jellyfin stream indexes; null =
 // none chosen, subtitle -1 = off.
 type ScreenState struct {
-	ItemID        string     `json:"itemId"` // "" while nothing plays
-	PositionTicks int64      `json:"positionTicks"`
-	DurationTicks int64      `json:"durationTicks"`
-	Paused        bool       `json:"paused"`
-	Audio         *int       `json:"audio"         tstype:"number | null,required"`
-	Subtitle      *int       `json:"subtitle"      tstype:"number | null,required"`
-	Next          *NextState `json:"next,omitempty"` // only while the countdown card shows
+	ItemID        string `json:"itemId"` // "" while nothing plays
+	PositionTicks int64  `json:"positionTicks"`
+	DurationTicks int64  `json:"durationTicks"`
+	Paused        bool   `json:"paused"`
+	Audio         *int   `json:"audio"         tstype:"number | null,required"`
+	Subtitle      *int   `json:"subtitle"      tstype:"number | null,required"`
+
+	// Next: only while the countdown card shows.
+	Next *NextState `json:"next,omitempty"`
 }
 
 // NextState is the TV's next-episode countdown: the item it plays at 0.

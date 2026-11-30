@@ -670,7 +670,7 @@ test('Report a problem (#1033): from the menu by remote, the last minutes to the
   await expect.poll(() => videoTime(page)).toBeGreaterThan(t + 0.5) // still plays
   const [r] = problemReports(gateway.stateDir)
   expect(r.kind).toBe('playback')
-  expect(r.text).toMatch(/^StreamIQ problem report\ntime: \S+\ntotals: page up .*, \d+ requests, d+ failed/)
+  expect(r.text).toMatch(/^StreamIQ problem report\ntime: \S+\ntotals: page up .*, \d+ requests, \d+ failed/)
   expect(r.text).toMatch(
     /\nplayback: item \w+ · video h264 640x360 · quality Auto · remux /,
   )

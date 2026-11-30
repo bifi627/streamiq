@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -19,6 +20,7 @@ import (
 	"streamiq/gateway/internal/backup"
 	"streamiq/gateway/internal/jellyfin"
 	"streamiq/gateway/internal/localpage"
+	"streamiq/gateway/internal/logfile"
 	"streamiq/gateway/internal/service"
 )
 
@@ -83,6 +85,9 @@ func newRoot(ctx context.Context, exe string) *cobra.Command {
 		// best effort: a read-only install dir (the Docker image) has no use for it.
 		if notRunning() == nil {
 			_ = atomicfile.Write(exe+".pid", []byte(strconv.Itoa(os.Getpid())), 0o600)
+			// Only the copy that runs: a second one would rotate the file under it.
+			w := logfile.Writer(filepath.Join(filepath.Dir(exe), "gateway.log"), os.Stderr)
+			slog.SetDefault(slog.New(slog.NewJSONHandler(w, nil)))
 		}
 		run(ctx, compose)
 	}

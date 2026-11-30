@@ -183,6 +183,18 @@ test('the previous run: only within 10 minutes, once sent gone, a failed send ke
   ).previous(9)
   assert.equal(after?.end, 'closed')
   assert.equal(after?.unsent, true)
+  // A retry on the page that failed goes out: its later saves say nothing of it.
+  rec.unsent(10)
+  rec.sent(rec.previous(11))
+  rec.closed(12)
+  assert.equal(
+    recorder(
+      () => s,
+      rings(),
+      () => '',
+    ).previous(13)?.unsent,
+    undefined,
+  )
 })
 
 test('storage that throws never breaks playback', () => {

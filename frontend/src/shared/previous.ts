@@ -154,6 +154,7 @@ export function recorder(
     sent(run: Run | undefined) {
       if (!run || run !== prev) return
       prev = undefined
+      if (run.end === 'running') mark.unsent = undefined // a retry went out
       if (read(s())?.at === run.at)
         try {
           s()?.removeItem(KEY)

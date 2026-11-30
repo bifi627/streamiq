@@ -48,6 +48,8 @@ test('around: the buffered range that holds the playhead', () => {
   assert.deepEqual(around(r([0, 10], [20, 50]), 25), [20, 50])
   assert.deepEqual(around(r([20, 50]), 19.8), [20, 50]) // just before the range: in it
   assert.equal(around(r([0, 10]), 12), undefined)
+  assert.deepEqual(around(r([0, 30]), 30), [0, 30]) // stalled at its end: 0 s ahead
+  assert.deepEqual(around(r([0, 10], [10.2, 20]), 10), [10.2, 20])
   assert.equal(around(r(), 3), undefined)
 })
 

@@ -44,10 +44,15 @@ export const ranges = (r: Ranges) =>
   ).join(' ') || 'none'
 
 /** The buffered range that holds t (a playhead a hair before a range's start
- * counts as in it). */
+ * counts as in it), else the one t stalled at the end of (an underrun). */
 export function around(r: Ranges, t: number): [number, number] | undefined {
-  for (let i = 0; i < r.length; i++)
-    if (r.start(i) <= t + 0.5 && t < r.end(i)) return [r.start(i), r.end(i)]
+  const all = Array.from({ length: r.length }, (_, i): [number, number] => [
+    r.start(i),
+    r.end(i),
+  ])
+  const hit = (end: (e: number) => boolean) =>
+    all.find(([s, e]) => s <= t + 0.5 && end(e))
+  return hit((e) => t < e) ?? hit((e) => t === e)
 }
 
 export type Identity = {

@@ -224,13 +224,16 @@ no render and no `localStorage` read.
 **Problem reports** (#1033): the last 5 minutes of one browser's playback diagnostics, sent by
 hand to a gateway, for hitches seen only on one device (a TV without devtools). While the
 player is open `diag.ts` keeps a sample every 2 s (playhead, dropped/total frames, the worst
-main-thread lag from a 100 ms timer, buffered ahead, `readyState`, tunnel requests in
-flight) and, always, the events and tunnel requests (`recent`, 5 minutes, at most 2000
+main-thread lag from a 100 ms timer, the buffered range around the playhead, `readyState`,
+tunnel requests in flight) and, always, the events and tunnel requests (`recent`, 5 minutes, at most 2000
 each). `problem.ts` writes the text: the identity block (build = the commit, from Vite's
 `__BUILD__`: `RAILWAY_GIT_COMMIT_SHA` in the Dockerfile build, else git; whether the dock
 was on and its sheet open; JS heap and device memory read at send time, where Chromium
-tells them, the heap figure cached up to 20 minutes), the playback
-(`diag.playback`, set by the engine), then the samples, events and requests, query strings
+tells them, the heap figure cached up to 20 minutes; the report's time as ISO with the UTC
+offset; a totals line: page uptime, the age and request/failure counts of the tunnel it is
+sent over), the playback (`diag.playback`, set by the engine), then the samples (frames since
+the sample before), events and requests (with bytes; a screen's state posts one line per run),
+query strings
 and emails scrubbed, the oldest lines cut to fit the 64 KiB request body. The player's
 settings menu sends it ("Report a problem", `useReport.ts`), /diagnostics sends its own
 report ("Send to gateway"). A reload empties the rings, so during a playback `previous.ts`

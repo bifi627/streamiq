@@ -31,18 +31,17 @@ export const diag = {
   relay: '', // "relay: available|unavailable (…)" from the last broker `ready`
   inFlight: 0,
   peak: 0,
-  tunnel: undefined as Tunnel | undefined, // the newest one opened
 }
 
 /** One tunnel's request counts, for a report's totals line. */
 export type Tunnel = { at: number; requests: number; failed: number }
 const tunnels = new WeakMap<object, Tunnel>()
 
-/** A tunnel to pc opens: its counts start, and it is the one a report counts. */
-export function tunnelOpened(pc: object) {
-  diag.tunnel = { at: Date.now(), requests: 0, failed: 0 }
-  tunnels.set(pc, diag.tunnel)
-}
+/** A tunnel to pc opens: its counts start. */
+export const tunnelOpened = (pc: object) =>
+  void tunnels.set(pc, { at: Date.now(), requests: 0, failed: 0 })
+/** pc's counts since its tunnel opened. */
+export const tunnelCounts = (pc: object) => tunnels.get(pc)
 
 // Subscribers (the dock, /diagnostics) hear of changes at most once a second
 // (pace.ts): during playback changed() fires many times a second, and a re-render

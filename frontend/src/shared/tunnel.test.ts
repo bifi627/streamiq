@@ -5,7 +5,7 @@ import { noop } from './noop.ts'
 // diag.ts (imported by tunnel.ts) hooks window errors at load.
 ;(globalThis as any).addEventListener ??= noop
 const { tunnelFetch } = await import('./tunnel.ts')
-const { diag } = await import('./diag.ts')
+const { diag, tunnelCounts, tunnelOpened } = await import('./diag.ts')
 
 // A fake data channel: records what the browser sends and whether it closed.
 function channel() {
@@ -48,6 +48,34 @@ test('full body resolves', async () => {
 
 test('fewer bytes than Content-Length at eof fails (#263)', async () => {
   await assert.rejects(fetchWith([head(5), 3, '{"eof":true}']), /3 of 5 bytes/)
+})
+
+test('a tunnel counts its own requests and failures, with the bytes received', async () => {
+  const one = channel()
+  const other = channel()
+  tunnelOpened(one.pc)
+  tunnelOpened(other.pc)
+  const get = (c: ReturnType<typeof channel>, frames: (string | number)[]) => {
+    const p = tunnelFetch(c.pc, '/x.ts')
+    c.dc.onopen()
+    play(c.dc, frames)
+    return p.catch(noop)
+  }
+  await get(one, [head(5), 3, 2, '{"eof":true}'])
+  assert.equal(lastReq().bytes, 5)
+  await get(one, [head(5), 3, '{"eof":true}'])
+  assert.match(lastReq().result ?? '', /3 of 5 bytes/)
+  assert.equal(lastReq().bytes, 3)
+  await get(one, [JSON.stringify({ status: 404 }), '{"eof":true}'])
+  await get(other, [head(1), 1, '{"eof":true}'])
+  assert.deepEqual(
+    { ...tunnelCounts(one.pc), at: 0 },
+    { at: 0, requests: 3, failed: 2 },
+  )
+  assert.deepEqual(
+    { ...tunnelCounts(other.pc), at: 0 },
+    { at: 0, requests: 1, failed: 0 },
+  )
 })
 
 test('error frame fails (#263)', async () => {

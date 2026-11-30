@@ -160,7 +160,10 @@ const time = (at: number) => new Date(at).toLocaleTimeString()
 /** Frames since the sample before; its totals when there is none, or the
  * element started over (a new load). */
 function frames(s: Sample, p?: Sample) {
-  const d = p && s.total >= p.total ? p : { dropped: 0, total: 0 }
+  const d =
+    p && s.total >= p.total && s.dropped >= p.dropped
+      ? p
+      : { dropped: 0, total: 0 }
   const dropped = s.dropped - d.dropped
   return `shown=${s.total - d.total - dropped} dropped=${dropped}${d === p ? '' : ' (since load)'}`
 }

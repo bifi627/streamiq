@@ -324,6 +324,7 @@ test('TV mode, no household: the join code instead of the handoff, no Create; it
     alias: 'Telly',
   })
   const c = await signedInPage(browser, C, '/')
+  await expect(none(c)).toBeVisible() // signed in: a reload before it signs out
   await c.evaluate(() => localStorage.setItem('streamiq.settings.tv', '1'))
   await c.reload()
   await expect(c.locator('html')).toHaveClass(/\btv\b/)

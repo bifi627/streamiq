@@ -122,6 +122,39 @@ func TestRoundTripWithHistory(t *testing.T) {
 	}
 }
 
+func TestBackupSkipsTemp(t *testing.T) {
+	src := writeDir(t, state)
+	if err := os.Mkdir(filepath.Join(src, historyDir), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"gateway.json.123.tmp", historyDir + "/report-1.json.456.tmp"} {
+		if err := os.WriteFile(filepath.Join(src, filepath.FromSlash(n)), []byte(`{"cut`), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	zr, err := zip.OpenReader(backupFile(t, src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer zr.Close()
+	for _, f := range zr.File {
+		if strings.HasSuffix(f.Name, ".tmp") {
+			t.Errorf("backup holds %s", f.Name)
+		}
+	}
+}
+
+func TestRestoreSkipsTemp(t *testing.T) {
+	dst := filepath.Join(t.TempDir(), "state")
+	zp := zipOf(t, "gateway.json", "gateway.json.tmp", historyDir+"/report-1.json.456.tmp")
+	if _, err := Restore(zp, dst, filepath.Join(t.TempDir(), "c.yml"), false); err != nil {
+		t.Fatal(err)
+	}
+	if got := readDir(t, dst); !maps.Equal(got, map[string]string{"gateway.json": "x"}) {
+		t.Fatalf("restored %v", got)
+	}
+}
+
 func TestRefusesExistingWithoutForce(t *testing.T) {
 	zipPath := backupFile(t, writeDir(t, state))
 	dst := writeDir(t, map[string]string{"gateway.json": `{"name":"other"}`, "metadata.json": "{}"})

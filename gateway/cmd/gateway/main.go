@@ -478,16 +478,8 @@ func enrollAndServe(ctx context.Context, stateDir, api, compose string, key *ecd
 		log.Fatal(srv.ListenAndServe())
 	}()
 	go forever(ctx, func(ctx context.Context) error {
-		return onboarding.RunControl(
-			ctx,
-			api,
-			st,
-			lan,
-			version,
-			&lastBeat,
-			func() string { return *newer.Load() },
-			sess.Handle,
-		)
+		newest := func() string { return *newer.Load() }
+		return onboarding.RunControl(ctx, api, st, lan, version, &lastBeat, newest, sess.Handle)
 	})
 }
 

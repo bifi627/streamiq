@@ -63,6 +63,12 @@ export function setQuality(q: Quality) {
   }
 }
 
+/** Autoplay: the next episode after a countdown at the end (NextCard.tsx);
+ * on unless turned off. */
+const AUTOPLAY_OFF_KEY = 'streamiq.settings.autoplayOff'
+export const autoplayOn = () => !flag(AUTOPLAY_OFF_KEY)
+export const setAutoplay = (on: boolean) => setFlag(AUTOPLAY_OFF_KEY, !on)
+
 /** Data saver: Automatic (unset) / On / Off. Read on every
  * measurement and playback start. */
 const SAVER_KEY = 'streamiq.settings.dataSaver'

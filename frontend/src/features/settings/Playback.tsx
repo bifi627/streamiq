@@ -4,11 +4,13 @@ import { PageBar } from '../../shared/PageBar'
 import { useBack } from '../../shared/slots'
 import { arrowFocus } from '../../shared/focus'
 import {
+  autoplayOn,
   compatibleOn,
   dataSaver,
   dataSaverOn,
   netInfo,
   rawOn,
+  setAutoplay,
   setCompatible,
   setDataSaver,
   setRaw,
@@ -16,11 +18,13 @@ import {
   speedEvery,
 } from '../../shared/settings'
 import { netReport } from './network'
+import { COUNTDOWN } from '../player/next'
 
-// /settings/playback: compatible mode, data saver, measuring, Raw.
+// /settings/playback: autoplay, compatible mode, data saver, measuring, Raw.
 export function Playback() {
   const navigate = useNavigate()
   const back = useBack(() => navigate({ to: '/settings', replace: true }))
+  const [autoplay, setAutoplayOn] = useState(autoplayOn)
   const [compatible, setOn] = useState(compatibleOn)
   const [raw, setRawOn] = useState(rawOn)
   const [saver, setSaver] = useState(dataSaver)
@@ -38,6 +42,23 @@ export function Playback() {
               <input
                 type="checkbox"
                 autoFocus
+                checked={autoplay}
+                onChange={(e) => {
+                  setAutoplay(e.target.checked)
+                  setAutoplayOn(e.target.checked)
+                }}
+              />{' '}
+              Autoplay
+            </label>
+            <p className="muted">
+              At the end of an episode, the next one starts after a {COUNTDOWN}{' '}
+              s countdown you can cancel.
+            </p>
+          </li>
+          <li>
+            <label className="setting">
+              <input
+                type="checkbox"
                 checked={compatible}
                 onChange={(e) => {
                   setCompatible(e.target.checked)

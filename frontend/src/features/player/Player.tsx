@@ -1,15 +1,22 @@
 // The player (its page, or inline on the detail page): the video, its
-// controls and settings menus, and the next episode button. Playback itself
-// (loads, fallbacks, resume, screen mode) is the Engine's (engine.ts); `remote`
-// feeds it a phone's commands and `onState` gets the playback state about once
-// a second and on every change.
+// controls and settings menus, the next episode button and countdown card
+// (NextCard.tsx). Playback itself (loads, fallbacks, resume, screen mode) is
+// the Engine's (engine.ts); `remote` feeds it a phone's commands and
+// `onState` gets the playback state about once a second and on every change.
 import { useEffect, useRef, useState } from 'react'
 import { ErrorView } from '../../shared/ErrorView'
-import { compatibleOn, quality, rawOn, setQuality } from '../../shared/settings'
+import {
+  autoplayOn,
+  compatibleOn,
+  quality,
+  rawOn,
+  setQuality,
+} from '../../shared/settings'
 import type { Speed } from '../../shared/speed'
 import type { ScreenCommand, ScreenState } from '../gateways/api'
 import { useTunnel } from '../library/art'
 import { Controls } from './Controls'
+import { NextCard } from './NextCard'
 import { Privacy } from './Privacy'
 import { useNext } from '../library/queries'
 import { Engine, START_VIEW, type View } from './engine'
@@ -62,6 +69,8 @@ export function Player({
   const engine = useRef<Engine>(null)
   const series = onNext && item?.Type === 'Episode' ? item.SeriesId : undefined
   const next = useNext(itemId, series)
+  const playNext = next && onNext && (() => onNext(next))
+  const end = useNextCard(itemId, next && episodeLine(next), playNext, onEnded)
   const report = useReport(pc)
   const stateRef = useRef(onState)
   useEffect(() => {
@@ -143,7 +152,7 @@ export function Player({
         ]}
         onBack={() => onExit(item)}
         inline={inline}
-        onNext={next && onNext && (() => onNext(next))}
+        onNext={playNext}
         top={
           <>
             <hgroup className="now">
@@ -156,7 +165,13 @@ export function Player({
       >
         {/* A task later: onEnded may unmount the player at once, and the
             engine's own `ended` listener (the Played save) must run first. */}
-        <video ref={video} onEnded={() => onEnded && setTimeout(onEnded)} />
+        <video
+          ref={video}
+          onEnded={() => setTimeout(end.ended)}
+          onPlay={end.hide}
+          onSeeking={end.hide}
+        />
+        {end.card}
         {stalled && !view.err && (
           <span className="stall" role="status" aria-label="Loading" />
         )}
@@ -187,4 +202,29 @@ function useStall(video: React.RefObject<HTMLVideoElement | null>) {
     return () => STALL_EVENTS.forEach((n) => v.removeEventListener(n, f))
   }, [video])
   return on
+}
+
+/** The card for one item's end: `ended` shows it (Autoplay on and a next
+ * episode to play) or ends as before (`onEnded`); `hide` drops it. */
+function useNextCard(
+  itemId: string,
+  name: string | undefined,
+  playNext: (() => void) | undefined,
+  onEnded: (() => void) | undefined,
+) {
+  const [endedId, setEndedId] = useState<string>()
+  const hide = () => setEndedId(undefined)
+  const ended = () =>
+    playNext && autoplayOn() ? setEndedId(itemId) : onEnded?.()
+  const card = name && playNext && endedId === itemId && (
+    <NextCard
+      name={name}
+      onPlay={playNext}
+      onCancel={() => {
+        hide()
+        onEnded?.()
+      }}
+    />
+  )
+  return { ended, hide, card }
 }

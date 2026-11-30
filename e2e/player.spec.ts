@@ -1,7 +1,7 @@
 // The player, on a paired browser with its own gateway (fixtures.ts
 // `paired`): the privacy badge (+ inline fullscreen's title), the profile line, the deep link (inline + the old /play/) + Back key,
 // the bar's controls, volume, quality, a dropped tunnel, compatible mode (+ the transcode report), Auto on a slow link, the
-// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode, Report a problem (+ the previous run after a reload, the error screen's Send report), the back buffer, the transmux worker, the polls and bar writes a hidden bar pauses, and no diagnostics work while it is off. Per-device settings
+// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode (+ its countdown card at the end), Report a problem (+ the previous run after a reload, the error screen's Send report), the back buffer, the transmux worker, the polls and bar writes a hidden bar pauses, and no diagnostics work while it is off. Per-device settings
 // are arranged in localStorage before the app loads (their toggles on /settings/playback are
 // shell.spec's). Movies → clip → Play and the Resume spot are smoke.spec's;
 // Play on TV is the screen spec's, rung choice and decisions profile.test.ts's.
@@ -604,7 +604,14 @@ test('subtitles (#136, #269): off at first; the SRT cue at its own time; Off cle
   await expect.poll(cue).toBe('')
 })
 
-test('next episode (#205, #344, #378): the following one, across seasons; none after the last @player', async ({
+/** Plays p's video to its last half second, so it ends. */
+const toEnd = (p: Page) =>
+  p
+    .locator('video')
+    .evaluate((v: HTMLVideoElement) => (v.currentTime = v.duration - 0.5))
+const upNext = (p: Page) => p.getByRole('dialog', { name: 'Up next' })
+
+test('next episode (#205, #344, #378, #1097): the following one, across seasons, by the button or the countdown; none after the last @player', async ({
   paired,
 }) => {
   const { page: a } = paired
@@ -621,11 +628,17 @@ test('next episode (#205, #344, #378): the following one, across seasons; none a
   await a.keyboard.press('Enter')
   await expect(now('S1 · E1')).toBeVisible()
   await playing()
-  await a
-    .locator('video')
-    .evaluate((v: HTMLVideoElement) => (v.currentTime = v.duration - 0.5))
-  // Finished episode: inline playback stops; the first hero card shown
-  // already names the next one (no stale "S1 · E1").
+  await toEnd(a)
+  // Finished episode: the countdown card names the next one, Play now
+  // focused for a remote's OK; Back cancels it.
+  const card = upNext(a)
+  await expect(card).toContainText('S1 · E2')
+  await expect(card).toContainText(/Next episode in \d+ s/)
+  await expect(card.getByRole('button', { name: 'Play now' })).toBeFocused()
+  await a.keyboard.press('Escape')
+  await expect(card).toBeHidden()
+  // Cancelled: inline playback stops; the first hero card shown already
+  // names the next one (no stale "S1 · E1").
   await expect(primary).toBeFocused()
   expect(await primary.textContent()).toContain('S1 · E2')
   await a.keyboard.press('Enter')
@@ -634,8 +647,10 @@ test('next episode (#205, #344, #378): the following one, across seasons; none a
   await a.getByRole('button', { name: 'Next episode' }).click()
   await expect(now('S2 · E1')).toBeVisible()
   await playing(1)
-  await a.getByRole('button', { name: 'Next episode' }).click()
-  await expect(now('S2 · E2')).toBeVisible()
+  // The countdown at 0 plays the next one in place.
+  await toEnd(a)
+  await expect(upNext(a)).toBeVisible()
+  await expect(now('S2 · E2')).toBeVisible({ timeout: 20_000 })
   await playing(1)
   const series = a.locator('.player').getByRole('heading', {
     name: 'StreamIQ Test Series',
@@ -645,13 +660,64 @@ test('next episode (#205, #344, #378): the following one, across seasons; none a
   await expect(series).toBeVisible() // over its S · E line
   await expect(now('S2 · E2')).toBeVisible()
   await a.getByRole('button', { name: 'Exit fullscreen' }).click()
-  // The series' last episode: no button.
+  // The series' last episode: no button, and at its end no card: inline
+  // playback stops as before.
   await expect(a.getByRole('button', { name: 'Next episode' })).toHaveCount(0)
+  await toEnd(a)
+  await expect(primary).toBeVisible()
+  await expect(upNext(a)).toHaveCount(0)
   // Next episode swapped in place: one Back leaves.
   await a.goBack()
   await expect(
     a.getByRole('button', { name: /StreamIQ Test Series/ }),
   ).toBeVisible()
+})
+
+test('next episode countdown on the player page (#1097): Play now replaces the entry, Cancel stays on the last frame; none after a movie or with Autoplay off @player', async ({
+  paired,
+}) => {
+  const { page: a } = paired
+  await openLibrary(a)
+  await a.getByRole('button', { name: /Shows/ }).click()
+  await a.getByRole('button', { name: /StreamIQ Test Series/ }).click()
+  await a.locator('button.hero').click()
+  await expect(a).toHaveURL(/\?play=/)
+  await a.goto(a.url().replace(/\/i\/[^?]+\?play=/, '/play/'))
+  const now = (ep: string) => a.locator('.now p', { hasText: ep })
+  const ended = () =>
+    a.locator('video').evaluate((v: HTMLVideoElement) => v.ended)
+  await expect(now('S1 · E1')).toBeVisible()
+  await expect.poll(() => videoTime(a), { timeout: 30_000 }).toBeGreaterThan(0)
+  await toEnd(a)
+  await upNext(a).getByRole('button', { name: 'Play now' }).click()
+  await expect(now('S1 · E2')).toBeVisible()
+  // Cancel: the player stays on the episode's last frame.
+  await expect.poll(() => videoTime(a), { timeout: 30_000 }).toBeGreaterThan(0)
+  await toEnd(a)
+  await upNext(a).getByRole('button', { name: 'Cancel' }).click()
+  await expect(upNext(a)).toHaveCount(0)
+  await expect(now('S1 · E2')).toBeVisible()
+  expect(await ended()).toBe(true)
+  // Play now replaced the entry: Back leaves the player page (to the
+  // episode's inline player).
+  await a.goBack()
+  await expect(a).toHaveURL(/\?play=/)
+  const inline = a.url()
+  const stopped = async () => {
+    await expect(a.locator('button.hero')).toBeVisible()
+    await expect(upNext(a)).toHaveCount(0)
+  }
+  // A movie: no card, inline playback stops as before.
+  await play(a)
+  await toEnd(a)
+  await stopped()
+  // Autoplay off (Settings → Playback, stored per device): an episode ends
+  // as before too.
+  await arrange(a, { 'streamiq.settings.autoplayOff': '1' })
+  await a.goto(inline)
+  await expect.poll(() => videoTime(a), { timeout: 30_000 }).toBeGreaterThan(0)
+  await toEnd(a)
+  await stopped()
 })
 
 test('Report a problem (#1033): from the menu by remote, the last minutes to the gateway, playback goes on @player', async ({

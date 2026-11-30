@@ -3,7 +3,7 @@
 // the Settings checkbox or `?debug`. Toggles live in localStorage
 // because a TV can't edit the URL.
 
-import { ahead, keep, lag, ranges, type Sample } from './problem.ts'
+import { around, keep, lag, ok, ranges, type Sample } from './problem.ts'
 import { tellIn } from './pace.ts'
 import { recorder } from './previous.ts'
 
@@ -14,6 +14,7 @@ export type Req = {
   ms?: number
   opened: boolean
   result?: string // "HTTP 200" | error text; unset while in flight
+  bytes?: number // response body received
 }
 
 export const diag = {
@@ -30,6 +31,17 @@ export const diag = {
   relay: '', // "relay: available|unavailable (…)" from the last broker `ready`
   inFlight: 0,
   peak: 0,
+  tunnel: undefined as Tunnel | undefined, // the newest one opened
+}
+
+/** One tunnel's request counts, for a report's totals line. */
+export type Tunnel = { at: number; requests: number; failed: number }
+const tunnels = new WeakMap<object, Tunnel>()
+
+/** A tunnel to pc opens: its counts start, and it is the one a report counts. */
+export function tunnelOpened(pc: object) {
+  diag.tunnel = { at: Date.now(), requests: 0, failed: 0 }
+  tunnels.set(pc, diag.tunnel)
 }
 
 // Subscribers (the dock, /diagnostics) hear of changes at most once a second
@@ -175,7 +187,7 @@ function sample(v: HTMLVideoElement) {
       dropped: q?.droppedVideoFrames ?? 0,
       total: q?.totalVideoFrames ?? 0,
       lagMs: worst,
-      ahead: ahead(v.buffered, v.currentTime),
+      buf: around(v.buffered, v.currentTime),
       ready: v.readyState,
       inFlight: diag.inFlight,
     })
@@ -188,8 +200,10 @@ function sample(v: HTMLVideoElement) {
   }
 }
 
-/** Tracks one tunnel request; call the returned functions as it progresses. */
-export function request(url: string) {
+/** Tracks one tunnel request on pc; call the returned functions as it progresses. */
+export function request(url: string, pc: object) {
+  const n = tunnels.get(pc)
+  if (n) n.requests++
   const r: Req = {
     path: url.split('?')[0],
     at: Date.now(),
@@ -206,9 +220,11 @@ export function request(url: string) {
       r.opened = true
       changed()
     },
-    done(result: string) {
+    done(result: string, bytes?: number) {
       if (r.result !== undefined) return
       r.result = result
+      r.bytes = bytes
+      if (n && !ok(r)) n.failed++
       r.ms = Math.round(performance.now() - r.t0)
       diag.inFlight--
       changed()

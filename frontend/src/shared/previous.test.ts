@@ -31,7 +31,7 @@ const sample = (at: number) => ({
   dropped: 0,
   total: 0,
   lagMs: 0,
-  ahead: 5,
+  buf: [0, 5] as [number, number],
   ready: 4,
   inFlight: 1,
 })

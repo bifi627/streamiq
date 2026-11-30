@@ -5,7 +5,8 @@ import {
   WINDOW_MS,
   eventLine,
   requestLine,
-  sampleLine,
+  sampleLines,
+  requestLines,
   type Part,
   type Sample,
 } from './problem.ts'
@@ -63,9 +64,9 @@ export function previousParts(r: Run | undefined): Part[] {
         `playback: ${r.playback || 'nothing loaded'}`,
       ],
     },
-    { title: 'previous run: samples', lines: r.samples.map(sampleLine) },
+    { title: 'previous run: samples', lines: sampleLines(r.samples) },
     { title: 'previous run: events', lines: r.events.map(eventLine) },
-    { title: 'previous run: tunnel requests', lines: r.reqs.map(requestLine) },
+    { title: 'previous run: tunnel requests', lines: requestLines(r.reqs) },
   ]
 }
 

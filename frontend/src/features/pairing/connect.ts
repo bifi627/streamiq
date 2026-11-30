@@ -3,7 +3,14 @@
 // comparison code. docs/protocol.md, "Broker" + "Pairing".
 import { auth } from '../../shared/firebase'
 import { API } from '../../shared/api'
-import { diag, event, pcState, relayOn, relayTlsOn } from '../../shared/diag'
+import {
+  diag,
+  event,
+  pcState,
+  relayOn,
+  relayTlsOn,
+  tunnelOpened,
+} from '../../shared/diag'
 import {
   authMessage,
   b64,
@@ -90,6 +97,7 @@ export async function connect(
     iceTransportPolicy: force ? 'relay' : 'all',
   })
   forcedBy.set(pc, !force ? 'no' : relayTlsOn() ? 'tls' : 'yes')
+  tunnelOpened(pc)
   // addEventListener: the handlers below own the on* properties.
   pc.addEventListener('connectionstatechange', () => pcState(pc))
   pc.addEventListener('iceconnectionstatechange', () => pcState(pc))

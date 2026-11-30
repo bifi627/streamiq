@@ -15,8 +15,8 @@ import {
   WINDOW_MS,
   eventLine,
   identity,
-  requestLine,
-  sampleLine,
+  requestLines,
+  sampleLines,
   send,
   text,
 } from './problem'
@@ -28,7 +28,15 @@ const SAVER = { auto: 'Automatic', on: 'On', off: 'Off' } as const
 
 async function head() {
   const codecs = await probe().then(describe, (e) => `probe failed: ${e}`)
+  const n = diag.tunnel
+  const heap = mem()
   return identity({
+    at: new Date(),
+    totals: {
+      uptimeMs: performance.now(),
+      tunnel: n && { ageMs: Date.now() - n.at, ...n },
+      heap,
+    },
     build: __BUILD__,
     browser: navigator.userAgent,
     screen: `${screen.width}x${screen.height} @${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`,
@@ -44,7 +52,7 @@ async function head() {
     diagnostics: diagState(),
     network: netInfo(),
     memory: {
-      heap: mem(),
+      heap,
       deviceGB: (navigator as { deviceMemory?: number }).deviceMemory,
     },
     page: location.pathname,
@@ -68,10 +76,10 @@ export async function playbackReport(): Promise<Built> {
       ...previousParts(previous),
       {
         title: 'samples, every 2 s',
-        lines: last(recent.samples).map(sampleLine),
+        lines: sampleLines(last(recent.samples)),
       },
       { title: 'events', lines: last(recent.events).map(eventLine) },
-      { title: 'tunnel requests', lines: last(recent.reqs).map(requestLine) },
+      { title: 'tunnel requests', lines: requestLines(last(recent.reqs)) },
     ],
   )
   return { text: t, previous }

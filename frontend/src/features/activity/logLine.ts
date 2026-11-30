@@ -1,13 +1,14 @@
 // A gateway log record (slog JSON: time, level, msg, then its attributes) as one
 // compact line: local time with ms, level, msg, every other field as key=value.
 
-const clock = (at: string) =>
-  new Date(at).toLocaleTimeString(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    fractionalSecondDigits: 3,
-  })
+// One formatter: toLocaleTimeString with options builds one per call (500 lines a report).
+const time = new Intl.DateTimeFormat(undefined, {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  fractionalSecondDigits: 3,
+})
+const clock = (at: string) => time.format(new Date(at))
 
 // A string with a space or quote is quoted, so the next key=value stays apart.
 const value = (v: unknown) =>

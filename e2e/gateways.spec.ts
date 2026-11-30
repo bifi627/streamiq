@@ -681,14 +681,15 @@ test('a refused broker socket shows an error, not "loading…" (#403) @gateways'
 }) => {
   const { page } = paired
   // A 429'd handshake (STREAMIQ_SIGNALING_PER_MINUTE) is invisible to JS: the
-  // socket errors and closes without ever opening. Port 1 (Chrome blocks it)
-  // does the same, without using up the shared per-IP budget.
+  // socket errors and closes without ever opening. The API's 404 for a path
+  // no slice serves does the same, same origin (CSP), without using up the
+  // shared per-IP budget.
   await page.addInitScript(() => {
     const Real = WebSocket
     window.WebSocket = class extends Real {
       constructor(url: string | URL, protocols?: string | string[]) {
         super(
-          String(url).endsWith('/broker/ws') ? 'ws://127.0.0.1:1/' : url,
+          String(url).replace(/\/broker\/ws$/, '/broker/refused'),
           protocols,
         )
       }

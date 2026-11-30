@@ -917,7 +917,8 @@ test('diagnostics off (#1049): no flag read per changed() during playback; ?debu
   await expect
     .poll(() => videoTime(page), { timeout: 15_000 })
     .toBeGreaterThan(t0 + 3)
-  expect(await changes()).toBeGreaterThan(c0 + 3) // the video watcher: 1/s
+  // The video watcher: 1/s, so ~3 s of video can give exactly 3: wait for the 4th.
+  await expect.poll(changes).toBeGreaterThan(c0 + 3)
   expect(await reads()).toBe(r0)
 
   const dock = page.getByRole('complementary', { name: 'Diagnostics' })

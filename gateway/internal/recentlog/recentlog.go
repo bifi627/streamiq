@@ -35,10 +35,10 @@ type line struct {
 	text    string
 }
 
-// device: seen = the session's last line, so it outlives its tunnel by Window.
+// device: kept while its tunnel is open, then Window after it ended.
 type device struct {
-	key  string
-	seen time.Time
+	key   string
+	ended time.Time // zero = open
 }
 
 func (l *Log) clock() time.Time {
@@ -57,10 +57,6 @@ func (l *Log) Write(p []byte) (int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.clock()
-	if d, ok := l.devices[session]; ok {
-		d.seen = now
-		l.devices[session] = d
-	}
 	l.lines = append(l.lines, line{at: now, session: session, text: s})
 	l.prune(now)
 	return len(p), nil
@@ -75,7 +71,7 @@ func (l *Log) prune(now time.Time) {
 	}
 	l.lines = l.lines[i:]
 	for s, d := range l.devices {
-		if d.seen.Before(old) {
+		if !d.ended.IsZero() && d.ended.Before(old) {
 			delete(l.devices, s)
 		}
 	}
@@ -88,7 +84,17 @@ func (l *Log) Authed(session, key string) {
 	if l.devices == nil {
 		l.devices = map[string]device{}
 	}
-	l.devices[session] = device{key: key, seen: l.clock()}
+	l.devices[session] = device{key: key}
+}
+
+// Ended: session's tunnel ended (sessions.Ended, every tunnel's one way out).
+func (l *Log) Ended(session string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if d, ok := l.devices[session]; ok {
+		d.ended = l.clock()
+		l.devices[session] = d
+	}
 }
 
 // Lines is the newest Max lines of the last Window that belong to no session or to a

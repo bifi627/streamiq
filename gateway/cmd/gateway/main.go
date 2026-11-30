@@ -437,7 +437,10 @@ func enrollAndServe(ctx context.Context, stateDir, api, compose string, key *ecd
 	if err != nil {
 		log.Fatalf("gateway: %v", err)
 	}
-	sess.Ended = tunnels.Ended
+	sess.Ended = func(r tunnel.Report, user string, start time.Time, kbps int) {
+		tunnels.Ended(r, user, start, kbps)
+		recent.Ended(r.Session)
+	}
 	store.OnRemove = sess.Drop // removing a browser ends its open sessions
 	var lastBeat atomic.Int64
 	var notice, newer atomic.Pointer[string]

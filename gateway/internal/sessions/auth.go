@@ -105,7 +105,7 @@ func (a *authRun) say(m any) { b, _ := json.Marshal(m); _ = a.send(string(b)) }
 func (a *authRun) end() { a.once.Do(func() { close(a.done) }) }
 
 func (a *authRun) fail(reason string) {
-	log.Printf("gateway: auth: %s", reason)
+	log.Printf("gateway: session %s: auth: %s", a.id, reason)
 	a.why.Store(reason)
 	a.say(Rejected{Type: "rejected", Reason: reason})
 	_ = a.hangUp()

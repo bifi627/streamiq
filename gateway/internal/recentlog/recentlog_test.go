@@ -36,10 +36,28 @@ func TestLinesOfOneDevice(t *testing.T) {
 	if got := msgs(l.Lines("")); !slices.Equal(got, []string{"gateway: Jellyfin settings not applied"}) {
 		t.Fatalf("no key = %q, want only the line of no session", got)
 	}
-	// A closed tunnel's lines stay for Window after its last one, then go with it.
+	// A closed tunnel's lines stay for Window after it ended, then go with it.
+	l.Ended("a")
+	l.Ended("d")
 	now = now.Add(Window + time.Second)
-	if got := l.Lines("tv"); len(got) != 0 {
+	log.Info("gateway: session d: late") // pruned its device
+	if got := msgs(l.Lines("tv")); len(got) != 0 {
 		t.Fatalf("after Window = %q, want none", got)
+	}
+}
+
+// An open tunnel silent for longer than Window (a screen's held feed) keeps its device.
+func TestSilentOpenTunnelKeepsItsDevice(t *testing.T) {
+	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
+	l := &Log{now: func() time.Time { return now }}
+	log := slog.New(slog.NewJSONHandler(l, nil))
+	l.Authed("tv1", "tv")
+	log.Info("gateway: session tv1: tunnel -> 200")
+	now = now.Add(2 * Window)
+	log.Info("gateway: session phone1: tunnel -> 204") // another source prunes
+	log.Info("gateway: session tv1: tunnel -> 200")
+	if got := msgs(l.Lines("tv")); !slices.Equal(got, []string{"gateway: session tv1: tunnel -> 200"}) {
+		t.Fatalf("tv's lines = %q, want its line after the silence", got)
 	}
 }
 

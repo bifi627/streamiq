@@ -21,7 +21,8 @@ import (
 )
 
 // ReportLimit and ReportDays: the problem reports kept, the newest ReportLimit of the last
-// ReportDays. A report's size is capped by the tunnel's request body (tunnel.MaxBody).
+// ReportDays. A report's text is capped by the tunnel's request body (tunnel.MaxBody),
+// its log lines by recentlog.Max.
 const (
 	ReportLimit = 20
 	ReportDays  = 30

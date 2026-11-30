@@ -13,11 +13,15 @@ import (
 const MaxSize = 10 << 20
 
 // Writer is where the log goes: console and the file at path. A console that
-// already is that file (the `>> gateway.log 2>&1` launches) gets no second copy;
-// decided once here, since after a rotation it points at gateway.log.1. A file
-// that can't be opened leaves the console only, with one line saying so.
+// already is that file (the `>> gateway.log 2>&1` launches) gets no second copy,
+// and on Unix it (and stdout) moves along to each new file, so crash traces stay
+// in gateway.log. A file that can't be opened leaves the console only, with one
+// line saying so.
 func Writer(path string, console *os.File) io.Writer {
-	w, _ := writer(path, console, MaxSize)
+	w, f := writer(path, console, MaxSize)
+	if f != nil && f.stdio != nil && sameFile(os.Stdout, path) {
+		f.stdio = append(f.stdio, os.Stdout)
+	}
 	return w
 }
 
@@ -28,6 +32,7 @@ func writer(path string, console *os.File, maxSize int64) (io.Writer, *file) {
 		return console, nil
 	}
 	if sameFile(console, path) {
+		f.stdio = []*os.File{console}
 		return f, f
 	}
 	return io.MultiWriter(console, f), f // console first: a failing file write stops MultiWriter
@@ -49,6 +54,7 @@ type file struct {
 	maxSize int64
 	f       *os.File
 	size    int64
+	stdio   []*os.File // redirected into path at start: moved along to each new file
 }
 
 func open(path string, maxSize int64) (*file, error) {
@@ -80,6 +86,7 @@ func (w *file) Write(p []byte) (int, error) {
 		if err := w.reopen(); err != nil {
 			return 0, err
 		}
+		follow(w.f, w.stdio)
 	}
 	n, err := w.f.Write(p)
 	w.size += int64(n)

@@ -104,6 +104,6 @@ Write-Host "  local page: http://localhost:$(if ($port) { $port } else { '8097' 
 $link = Join-Path $dir 'state\page-link'
 foreach ($i in 1..10) { if (Test-Path $link) { break }; Start-Sleep 1 }
 if (Test-Path $link) { Write-Host "  from another device: $(Get-Content $link)" }
-Write-Host "  log:        the gateway's console window (closing it stops the gateway)"
+Write-Host "  log:        $(Join-Path $dir 'gateway.log') and the gateway's console window (closing it stops the gateway)"
 Write-Host "  commands:   $exe status | update | service uninstall"
 Write-Host "  Windows Firewall may ask once: allow on private networks."

@@ -85,19 +85,21 @@ func TestUnwritableFileLeavesTheConsole(t *testing.T) {
 }
 
 // stderr redirected into gateway.log (install.sh): each line once, also after
-// a rotation moved stderr's file to gateway.log.1.
+// rotations: stderr follows each new gateway.log.
 func TestConsoleThatIsTheFileGetsEachLineOnce(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows can't rename the open stderr file; its gateway has a console window instead")
 	}
 	dir := t.TempDir()
 	log := filepath.Join(dir, "gateway.log")
-	w := logTo(t, log, console(t, log), 25)
+	con := console(t, log)
+	w := logTo(t, log, con, 25)
 	for i := range 7 {
 		fmt.Fprintf(w, "line %04d\n", i)
 	}
+	fmt.Fprint(con, "panic: raw\n") // past slog, after 3 rotations: still in the file
 	all := read(t, log+".1") + read(t, log)
-	if all != "line 0004\nline 0005\nline 0006\n" {
+	if all != "line 0004\nline 0005\nline 0006\npanic: raw\n" {
 		t.Errorf("gateway.log.1 + gateway.log = %q", all)
 	}
 }

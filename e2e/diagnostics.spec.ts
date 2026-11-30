@@ -73,9 +73,6 @@ test('dock (#71, #230): bar, request table + log, stays open, links the report @
   await expect(report(page)).toBeVisible()
 })
 
-/** diag.ts as the page loaded it (the e2e stack runs vite dev), as window.diag. */
-const loadDiag = (p: Page) =>
-  p.evaluate("import('/src/shared/diag.ts').then((d) => { window.diag = d })")
 type Diag = { event: (s: string) => void }
 
 test('dock pacing (#1049): at most one update a second, the last state of a burst within it @diagnostics', async ({
@@ -86,9 +83,8 @@ test('dock pacing (#1049): at most one update a second, the last state of a burs
   await page.reload()
   await openLibrary(page)
   await openDock(page)
-  await loadDiag(page)
   const r = await page.evaluate(async () => {
-    const diag = (window as unknown as { diag: Diag }).diag
+    const diag = (window as unknown as { streamiqDiag: Diag }).streamiqDiag
     const dock = document.querySelector('aside.dock') as Element
     let updates = 0 // a React commit is one MutationObserver call
     const obs = new MutationObserver(() => updates++)
@@ -128,7 +124,7 @@ test('dock pacing (#1049): at most one update a second, the last state of a burs
  * before any timer could. */
 const clickAtOnce = (el: Locator) =>
   el.evaluate(async (e) => {
-    const diag = (window as unknown as { diag: Diag }).diag
+    const diag = (window as unknown as { streamiqDiag: Diag }).streamiqDiag
     diag.event('pace')
     diag.event('pace')
     ;(e as HTMLElement).click()
@@ -147,7 +143,6 @@ test('toggles show at once (#1049): Diagnostics panel, dock open/collapse, Force
   await page.goto(appUrl('/settings'))
   const panel = page.getByLabel('Diagnostics panel')
   await expect(panel).not.toBeChecked()
-  await loadDiag(page)
   expect(await clickAtOnce(panel)).toMatchObject({ checked: true, dock: true })
   const bar = page.getByRole('button', { name: /^Diagnostics peer:/ })
   expect(await clickAtOnce(bar)).toMatchObject({ expanded: 'true' })

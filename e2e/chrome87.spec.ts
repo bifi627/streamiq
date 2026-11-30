@@ -13,8 +13,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { chromium, type Browser } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { password, signUp, uniqueEmail } from './helpers.ts'
-import { root, start, waitHttp } from './stack.ts'
+import { appUrl, password, signUp, uniqueEmail } from './helpers.ts'
 import { envVar, must } from './must.ts'
 
 // Revisions on the 87 branch (87.0.4280.0); the snapshot bucket has no Windows
@@ -73,53 +72,11 @@ async function chromium87() {
   return exe
 }
 
-/** `vite build` of this checkout against this stack, served by `vite preview`. */
-async function serveBuild() {
-  const url = envVar('E2E_BUILD_URL')
-  const out = path.join(import.meta.dirname, '.bin', 'app-build')
-  const vite = path.join('node_modules', 'vite', 'bin', 'vite.js')
-  const cwd = path.join(root, 'frontend')
-  const b = spawnSync(
-    process.execPath,
-    [vite, 'build', '--outDir', out, '--emptyOutDir', '--logLevel', 'error'],
-    {
-      cwd,
-      encoding: 'utf8',
-      timeout: 120_000, // sync: Playwright's timeout can't fire
-      env: {
-        ...process.env,
-        VITE_API_URL: process.env.E2E_API_URL,
-        VITE_FIREBASE_AUTH_EMULATOR: process.env.E2E_EMULATOR_URL,
-      },
-    },
-  )
-  if (b.status !== 0) throw new Error(`vite build: ${b.stderr}${b.error ?? ''}`)
-  const p = start(
-    'vite-preview',
-    process.execPath,
-    [
-      vite,
-      'preview',
-      '--outDir',
-      out,
-      '--host',
-      '127.0.0.1',
-      '--port',
-      new URL(url).port,
-      '--strictPort',
-    ],
-    { cwd },
-  )
-  await waitHttp(url, p)
-  return { url, stop: p.stop }
-}
-
 test('Chromium 87 (webOS): the production build signs in to Gateways, a TV picker gives focus back @shell', async () => {
   test.skip(
     !builds[process.platform],
     `no Chromium 87 build for ${process.platform}`,
   )
-  const app = await serveBuild()
   let browser: Browser | undefined
   try {
     browser = await chromium.launch({ executablePath: await chromium87() })
@@ -132,7 +89,7 @@ test('Chromium 87 (webOS): the production build signs in to Gateways, a TV picke
     })
 
     const user = await signUp(uniqueEmail('chrome87'))
-    await page.goto(app.url + '/')
+    await page.goto(appUrl('/'))
     await page.waitForFunction(() =>
       document.querySelector('input[type=email]'),
     )
@@ -168,7 +125,7 @@ test('Chromium 87 (webOS): the production build signs in to Gateways, a TV picke
     // the Household picker; picking the current one keeps the page (no switch).
     await user.api('/households', { method: 'POST' })
     await page.evaluate(() => localStorage.setItem('streamiq.settings.tv', '1'))
-    await page.goto(app.url + '/settings')
+    await page.goto(appUrl('/settings'))
     const row = '[aria-label^="Household: "]'
     await page.waitForFunction((row) => {
       const el = document.querySelector<HTMLElement>(row)
@@ -193,6 +150,5 @@ test('Chromium 87 (webOS): the production build signs in to Gateways, a TV picke
     expect(errors).toEqual([])
   } finally {
     await browser?.close()
-    await app.stop()
   }
 })

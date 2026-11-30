@@ -8,8 +8,9 @@ is not a status log: open work lives in `gh issue list`, history in git.
 ## Go API (`api/`: #725)
 
 - The one API in production, dev (`scripts/dev.ps1`) and the e2e stack: every `/api` route, the
-  broker's two sockets, `/healthz` and, with `STREAMIQ_WEB_DIR` set (the image), the
-  built web app.
+  broker's two sockets, `/healthz` and, with `STREAMIQ_WEB_DIR` set (the image, the e2e
+  stack: `e2e/stack.ts` builds the app and the API serves it, #1090; the LAN preview stays on
+  `vite dev`), the built web app.
 - Layout: `api/cmd/api/main.go` (wiring only), `api/migrations/` (numbered plain SQL),
   `api/internal/{db,auth,apitest,iplimit,turn}` (shared kernel: no routes) and one package per slice (`me`, `broker`,
   `gateways`, `onboarding`, `relayusage`, `household`, `members`, `invites`; no imports between them, depguard
@@ -21,7 +22,7 @@ is not a status log: open work lives in `gh issue list`, history in git.
   nothing inline): Vite sends it from `vite dev` (wider: inline scripts and styles, the HMR
   socket) and `vite preview`, and writes the build's into `csp.txt`, which `front` sends with
   the web app (the API won't start without it); without a web app it is
-  `frame-ancestors 'none'`. E2E fails a test on a CSP violation in its browsers. `pgx` with hand-written SQL, no ORM;
+  `frame-ancestors 'none'`. E2E fails a test on a CSP violation in its browsers, so every spec checks the build's policy. `pgx` with hand-written SQL, no ORM;
   names are snake_case and unquoted.
 - **Migrations**: `api/migrations` runs each file once, in name order, each in its own
   transaction, as the tables' owner (`DATABASE_URL`), recorded in `schema_migrations`.

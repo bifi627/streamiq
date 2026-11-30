@@ -798,7 +798,7 @@ test("transmux worker (#1046): hls.js remuxes in its worker, a file of the app's
 }) => {
   const { page } = paired
   await play(page)
-  // `vite dev` serves it from node_modules, the build as /assets/hls.worker-<hash>.js.
+  // The build serves it as /assets/hls.worker-<hash>.js.
   const workers = page.workers().map((w) => new URL(w.url()))
   expect(workers.map((u) => u.pathname)).toContainEqual(
     expect.stringMatching(WORKER),
@@ -903,10 +903,12 @@ test('diagnostics off (#1049): no flag read per changed() during playback; ?debu
     }
   })
   await play(page, LONG)
-  // diag.ts's change counter, from the module the page loaded (vite dev).
+  // diag.ts's change counter.
   const changes = () =>
-    page.evaluate<number>(
-      "import('/src/shared/diag.ts').then((d) => d.snapshot())",
+    page.evaluate(() =>
+      (
+        window as unknown as { streamiqDiag: { snapshot: () => number } }
+      ).streamiqDiag.snapshot(),
     )
   const reads = () =>
     page.evaluate(() => (window as unknown as { flagReads: number }).flagReads)

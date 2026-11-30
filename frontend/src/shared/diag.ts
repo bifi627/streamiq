@@ -96,6 +96,10 @@ export function event(msg: string) {
   changed()
 }
 
+// From devtools (a TV's remote inspector) and the e2e, which drive the production
+// build: no module URL to import there.
+Object.assign(globalThis, { streamiqDiag: { event, snapshot } })
+
 export function pcState(pc: RTCPeerConnection) {
   diag.pc = `${pc.connectionState} / ${pc.iceConnectionState}`
   event(`pc ${diag.pc}`)

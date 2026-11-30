@@ -37,6 +37,12 @@ type Ranges = {
   end: (i: number) => number
 }
 
+export const ranges = (r: Ranges) =>
+  Array.from(
+    { length: r.length },
+    (_, i) => `${r.start(i).toFixed(1)}-${r.end(i).toFixed(1)}`,
+  ).join(' ') || 'none'
+
 /** Seconds buffered past t: to the end of the range that holds it (a playhead
  * a hair before a range's start counts as in it). */
 export function ahead(r: Ranges, t: number) {

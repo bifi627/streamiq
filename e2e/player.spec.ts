@@ -676,6 +676,7 @@ test('Report a problem (#1033): from the menu by remote, the last minutes to the
     /\nsamples, every 2 s \(\d+\):\n.* t=\d+\.\d dropped=\d+\/\d+ lag=\d+ms ahead=[\d.]+s ready=\d inflight=\d+\n/,
   )
   expect(r.text).toMatch(/\nevents \(\d+\):\n[\s\S]*video playing/)
+  expect(r.text).toMatch(/\n[^\n]*hls buffered main sn \d+ \d+\.\d-\d+\.\d\n/)
   expect(r.text).toMatch(/\ntunnel requests \(\d+\):\n.* \/\S+ \d+ ms HTTP 200/)
   expect(r.text).not.toMatch(/\?\S*(api_key|ApiKey|token)=/i)
 })
@@ -818,6 +819,10 @@ test('transmux worker unavailable (#1046): plays on the main thread, the failure
   const [r] = problemReports(gateway.stateDir)
   expect(r.text).toContain(
     'hls error: internalException (worker failed, remuxing on the main thread)',
+  )
+  // Every SourceBuffer's ranges follow each hls error.
+  expect(r.text).toMatch(
+    /hls error: internalException \(worker failed[^\n]*\n[^\n]*hls ranges: /,
   )
 })
 

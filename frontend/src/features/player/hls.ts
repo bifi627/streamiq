@@ -8,11 +8,13 @@ import Hls from 'hls.js'
 // (worker-src 'self'); if it fails to load, hls.js remuxes on the main thread
 // and raises a non-fatal demuxerWorker error, logged below.
 import workerPath from 'hls.js/dist/hls.worker.js?url'
-import { changed, diag, event, ranges } from '../../shared/diag'
+import { changed, diag, event } from '../../shared/diag'
+import { ranges } from '../../shared/problem'
 import { BUFFER } from './buffer'
 import { tunnelLoader } from './loader'
 import type { Failure } from './profile'
 import { covers, STUCK_APPENDS } from '../library/items'
+import { buffered, everyRange, removals, warnings } from './hlslog'
 
 export function newHls(
   pc: RTCPeerConnection,
@@ -24,12 +26,16 @@ export function newHls(
     failed: (f: Failure) => void
   },
 ) {
+  const rm = removals()
+  const log = hlsLogger(rm)
   const h = new Hls({
     loader: tunnelLoader(pc),
     startPosition: o.startPosition,
     workerPath,
+    debug: log,
     ...BUFFER,
   })
+  const rangesNow = bufferEvents(h, rm, log.flush)
   h.on(Hls.Events.ERROR, (_e, e) => {
     // A worker that failed to load raises a bare Event: no message to show.
     const why =
@@ -39,6 +45,7 @@ export function newHls(
     event(
       `hls ${e.fatal ? 'FATAL' : 'error'}: ${e.details}${why ? ` (${why})` : ''}`,
     )
+    event(rangesNow())
     // Audio fallback: the device can't take the audio Jellyfin sent
     // (e.g. 5.1 AAC on old webOS). Once per playback.
     const audio =
@@ -95,4 +102,40 @@ export function newHls(
     else if (++stuck >= STUCK_APPENDS) o.failed('stuck')
   })
   return h
+}
+
+const noop = () => undefined
+const text = (a: unknown[]) => a.map(String).join(' ')
+
+// hls.js's logger: its warnings, rate-limited, and the quota eviction it says
+// only here go to the events; debug, info and error stay off (error has its event).
+function hlsLogger(rm: ReturnType<typeof removals>) {
+  const w = warnings()
+  return {
+    trace: noop,
+    debug: noop,
+    info: noop,
+    error: noop,
+    log: (...a: unknown[]) => rm.quota(text(a)),
+    warn: (...a: unknown[]) => w.warn(text(a), Date.now()).forEach(event),
+    flush: () => w.flush().forEach(event),
+  }
+}
+
+// What hls.js does to the buffer, one event each; returns what reads every
+// SourceBuffer's ranges now.
+function bufferEvents(
+  h: Hls,
+  rm: ReturnType<typeof removals>,
+  flushWarnings: () => void,
+) {
+  const sbs: Record<string, { buffered: TimeRanges }> = {}
+  h.on(Hls.Events.BUFFER_CREATED, (_e, d) =>
+    Object.entries(d.tracks).forEach(([k, t]) => t && (sbs[k] = t.buffer)),
+  )
+  h.on(Hls.Events.BACK_BUFFER_REACHED, (_e, d) => rm.backBuffer(d.bufferEnd))
+  h.on(Hls.Events.BUFFER_FLUSHED, (_e, d) => event(rm.flushed(d)))
+  h.on(Hls.Events.FRAG_BUFFERED, (_e, d) => event(buffered(d.frag)))
+  h.on(Hls.Events.DESTROYING, flushWarnings)
+  return () => everyRange(sbs)
 }

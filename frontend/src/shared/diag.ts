@@ -3,7 +3,7 @@
 // the Settings checkbox or `?debug`. Toggles live in localStorage
 // because a TV can't edit the URL.
 
-import { ahead, keep, lag, type Sample } from './problem.ts'
+import { ahead, keep, lag, ranges, type Sample } from './problem.ts'
 import { tellIn } from './pace.ts'
 import { recorder } from './previous.ts'
 
@@ -100,12 +100,6 @@ export function pcState(pc: RTCPeerConnection) {
   diag.pc = `${pc.connectionState} / ${pc.iceConnectionState}`
   event(`pc ${diag.pc}`)
 }
-
-export const ranges = (r: TimeRanges) =>
-  Array.from(
-    { length: r.length },
-    (_, i) => `${r.start(i).toFixed(1)}-${r.end(i).toFixed(1)}`,
-  ).join(' ') || 'none'
 
 /** Logs a <video>'s events and keeps diag.media current; returns the stop function. */
 export function watchVideo(v: HTMLVideoElement) {

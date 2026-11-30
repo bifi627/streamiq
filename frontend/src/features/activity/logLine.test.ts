@@ -45,5 +45,5 @@ test("the lines' clock is named: the reader's UTC offset at that time", () => {
   assert.match(z, /^UTC[+-]\d\d:\d\d$/)
   const [h, m] = z.slice(4).split(':').map(Number)
   const east = (z[3] === '-' ? -1 : 1) * (h * 60 + m)
-  assert.equal(east, -new Date(at).getTimezoneOffset())
+  assert.equal(east, 0 - new Date(at).getTimezoneOffset()) // 0 - 0 is +0, not -0
 })

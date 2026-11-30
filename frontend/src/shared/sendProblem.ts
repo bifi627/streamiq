@@ -1,5 +1,6 @@
 // Builds and sends a problem report (problem.ts) from this browser's state.
-import { diag, diagState, event, mem, recent } from './diag'
+import { diag, diagState, event, mem, recent, run } from './diag'
+import { previousParts, type Run } from './previous'
 import {
   compatibleOn,
   dataSaver,
@@ -50,14 +51,21 @@ async function head() {
   })
 }
 
-/** The player's report: what plays, then the last 5 minutes. */
-export async function playbackReport() {
-  const since = Date.now() - WINDOW_MS
+/** A report's text and the previous run it carries (sendReport drops that run
+ * once sent). */
+export type Built = { text: string; previous?: Run }
+
+/** The player's report: what plays, the run before this page load, then the
+ * last 5 minutes. */
+export async function playbackReport(): Promise<Built> {
+  const now = Date.now()
+  const previous = run.previous(now)
   const last = <T extends { at: number }>(a: T[]) =>
-    a.filter((x) => x.at >= since)
-  return text(
+    a.filter((x) => x.at >= now - WINDOW_MS)
+  const t = text(
     [...(await head()), `playback: ${diag.playback || 'nothing loaded'}`],
     [
+      ...previousParts(previous),
       {
         title: 'samples, every 2 s',
         lines: last(recent.samples).map(sampleLine),
@@ -66,14 +74,26 @@ export async function playbackReport() {
       { title: 'tunnel requests', lines: last(recent.reqs).map(requestLine) },
     ],
   )
+  return { text: t, previous }
 }
 
-/** /diagnostics' report, led by the identity block. */
-export const diagnosticsReport = async (report: string) =>
-  text(await head(), [{ title: 'diagnostics', lines: report.split('\n') }])
+/** /diagnostics' report, led by the identity block and the previous run. */
+export async function diagnosticsReport(report: string): Promise<Built> {
+  const previous = run.previous(Date.now())
+  const parts = [{ title: 'diagnostics', lines: report.split('\n') }]
+  const t = text(await head(), [...previousParts(previous), ...parts])
+  return { text: t, previous }
+}
 
-/** Sends body with post (the tunnel to the gateway it goes to); never throws. */
+/** Sends the report body builds with post (the tunnel to the gateway it goes
+ * to); never throws. */
 export const sendReport = (
   post: (url: string, body: AddReport) => Promise<unknown>,
-  body: () => Promise<AddReport>,
-) => send(async () => post(ReportsPath, await body()), event)
+  kind: AddReport['kind'],
+  body: () => Promise<Built>,
+) =>
+  send(async () => {
+    const r = await body()
+    await post(ReportsPath, { kind, text: r.text })
+    run.sent(r.previous)
+  }, event)

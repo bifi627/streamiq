@@ -5,6 +5,7 @@
 
 import { ahead, keep, lag, type Sample } from './problem.ts'
 import { tellIn } from './pace.ts'
+import { recorder } from './previous.ts'
 
 export type Req = {
   path: string
@@ -80,6 +81,15 @@ export const recent = {
   samples: [] as Sample[],
 }
 
+/** The run before this page load, and this page's playbacks saved for the next. */
+export const run = recorder(
+  () => globalThis.localStorage,
+  recent,
+  () => diag.playback,
+)
+// Closing or reloading the page fires pagehide; a crash or a power-off doesn't.
+globalThis.addEventListener?.('pagehide', () => run.closed(Date.now()))
+
 export function event(msg: string) {
   push(diag.events, `${new Date().toLocaleTimeString()} ${msg}`, 50)
   keep(recent.events, { at: Date.now(), line: msg })
@@ -145,6 +155,7 @@ const SAMPLE_MS = 2000
 /** Keeps recent.samples of v, every SAMPLE_MS; returns the stop function. */
 function sample(v: HTMLVideoElement) {
   recent.samples.length = 0 // a playback's samples only: the report names one item
+  run.start()
   let prev = performance.now()
   let last = prev
   let worst = 0
@@ -170,6 +181,7 @@ function sample(v: HTMLVideoElement) {
       ready: v.readyState,
       inFlight: diag.inFlight,
     })
+    run.tick(Date.now())
     worst = 0
   }, LAG_MS)
   return () => {

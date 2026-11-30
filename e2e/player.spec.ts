@@ -1,7 +1,7 @@
 // The player, on a paired browser with its own gateway (fixtures.ts
 // `paired`): the privacy badge (+ inline fullscreen's title), the profile line, the deep link (inline + the old /play/) + Back key,
 // the bar's controls, volume, quality, a dropped tunnel, compatible mode (+ the transcode report), Auto on a slow link, the
-// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode, Report a problem, the back buffer, the transmux worker, the polls and bar writes a hidden bar pauses, and no diagnostics work while it is off. Per-device settings
+// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode, Report a problem (+ the previous run after a reload, the error screen's Send report), the back buffer, the transmux worker, the polls and bar writes a hidden bar pauses, and no diagnostics work while it is off. Per-device settings
 // are arranged in localStorage before the app loads (their toggles on /settings/playback are
 // shell.spec's). Movies → clip → Play and the Resume spot are smoke.spec's;
 // Play on TV is the screen spec's, rung choice and decisions profile.test.ts's.
@@ -678,6 +678,73 @@ test('Report a problem (#1033): from the menu by remote, the last minutes to the
   expect(r.text).toMatch(/\nevents \(\d+\):\n[\s\S]*video playing/)
   expect(r.text).toMatch(/\ntunnel requests \(\d+\):\n.* \/\S+ \d+ ms HTTP 200/)
   expect(r.text).not.toMatch(/\?\S*(api_key|ApiKey|token)=/i)
+})
+
+test('a report after a reload (#1072): led by the run before it, once @player', async ({
+  paired,
+}) => {
+  const { page, gateway } = paired
+  await play(page, CLIP, 3) // saved at the first sample, then every 10 s
+  await page.reload()
+  await menu(page)
+  const entry = page.getByRole('menuitem', { name: /^Report a problem/ })
+  await entry.click()
+  await expect(entry).toContainText('Sent')
+  const [r] = problemReports(gateway.stateDir)
+  expect(r.text).toMatch(
+    /\npage: .*\nplayback: .*\n\nprevious run \(3\):\nended: the page was closed or reloaded\nsaved: .*\nplayback: item \w+ · video h264 /,
+  )
+  expect(r.text).toMatch(
+    /\nprevious run: events \(\d+\):\n[\s\S]*video playing/,
+  )
+  expect(r.text).toMatch(
+    /\nprevious run: tunnel requests \(\d+\):\n.* \d+ ms HTTP 200/,
+  )
+  // Sent once: the next report leaves it out.
+  await entry.click()
+  await expect.poll(() => problemReports(gateway.stateDir).length).toBe(2)
+  expect(problemReports(gateway.stateDir)[1].text).not.toContain('previous run')
+})
+
+test('a fatal error (#1072): Send report fails, the report is kept, the next report carries it @player', async ({
+  paired,
+}) => {
+  const { page, gateway } = paired
+  // A report's request fails while the flag is set: a tunnel that stopped working.
+  await page.addInitScript(() => {
+    const create = RTCPeerConnection.prototype.createDataChannel
+    RTCPeerConnection.prototype.createDataChannel = function (l, o) {
+      if (l.includes('/streamiq/reports') && localStorage.getItem('e2e.drop'))
+        throw new Error('dropped by the test')
+      return create.call(this, l, o)
+    }
+  })
+  await page.reload()
+  await play(page)
+  await page.evaluate(() => localStorage.setItem('e2e.drop', '1'))
+  // ?fail=9: every load looks stuck, so the chain ends in a playback error.
+  const url = new URL(page.url())
+  url.searchParams.set('fail', '9')
+  await page.goto(url.href)
+  const error = page.getByRole('alert')
+  await expect(error).toContainText('Playback failed', { timeout: 60_000 })
+  await error.getByRole('button', { name: 'Send report' }).click()
+  await expect(error).toContainText("Couldn't send: kept for the next report")
+  expect(problemReports(gateway.stateDir)).toHaveLength(0)
+  await page.evaluate(() => localStorage.removeItem('e2e.drop'))
+  url.searchParams.delete('fail')
+  await page.goto(url.href)
+  await menu(page)
+  const entry = page.getByRole('menuitem', { name: /^Report a problem/ })
+  await entry.click()
+  await expect(entry).toContainText('Sent')
+  const [r] = problemReports(gateway.stateDir)
+  expect(r.text).toMatch(
+    /\nprevious run \(3\):\nended: the page was closed or reloaded, after Playback failed .*; a report of it couldn't be sent\n/,
+  )
+  expect(r.text).toMatch(
+    /\nprevious run: events \(\d+\):\n[\s\S]*load stopped: playback error/,
+  )
 })
 
 test('back buffer (#1045): played media over 30 s behind the playhead leaves the buffer; −10 s twice plays from it @player', async ({

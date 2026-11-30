@@ -90,11 +90,14 @@ export function ErrorView({
   onRetry = () => location.reload(),
   pair,
   focus,
+  children,
 }: {
   error: unknown
   onRetry?: () => void
   pair?: ReactNode
   focus?: boolean
+  /** More, under the actions (the player's Send report). */
+  children?: ReactNode
 }) {
   const error = toAppError(thrown)
   const { message, actions, loud } = describe(error)
@@ -141,6 +144,7 @@ export function ErrorView({
         </p>
       )}
       {actions.includes('pair') && pair}
+      {children}
     </State>
   )
 }

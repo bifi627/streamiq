@@ -10,7 +10,7 @@ import Hls from 'hls.js'
 import { queryClient } from '../../shared/query'
 import { AppError, toAppError } from '../../shared/errors'
 import { tunnelJson } from '../../shared/tunnel'
-import { diag, event, failLoads, watchVideo } from '../../shared/diag'
+import { diag, event, failLoads, run, watchVideo } from '../../shared/diag'
 import { compatibleOn, dataSaverOn, quality } from '../../shared/settings'
 import type { Speed } from '../../shared/speed'
 import type { ProfileIn } from '../../generated/pairing'
@@ -395,6 +395,8 @@ export class Engine {
         'raw' in n // Raw: say what the device could not play
           ? `This device can't play the original streams (${codecs}). Pick another quality.`
           : n.error
+      // The only way on is a reload: keep the report now.
+      run.fatal('raw' in n ? 'playback error (Raw)' : n.error, Date.now())
       this.set({ err: new AppError('playback', msg) })
     }
   }

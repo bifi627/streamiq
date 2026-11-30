@@ -1,4 +1,5 @@
 import type { Report } from '../../generated/history'
+import { logLine } from './logLine.ts'
 
 // Activity's problem reports: each gateway's, as it keeps them (newest 20, 30 days).
 
@@ -44,9 +45,11 @@ export function gatewaySide(r: Report, gateway: string) {
   ].join('\n')
 }
 
-/** The gateway's log lines for that device (an admin's only), as its JSON records; '' = none. */
+/** The gateway's log lines for that device (an admin's only), compact; '' = none. */
 export const gatewayLog = (r: Report) =>
-  r.log?.length ? `gateway log (${r.log.length}):\n${r.log.join('\n')}` : ''
+  r.log?.length
+    ? `gateway log (${r.log.length}):\n${r.log.map(logLine).join('\n')}`
+    : ''
 
 /** Copy takes all: the gateway's side, the browser's text, then the gateway's log. */
 export const copyable = (r: Report, gateway: string) =>

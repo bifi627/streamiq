@@ -1,0 +1,35 @@
+// A gateway log record (slog JSON: time, level, msg, then its attributes) as one
+// compact line: local time with ms, level, msg, every other field as key=value.
+
+const clock = (at: string) =>
+  new Date(at).toLocaleTimeString(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    fractionalSecondDigits: 3,
+  })
+
+// A string with a space or quote is quoted, so the next key=value stays apart.
+const value = (v: unknown) =>
+  typeof v === 'string' && !/[\s"]/.test(v) ? v : JSON.stringify(v)
+
+/** One record compact; a line that isn't such a record comes back as it is. */
+export function logLine(raw: string) {
+  let rec: unknown
+  try {
+    rec = JSON.parse(raw)
+  } catch {
+    return raw
+  }
+  if (typeof rec !== 'object' || rec === null || Array.isArray(rec)) return raw
+  const { time, level, msg, ...rest } = rec as Record<string, unknown>
+  if (typeof time !== 'string' || Number.isNaN(Date.parse(time))) return raw
+  return [
+    clock(time),
+    level,
+    msg,
+    ...Object.entries(rest).map(([k, v]) => `${k}=${value(v)}`),
+  ]
+    .filter((s) => s !== undefined && s !== '')
+    .join(' ')
+}

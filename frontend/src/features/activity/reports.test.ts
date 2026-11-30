@@ -8,6 +8,7 @@ import {
   reportsPath,
   withReports,
 } from './reports.ts'
+import { logLine } from './logLine.ts'
 
 const r: Report = {
   id: '1',
@@ -65,13 +66,16 @@ test("the gateway's side, and Copy takes it with the text", () => {
   )
 })
 
-test("an admin's report: Copy ends with the gateway's log lines", () => {
-  const log = ['{"msg":"gateway: session s1: tunnel -> 204"}', '{"msg":"b"}']
+test("an admin's report: Copy ends with the gateway's log lines, compact", () => {
+  const log = [
+    '{"time":"2026-11-30T18:40:25.123Z","level":"INFO","msg":"gateway: session s1: tunnel -> 204"}',
+    'not a record',
+  ]
   assert.equal(gatewayLog(r), '')
   assert.equal(gatewayLog({ ...r, log: [] }), '')
   assert.equal(
     gatewayLog({ ...r, log }),
-    `gateway log (2):\n${log[0]}\n${log[1]}`,
+    `gateway log (2):\n${logLine(log[0])}\nnot a record`,
   )
   assert.equal(
     copyable({ ...r, log }, 'Den'),

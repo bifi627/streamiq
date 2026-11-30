@@ -278,11 +278,14 @@ test('Send to gateway (#1033): a problem report on the gateway, in Activity with
   const copied = await page.evaluate(() => navigator.clipboard.readText())
   // A Windows clipboard holds CRLF line ends.
   expect(copied.replaceAll('\r\n', '\n')).toMatch(
-    /^gateway: .*\nreceived: [\s\S]*\n\nStreamIQ problem report\n[\s\S]*\n\ngateway log \(\d+\):\n\{/,
+    /^gateway: .*\nreceived: [\s\S]*\n\nStreamIQ problem report\n[\s\S]*\n\ngateway log \(\d+\):\n.*\d{3} INFO gateway: /,
   )
-  // An admin reads the gateway's log lines of this device's tunnels.
+  // An admin reads the gateway's log lines of this device's tunnels, stored as
+  // JSON records, shown compact: local time with ms, level, msg.
   expect(stored.log.join('\n')).toMatch(/gateway: session \S+: tunnel -> 200/)
-  await expect(page.getByLabel('Gateway log')).toContainText('gateway: session')
+  await expect(page.getByLabel('Gateway log')).toContainText(
+    /\d{3} INFO gateway: session \S+: tunnel -> 200/,
+  )
 })
 
 test("a member's problem report (#1075): stored with the gateway's log lines, answered without them @diagnostics", async ({

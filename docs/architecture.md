@@ -246,7 +246,8 @@ newest 20, 30 days), with the gateway's log lines for that device: `recentlog` s
 slog handler beside `gateway.log` and keeps the last 5 minutes in memory, each session's client
 key from `sessions.Authed` (#1075). Activity lists them per gateway (`ProblemReports.tsx`, own /
 household like the tunnels); a row opens the gateway's side and the text, with Copy; an admin
-also sees the log lines.
+also sees the log lines, compact (`logLine.ts`: local time with ms, level, msg, every other field as
+`key=value`; a line that is no record as it is).
 
 **Tags** (#1038): the gateway's `state/tags.json` (Jellyfin item id → tags; `gateway/internal/tags`,
 one mutex, written via temp file + rename; `backup` carries it like every flat state file),

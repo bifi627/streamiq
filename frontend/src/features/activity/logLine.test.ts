@@ -1,0 +1,41 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { logLine } from './logLine.ts'
+
+const at = '2026-11-30T18:40:25.123456789Z'
+const local = new Date(at).toLocaleTimeString(undefined, {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  fractionalSecondDigits: 3,
+})
+
+test('a record reads compact: local time, level, msg', () => {
+  assert.equal(
+    logLine(
+      `{"time":"${at}","level":"INFO","msg":"gateway: session s1: tunnel -> 204"}`,
+    ),
+    `${local} INFO gateway: session s1: tunnel -> 204`,
+  )
+})
+
+test("every other field follows as key=value: an error's detail stays", () => {
+  assert.equal(
+    logLine(
+      `{"time":"${at}","level":"ERROR","msg":"gateway: Jellyfin setup failed","err":"dial tcp 192.168.1.5:8096: refused","n":3,"ok":true}`,
+    ),
+    `${local} ERROR gateway: Jellyfin setup failed err="dial tcp 192.168.1.5:8096: refused" n=3 ok=true`,
+  )
+})
+
+test('a line that is no record comes back as it is', () => {
+  for (const raw of [
+    'panic: runtime error',
+    '{"time":',
+    '[1,2]',
+    'null',
+    '{"msg":"no time"}',
+    '{"time":"soon","msg":"x"}',
+  ])
+    assert.equal(logLine(raw), raw)
+})

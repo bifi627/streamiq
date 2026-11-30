@@ -68,17 +68,24 @@ export async function setGatewayRelay(id: string, relay: boolean) {
   ).relay
 }
 
-// Paired clients, gateway API over the shared session: the list and
-// the allowlist live on the gateway only, the API never sees them.
-export async function viaTunnel<T>(id: string, url: string, body?: unknown) {
+/** f on the shared session's pc to gateway id. */
+export async function withTunnel<T>(
+  id: string,
+  f: (pc: RTCPeerConnection) => Promise<T>,
+) {
   const { session, release } = share(id)
   try {
-    return await tunnelJson<T>((await session).pc, url, body)
+    return await f((await session).pc)
   } finally {
     release()
   }
 }
 
+export const viaTunnel = <T>(id: string, url: string, body?: unknown) =>
+  withTunnel(id, (pc) => tunnelJson<T>(pc, url, body))
+
+// Paired clients, gateway API over the shared session: the list and
+// the allowlist live on the gateway only, the API never sees them.
 export const listClients = (id: string) =>
   viaTunnel<Client[]>(id, '/streamiq/clients')
 

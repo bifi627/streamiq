@@ -1,7 +1,6 @@
 // The player's "Report a problem" entry (and the error screen's "Send report"):
 // sends the last 5 minutes to the gateway being played from (sendProblem.ts).
 import { useState } from 'react'
-import { tunnelJson } from '../../shared/tunnel'
 import { playbackReport, sendReport } from '../../shared/sendProblem'
 import { run } from '../../shared/diag'
 import type { Sent } from '../../shared/problem'
@@ -22,11 +21,7 @@ export function useReport(pc: RTCPeerConnection): Setting {
     act: () => {
       if (sent === 'Sending…') return
       setSent('Sending…')
-      void sendReport(
-        (url, body) => tunnelJson(pc, url, body),
-        'playback',
-        playbackReport,
-      ).then((s) => {
+      void sendReport((f) => f(pc), 'playback', playbackReport).then((s) => {
         if (s === "Couldn't send") run.unsent(Date.now())
         setSent(s)
       })

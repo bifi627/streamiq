@@ -19,7 +19,7 @@ import { pairInfo, pathLine } from '../../shared/stats'
 import { dataSaverOn } from '../../shared/settings'
 import { connect } from '../pairing/connect'
 import { isKind } from '../../shared/errors'
-import { useGateways, viaTunnel } from '../gateways/api'
+import { useGateways, withTunnel } from '../gateways/api'
 import { diagnosticsReport, sendReport } from '../../shared/sendProblem'
 import type { Sent } from '../../shared/problem'
 import { describe, probe } from '../player/profile'
@@ -222,9 +222,9 @@ function ReportCard({
     setSent('Sending…')
     setSent(
       await sendReport(
-        (url, body) => viaTunnel(gatewayId, url, body),
+        (f) => withTunnel(gatewayId, f),
         'diagnostics',
-        () => diagnosticsReport(report),
+        (pc) => diagnosticsReport(report, pc),
       ),
     )
   }

@@ -2,17 +2,22 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   WINDOW_MS,
-  ahead,
+  around,
+  duration,
   identity,
+  iso,
   memoryLine,
   keep,
   lag,
   requestLine,
-  sampleLine,
+  requestLines,
+  sampleLines,
   scrub,
   send,
   text,
+  totalsLine,
   type Identity,
+  type Sample,
 } from './problem.ts'
 
 test('the ring keeps the last 5 minutes: older entries fall out', () => {
@@ -34,19 +39,23 @@ test('lag: how late the timer fired, 0 while the page is hidden', () => {
   assert.equal(lag(9000, true), 0)
 })
 
-test('ahead: seconds buffered past the playhead, in the range that holds it', () => {
+test('around: the buffered range that holds the playhead', () => {
   const r = (...p: [number, number][]) => ({
     length: p.length,
     start: (i: number) => p[i][0],
     end: (i: number) => p[i][1],
   })
-  assert.equal(ahead(r([0, 10], [20, 50]), 25), 25)
-  assert.equal(ahead(r([20, 50]), 19.8), 30.2) // just before the range: in it
-  assert.equal(ahead(r([0, 10]), 12), 0)
-  assert.equal(ahead(r(), 3), 0)
+  assert.deepEqual(around(r([0, 10], [20, 50]), 25), [20, 50])
+  assert.deepEqual(around(r([20, 50]), 19.8), [20, 50]) // just before the range: in it
+  assert.equal(around(r([0, 10]), 12), undefined)
+  assert.deepEqual(around(r([0, 30]), 30), [0, 30]) // stalled at its end: 0 s ahead
+  assert.deepEqual(around(r([0, 10], [10.2, 20]), 10), [10.2, 20])
+  assert.equal(around(r(), 3), undefined)
 })
 
 const me: Identity = {
+  at: new Date(2026, 10, 30, 9, 5, 7),
+  totals: { uptimeMs: 3_723_000 },
   build: '302c920b1234',
   browser: 'Mozilla/5.0 (Linux; Android 9) TV Bro',
   screen: '1920x1080 @1x, window 1920x1080',
@@ -71,6 +80,8 @@ const me: Identity = {
 test('every report starts with the identity block', () => {
   assert.deepEqual(identity(me), [
     'StreamIQ problem report',
+    `time: ${iso(me.at)}`,
+    'totals: page up 1h 2m 3s · no tunnel',
     'build: 302c920b1234',
     'browser: Mozilla/5.0 (Linux; Android 9) TV Bro',
     'screen: 1920x1080 @1x, window 1920x1080',
@@ -81,7 +92,7 @@ test('every report starts with the identity block', () => {
     'memory: JS heap 34 of 4096 MB · device 2 GB',
     'page: /gateways/g1/play/x',
   ])
-  assert.equal(identity({ ...me, network: undefined })[7], 'network: not told')
+  assert.equal(identity({ ...me, network: undefined })[9], 'network: not told')
 })
 
 test('the memory line says what the browser tells, `not told` for none', () => {
@@ -122,22 +133,90 @@ test('a report holds no credentials or email: paths go without their query', () 
   assert.match(t, /\/Items\/1 12 ms HTTP 200/)
 })
 
-test('lines: a sample and a request still in flight', () => {
-  const s = sampleLine({
-    at: 0,
-    t: 12.34,
-    dropped: 3,
-    total: 900,
-    lagMs: 240,
-    ahead: 8.25,
-    ready: 4,
-    inFlight: 2,
-  })
-  assert.match(
-    s,
-    / t=12\.3 dropped=3\/900 lag=240ms ahead=8\.3s ready=4 inflight=2$/,
+test('iso: local time with its UTC offset, the same instant', () => {
+  const d = new Date(2026, 10, 30, 9, 5, 7)
+  const s = iso(d)
+  assert.match(s, /^2026-11-30T09:05:07[+-]\d\d:\d\d$/)
+  assert.equal(Date.parse(s), d.getTime())
+})
+
+test('totals: uptime, the tunnel counts and the heap where told', () => {
+  assert.equal(duration(59_400), '59s')
+  assert.equal(duration(3_600_000), '1h 0m 0s')
+  assert.equal(
+    totalsLine({
+      uptimeMs: 754_000,
+      tunnel: { ageMs: 61_000, requests: 1532, failed: 3 },
+      heap: { usedJSHeapSize: 120 * 2 ** 20, jsHeapSizeLimit: 2 ** 31 },
+    }),
+    'totals: page up 12m 34s · tunnel up 1m 1s, 1532 requests, 3 failed · JS heap 120 of 2048 MB',
   )
+})
+
+const smp = (s: Partial<Sample>): Sample => ({
+  at: 0,
+  t: 12.34,
+  dropped: 0,
+  total: 0,
+  lagMs: 240,
+  ready: 4,
+  inFlight: 2,
+  ...s,
+})
+
+test('sample lines: frames since the sample before, and the buffered range', () => {
+  const [a, b, c] = sampleLines([
+    smp({ dropped: 3, total: 900, buf: [4, 20.25] }),
+    smp({ dropped: 5, total: 960 }),
+    smp({ dropped: 0, total: 30 }), // a new load: the element counts from 0
+  ])
+  assert.match(
+    a,
+    / t=12\.3 shown=897 dropped=3 \(since load\) lag=240ms buffered=4\.0-20\.3 \(7\.9s ahead\) ready=4 inflight=2$/,
+  )
+  assert.match(b, / shown=58 dropped=2 lag=240ms buffered=none /)
+  assert.match(c, / shown=30 dropped=0 \(since load\) /)
+})
+
+test('request lines: in flight, bytes', () => {
   assert.match(requestLine({ at: 0, path: '/a' }), / \/a in flight$/)
+  assert.match(
+    requestLine({
+      at: 0,
+      path: '/a',
+      ms: 40,
+      result: 'HTTP 206',
+      bytes: 48213,
+    }),
+    / \/a 40 ms HTTP 206 48213 B$/,
+  )
+})
+
+test('request lines: a run of screen posts is one line, a failed one stands alone', () => {
+  const post = (s: number, ms: number, result = 'HTTP 204') => ({
+    at: s * 1000,
+    path: '/streamiq/screen/state',
+    ms,
+    result,
+  })
+  const at = (s: number) => new Date(s * 1000).toLocaleTimeString()
+  const lines = requestLines([
+    post(0, 10),
+    { at: 500, path: '/seg1.ts', ms: 90, result: 'HTTP 200', bytes: 7 },
+    post(1, 85),
+    post(2, 12),
+    post(3, 0, 'closed before response'),
+    post(4, 11),
+    post(5, 13),
+    post(20, 9), // a pause: a new run
+  ])
+  assert.deepEqual(lines, [
+    `${at(0)} /streamiq/screen/state x3 until ${at(2)}, slowest 85 ms`,
+    `${at(0.5)} /seg1.ts 90 ms HTTP 200 7 B`,
+    `${at(3)} /streamiq/screen/state 0 ms closed before response`,
+    `${at(4)} /streamiq/screen/state x2 until ${at(5)}, slowest 13 ms`,
+    `${at(20)} /streamiq/screen/state 9 ms HTTP 204`,
+  ])
 })
 
 test('text: head, then each part; over the limit the longest part loses its oldest', () => {

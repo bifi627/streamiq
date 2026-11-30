@@ -18,10 +18,10 @@ export function keep<T extends { at: number }>(a: T[], x: T, max = 2000) {
 export type Sample = {
   at: number // ms, wall clock
   t: number // playhead, s
-  dropped: number // video frames, as the element counts them
+  dropped: number // video frames since the element's load, as it counts them
   total: number
   lagMs: number // the worst main-thread lag since the last sample
-  ahead: number // seconds buffered past the playhead
+  buf?: [number, number] // the buffered range that holds the playhead, s
   ready: number // readyState
   inFlight: number // tunnel requests
 }
@@ -43,15 +43,21 @@ export const ranges = (r: Ranges) =>
     (_, i) => `${r.start(i).toFixed(1)}-${r.end(i).toFixed(1)}`,
   ).join(' ') || 'none'
 
-/** Seconds buffered past t: to the end of the range that holds it (a playhead
- * a hair before a range's start counts as in it). */
-export function ahead(r: Ranges, t: number) {
-  for (let i = 0; i < r.length; i++)
-    if (r.start(i) <= t + 0.5 && t < r.end(i)) return r.end(i) - t
-  return 0
+/** The buffered range that holds t (a playhead a hair before a range's start
+ * counts as in it), else the one t stalled at the end of (an underrun). */
+export function around(r: Ranges, t: number): [number, number] | undefined {
+  const all = Array.from({ length: r.length }, (_, i): [number, number] => [
+    r.start(i),
+    r.end(i),
+  ])
+  const hit = (end: (e: number) => boolean) =>
+    all.find(([s, e]) => s <= t + 0.5 && end(e))
+  return hit((e) => t < e) ?? hit((e) => t === e)
 }
 
 export type Identity = {
+  at: Date
+  totals: Totals
   build: string
   browser: string
   screen: string
@@ -101,6 +107,8 @@ export function identity(i: Identity) {
   ].filter(Boolean)
   return [
     'StreamIQ problem report',
+    `time: ${iso(i.at)}`,
+    totalsLine(i.totals),
     `build: ${i.build}`,
     `browser: ${i.browser}`,
     `screen: ${i.screen}`,
@@ -113,21 +121,113 @@ export function identity(i: Identity) {
   ]
 }
 
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/** d as ISO 8601 in local time with its UTC offset (toISOString is UTC only). */
+export function iso(d: Date) {
+  const o = -d.getTimezoneOffset()
+  const off = `${o < 0 ? '-' : '+'}${pad(Math.floor(Math.abs(o) / 60))}:${pad(Math.abs(o) % 60)}`
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}${off}`
+}
+
+/** ms as `1h 2m 3s`, leading zero units left out. */
+export function duration(ms: number) {
+  const s = Math.round(ms / 1000)
+  const [h, m] = [Math.floor(s / 3600), Math.floor(s / 60) % 60]
+  return [h && `${h}h`, (h || m) && `${m}m`, `${s % 60}s`]
+    .filter(Boolean)
+    .join(' ')
+}
+
+/** Counts the 5-minute window can't show. */
+export type Totals = {
+  uptimeMs: number
+  tunnel?: { ageMs: number; requests: number; failed: number }
+  heap?: Memory['heap']
+}
+
+export function totalsLine(t: Totals) {
+  const n = t.tunnel
+  return [
+    `totals: page up ${duration(t.uptimeMs)}`,
+    n
+      ? `tunnel up ${duration(n.ageMs)}, ${n.requests} requests, ${n.failed} failed`
+      : 'no tunnel',
+    t.heap &&
+      `JS heap ${mib(t.heap.usedJSHeapSize)} of ${mib(t.heap.jsHeapSizeLimit)} MB`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
 const time = (at: number) => new Date(at).toLocaleTimeString()
 
-export const sampleLine = (s: Sample) =>
-  `${time(s.at)} t=${s.t.toFixed(1)} dropped=${s.dropped}/${s.total} lag=${s.lagMs}ms ahead=${s.ahead.toFixed(1)}s ready=${s.ready} inflight=${s.inFlight}`
+/** Frames since the sample before; its totals when there is none, or the
+ * element started over (a new load). */
+function frames(s: Sample, p?: Sample) {
+  const d =
+    p && s.total >= p.total && s.dropped >= p.dropped
+      ? p
+      : { dropped: 0, total: 0 }
+  const dropped = s.dropped - d.dropped
+  return `shown=${s.total - d.total - dropped} dropped=${dropped}${d === p ? '' : ' (since load)'}`
+}
+
+export const sampleLine = (s: Sample, prev?: Sample) =>
+  `${time(s.at)} t=${s.t.toFixed(1)} ${frames(s, prev)} lag=${s.lagMs}ms buffered=${s.buf ? `${s.buf[0].toFixed(1)}-${s.buf[1].toFixed(1)} (${(s.buf[1] - s.t).toFixed(1)}s ahead)` : 'none'} ready=${s.ready} inflight=${s.inFlight}`
+
+export const sampleLines = (a: Sample[]) =>
+  a.map((s, i) => sampleLine(s, a[i - 1]))
 
 export const eventLine = (e: { at: number; line: string }) =>
   `${time(e.at)} ${e.line}`
 
-export const requestLine = (r: {
+type Req = {
   at: number
   path: string
   ms?: number
   result?: string
-}) =>
-  `${time(r.at)} ${r.path} ${r.result === undefined ? 'in flight' : `${r.ms} ms ${r.result}`}`
+  bytes?: number // the response body's, as far as it came
+}
+
+export const requestLine = (r: Req) =>
+  `${time(r.at)} ${r.path} ${r.result === undefined ? 'in flight' : `${r.ms} ms ${r.result}${r.bytes === undefined ? '' : ` ${r.bytes} B`}`}`
+
+/** A request that got an HTTP answer below 400. */
+export const ok = (r: Req) => /^HTTP [23]\d\d$/.test(r.result ?? '')
+
+const SCREEN = '/streamiq/screen/state'
+/** A pause longer than this between two screen posts starts a new run. */
+const RUN_GAP_MS = 5000
+
+/** requestLine per request, but a screen's once-a-second state posts as one
+ * line per run, at its first post; a failed or unfinished one stands alone and
+ * ends the run. */
+export function requestLines(rs: Req[]) {
+  type Run = { first: Req; last: number; n: number; slowest: number }
+  const out: (string | Run)[] = []
+  let run: Run | undefined
+  for (const r of rs) {
+    if (r.path !== SCREEN || !ok(r)) {
+      if (r.path === SCREEN) run = undefined
+      out.push(requestLine(r))
+    } else if (run && r.at - run.last <= RUN_GAP_MS) {
+      run.n++
+      run.last = r.at
+      run.slowest = Math.max(run.slowest, r.ms ?? 0)
+    } else {
+      run = { first: r, last: r.at, n: 1, slowest: r.ms ?? 0 }
+      out.push(run)
+    }
+  }
+  return out.map((l) =>
+    typeof l === 'string'
+      ? l
+      : l.n === 1
+        ? requestLine(l.first)
+        : `${time(l.first.at)} ${SCREEN} x${l.n} until ${time(l.last)}, slowest ${l.slowest} ms`,
+  )
+}
 
 /** Drops every query string after a path or URL (tokens ride there) and any email. */
 export const scrub = (s: string) =>

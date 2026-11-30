@@ -22,7 +22,7 @@ export function tunnelFetch(
     body?: string
   } = {},
 ) {
-  const d = request(url)
+  const d = request(url, pc)
   return new Promise<TunnelResponse>((resolve, reject) => {
     let dc: RTCDataChannel
     try {
@@ -37,7 +37,10 @@ export function tunnelFetch(
     const chunks: Uint8Array[] = []
     let size = 0
     dc.onerror = (e) =>
-      d.done(`channel error: ${(e as RTCErrorEvent).error?.message ?? '?'}`)
+      d.done(
+        `channel error: ${(e as RTCErrorEvent).error?.message ?? '?'}`,
+        size,
+      )
     dc.onopen = () => {
       d.opened()
       dc.send(
@@ -60,7 +63,7 @@ export function tunnelFetch(
       dc.onclose = null
       dc.close()
       if (!head) {
-        d.done('EOF without response head')
+        d.done('EOF without response head', size)
         return reject(
           new AppError('tunnel-lost', `tunnel: no response head for ${url}`),
         )
@@ -71,7 +74,7 @@ export function tunnelFetch(
       )?.[1]
       if (m.error || (len !== undefined && Number(len) !== size)) {
         const why = m.error ?? `${size} of ${len} bytes`
-        d.done(`truncated: ${why}`)
+        d.done(`truncated: ${why}`, size)
         return reject(
           new AppError(
             'tunnel-lost',
@@ -79,7 +82,7 @@ export function tunnelFetch(
           ),
         )
       }
-      d.done(`HTTP ${head.status}`)
+      d.done(`HTTP ${head.status}`, size)
       const body = new Uint8Array(size)
       let off = 0
       for (const c of chunks) {
@@ -89,7 +92,7 @@ export function tunnelFetch(
       resolve({ status: head.status, headers: head.headers ?? {}, body })
     }
     dc.onclose = () => {
-      d.done(head ? 'closed before EOF' : 'closed before response')
+      d.done(head ? 'closed before EOF' : 'closed before response', size)
       reject(
         new AppError(
           'tunnel-lost',

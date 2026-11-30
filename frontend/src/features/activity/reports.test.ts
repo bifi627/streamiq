@@ -8,7 +8,7 @@ import {
   reportsPath,
   withReports,
 } from './reports.ts'
-import { logLine } from './logLine.ts'
+import { logLine, zone } from './logLine.ts'
 
 const r: Report = {
   id: '1',
@@ -75,7 +75,7 @@ test("an admin's report: Copy ends with the gateway's log lines, compact", () =>
   assert.equal(gatewayLog({ ...r, log: [] }), '')
   assert.equal(
     gatewayLog({ ...r, log }),
-    `gateway log (2):\n${logLine(log[0])}\nnot a record`,
+    `gateway log (2, ${zone(r.at)}):\n${logLine(log[0])}\nnot a record`,
   )
   assert.equal(
     copyable({ ...r, log }, 'Den'),

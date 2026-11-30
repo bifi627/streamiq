@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { logLine } from './logLine.ts'
+import { logLine, zone } from './logLine.ts'
 
 const at = '2026-11-30T18:40:25.123456789Z'
 const local = new Date(at).toLocaleTimeString(undefined, {
@@ -38,4 +38,9 @@ test('a line that is no record comes back as it is', () => {
     '{"time":"soon","msg":"x"}',
   ])
     assert.equal(logLine(raw), raw)
+})
+
+test("the lines' clock is named: the reader's UTC offset at that time", () => {
+  // "GMT+01:00", or "GMT" at UTC (the prefix is the locale's).
+  assert.match(zone(at), /^\D+([+-]\d\d:\d\d)?$/)
 })

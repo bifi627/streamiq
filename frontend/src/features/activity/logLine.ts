@@ -10,6 +10,16 @@ const time = new Intl.DateTimeFormat(undefined, {
 })
 const clock = (at: string) => time.format(new Date(at))
 
+const offset = new Intl.DateTimeFormat(undefined, {
+  timeZoneName: 'longOffset',
+})
+
+/** The reader's UTC offset at `at` ("GMT+01:00"): the compact lines' clock, which can
+ * differ from the sending device's. */
+export const zone = (at: string) =>
+  offset.formatToParts(new Date(at)).find((p) => p.type === 'timeZoneName')
+    ?.value ?? ''
+
 // A string with a space or quote is quoted, so the next key=value stays apart.
 const value = (v: unknown) =>
   typeof v === 'string' && !/[\s"]/.test(v) ? v : JSON.stringify(v)

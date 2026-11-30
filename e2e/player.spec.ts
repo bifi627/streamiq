@@ -722,7 +722,7 @@ test('a fatal error (#1072): Send report fails, the report is kept, the next rep
   await page.reload()
   await play(page)
   await page.evaluate(() => localStorage.setItem('e2e.drop', '1'))
-  // ?fail=9: every load looks stuck, so the chain ends in a playback error (#552).
+  // ?fail=9: every load looks stuck, so the chain ends in a playback error.
   const url = new URL(page.url())
   url.searchParams.set('fail', '9')
   await page.goto(url.href)
@@ -740,7 +740,7 @@ test('a fatal error (#1072): Send report fails, the report is kept, the next rep
   await expect(entry).toContainText('Sent')
   const [r] = problemReports(gateway.stateDir)
   expect(r.text).toMatch(
-    /\nprevious run \(3\):\nended: the page was closed or reloaded, after playback error: .*; a report of it couldn't be sent\n/,
+    /\nprevious run \(3\):\nended: the page was closed or reloaded, after Playback failed .*; a report of it couldn't be sent\n/,
   )
   expect(r.text).toMatch(
     /\nprevious run: events \(\d+\):\n[\s\S]*load stopped: playback error/,

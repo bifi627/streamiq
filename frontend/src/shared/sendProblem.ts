@@ -80,8 +80,7 @@ export async function playbackReport(): Promise<Built> {
 /** /diagnostics' report, led by the identity block and the previous run. */
 export async function diagnosticsReport(report: string): Promise<Built> {
   const previous = run.previous(Date.now())
-  const parts = [{ title: 'diagnostics', lines: report.split('
-') }]
+  const parts = [{ title: 'diagnostics', lines: report.split('\n') }]
   const t = text(await head(), [...previousParts(previous), ...parts])
   return { text: t, previous }
 }

@@ -1,6 +1,6 @@
 // The run before this page load: a playback's problem-report rings (diag.ts
 // `recent`) saved in localStorage, so a report sent after a reload or a crash
-// still holds them, as its "previous run" section (#1072).
+// still holds them, as its "previous run" section.
 import {
   WINDOW_MS,
   eventLine,

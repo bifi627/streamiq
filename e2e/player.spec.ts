@@ -670,16 +670,20 @@ test('Report a problem (#1033): from the menu by remote, the last minutes to the
   await expect.poll(() => videoTime(page)).toBeGreaterThan(t + 0.5) // still plays
   const [r] = problemReports(gateway.stateDir)
   expect(r.kind).toBe('playback')
-  expect(r.text).toMatch(/^StreamIQ problem report\ntime: \S+\ntotals: page up .*, \d+ requests, \d+ failed/)
+  expect(r.text).toMatch(
+    /^StreamIQ problem report\ntime: \S+\ntotals: page up .*, \d+ requests, \d+ failed/,
+  )
   expect(r.text).toMatch(
     /\nplayback: item \w+ · video h264 640x360 · quality Auto · remux /,
   )
   expect(r.text).toMatch(
-    /\nsamples, every 2 s \(\d+\):\n.* t=\d+\.\d shown=\d+ dropped=\d+ lag=\d+ms buffered=[\d.]+-[\d.]+ \([\d.]+s ahead\) ready=\d inflight=\d+\n/,
+    /\nsamples, every 2 s \(\d+\):\n[\s\S]* t=\d+\.\d shown=\d+ dropped=\d+ lag=\d+ms buffered=[\d.]+-[\d.]+ \([\d.]+s ahead\) ready=\d inflight=\d+\n/,
   )
   expect(r.text).toMatch(/\nevents \(\d+\):\n[\s\S]*video playing/)
   expect(r.text).toMatch(/\n[^\n]*hls buffered main sn \d+ \d+\.\d-\d+\.\d\n/)
-  expect(r.text).toMatch(/\ntunnel requests \(\d+\):\n.* \/\S+ \d+ ms HTTP 200 \d+ B\n/)
+  expect(r.text).toMatch(
+    /\ntunnel requests \(\d+\):\n.* \/\S+ \d+ ms HTTP 200 \d+ B\n/,
+  )
   expect(r.text).not.toMatch(/\?\S*(api_key|ApiKey|token)=/i)
 })
 

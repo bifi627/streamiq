@@ -179,7 +179,13 @@ test('sample lines: frames since the sample before, and the buffered range', () 
 test('request lines: in flight, bytes', () => {
   assert.match(requestLine({ at: 0, path: '/a' }), / \/a in flight$/)
   assert.match(
-    requestLine({ at: 0, path: '/a', ms: 40, result: 'HTTP 206', bytes: 48213 }),
+    requestLine({
+      at: 0,
+      path: '/a',
+      ms: 40,
+      result: 'HTTP 206',
+      bytes: 48213,
+    }),
     / \/a 40 ms HTTP 206 48213 B$/,
   )
 })

@@ -490,16 +490,19 @@ answers `404`.
 /diagnostics' "Send to gateway"), stored unparsed as `state/history/report-<unix nanos>-<rand>.json`
 with the gateway's time, the session's user, device (client key + its pairing name), tunnel
 (the session it arrived on and its route), the gateway version and a health sample taken on
-receipt (the fields of a `GET /streamiq/health` row, not a stored one). The newest 20 of the
+receipt (the fields of a `GET /streamiq/health` row, not a stored one), and the gateway's own
+log lines of the 5 minutes before it (#1075; the JSON records, newest 500): those of every
+tunnel that authenticated with the session's client key, closed ones too, and those of no
+tunnel; a line about one tunnel carries it as the record's `session` attribute (`tunnel.Logf`). The newest 20 of the
 last 30 days are kept. The body is capped by the tunnel's request body (64 KiB, `413`; the
 web app trims the oldest lines to fit), not JSON / an unknown kind / an empty text → `400`,
 no user on the session → `403`. A gateway older than this answers `404` (the web app says
 it couldn't be sent).
 **`GET /streamiq/reports[?scope=household]`** (#1033) → `200` `[{ "id", "gatewayId", "at",
-"device", "deviceKey", "tunnel", "route", "kind", "gatewayVersion", "health", "text" }]`,
+"device", "deviceKey", "tunnel", "route", "kind", "gatewayVersion", "health", "text", "log"? }]`,
 newest first: like `GET /streamiq/tunnels`, the session's user's own, or (admin only,
 `403` for a member, another value `400`) every member's with `userId`; another enrollment's
-reports are never answered.
+reports are never answered. `log` goes to an admin only (its error lines name LAN addresses).
 **`GET /streamiq/tags`** (#1038) → `200` `[{ "name", "itemIds" }]`: every tag on the gateway
 with the Jellyfin items that carry it, by name (case-insensitively). Tags are the gateway's,
 shared by every session, admin or member (`state/tags.json`).

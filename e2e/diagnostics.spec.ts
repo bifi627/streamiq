@@ -4,19 +4,26 @@
 // with its line in the gateway's history, forced relay), the dock's Force relay over
 // a real library tunnel with the badge, the dock's once-a-second pacing and its instant
 // toggles, Copy report, Send to gateway (a problem report and its diagnostics line,
-// then in Activity with its Copy), a never-paired browser's report. The panel flag is
+// then in Activity with its Copy and the gateway's log lines, which a member's own
+// report answers without), a never-paired browser's report. The panel flag is
 // arranged in localStorage (its Settings toggle is shell.spec's); the tunnel
 // report's edge cases are gateway/internal/sessions and history.
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import {
   appUrl,
+  join,
+  newPage,
   openActivity,
   openDock,
   openLibrary,
   historyTunnels,
+  pair,
   problemReports,
   signedInPage,
+  signIn,
+  signUp,
+  uniqueEmail,
 } from './helpers.ts'
 
 const report = (p: Page) =>
@@ -271,8 +278,42 @@ test('Send to gateway (#1033): a problem report on the gateway, in Activity with
   const copied = await page.evaluate(() => navigator.clipboard.readText())
   // A Windows clipboard holds CRLF line ends.
   expect(copied.replaceAll('\r\n', '\n')).toMatch(
-    /^gateway: .*\nreceived: [\s\S]*\n\nStreamIQ problem report\n/,
+    /^gateway: .*\nreceived: [\s\S]*\n\nStreamIQ problem report\n[\s\S]*\n\ngateway log \(\d+, \D+([+-]\d\d:\d\d)?\):\n.*\d{3}\D* INFO gateway: /,
   )
+  // An admin reads the gateway's log lines of this device's tunnels, stored as
+  // JSON records with the session as an attribute, shown compact: local time with
+  // ms, level, msg, then the attributes.
+  expect(stored.log.join('\n')).toMatch(
+    /"msg":"gateway: tunnel -> 200","session":"[^"]+"/,
+  )
+  await expect(page.getByLabel('Gateway log')).toContainText(
+    /\d{3}\D* INFO gateway: tunnel -> 200 session=\S+/,
+  )
+})
+
+test("a member's problem report (#1075): stored with the gateway's log lines, answered without them @diagnostics", async ({
+  browser,
+  paired,
+}) => {
+  const { user: A, gateway, gatewayCtx } = paired
+  const B = await signUp(uniqueEmail('report-member'))
+  await join(A, B)
+  const b = await newPage(browser) // own client key
+  await b.goto(appUrl('/gateways'))
+  await signIn(b, B, A.tenantId)
+  await pair(b, gatewayCtx, gateway.pageUrl)
+  await b.goto(appUrl('/diagnostics'))
+  await expect(report(b)).toContainText(/codecs: h264 .* L\d/) // probe done
+  await b.getByRole('button', { name: 'Send to gateway' }).click()
+  await expect(b.getByText('Sent', { exact: true })).toBeVisible()
+  const [stored] = problemReports(gateway.stateDir)
+  expect(stored.log.join('\n')).toMatch(
+    /"msg":"gateway: tunnel -> 200","session":"[^"]+"/,
+  )
+  await openActivity(b)
+  await b.locator('summary', { hasText: /Diagnostics$/ }).click()
+  await expect(b.getByText(/health at receipt: Jellyfin/)).toBeVisible()
+  await expect(b.getByLabel('Gateway log')).toHaveCount(0)
 })
 
 test('problem report head (#1049): diagnostics on, collapsed / on, open @diagnostics', async ({

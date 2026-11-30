@@ -542,8 +542,9 @@ func TestRedactLimit(t *testing.T) {
 }
 
 // A body cut off upstream ends in an error frame, never the EOF frame that
-// would pass it off as complete (#263).
+// would pass it off as complete (#263). Its log lines carry the session (#1075).
 func TestCutOffBodyEndsInError(t *testing.T) {
+	logged := testwait.Logged(t)
 	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "video/mp2t")
 		w.Header().Set("Content-Length", "100000")
@@ -560,7 +561,7 @@ func TestCutOffBodyEndsInError(t *testing.T) {
 	gateway, _ := webrtc.NewPeerConnection(webrtc.Configuration{})
 	t.Cleanup(func() { browser.Close(); gateway.Close() })
 	gateway.OnDataChannel(
-		func(d *webrtc.DataChannel) { Serve(d, &Root{Jellyfin: j}, Session{}, make(chan struct{}, 1)) },
+		func(d *webrtc.DataChannel) { Serve(d, &Root{Jellyfin: j}, Session{ID: "s1"}, make(chan struct{}, 1)) },
 	)
 	d, _ := browser.CreateDataChannel("req", nil)
 	d.OnOpen(func() {
@@ -605,6 +606,13 @@ func TestCutOffBodyEndsInError(t *testing.T) {
 			}
 		case <-time.After(30 * time.Second):
 			t.Fatalf("frame %d never arrived", i)
+		}
+	}
+	// Both lines are out before the end frame: the copy's error (an error line), then
+	// the request line.
+	for _, msg := range []string{"gateway: tunnel: ", "gateway: tunnel -> 200, body cut off"} {
+		if !logged("s1", msg) {
+			t.Errorf("no line %q with session s1", msg)
 		}
 	}
 }

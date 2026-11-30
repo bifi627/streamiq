@@ -57,12 +57,22 @@ func TestPairThenTunnel(t *testing.T) {
 		defer vmu.Unlock()
 		viewers = append(viewers, u)
 	}}
+	var authed []string // sessions handed to Authed, with their client key (#1075)
+	gateway.Authed = func(session, key string) {
+		vmu.Lock()
+		defer vmu.Unlock()
+		authed = append(authed, session+"="+key)
+	}
 	ensured := func() string { vmu.Lock(); defer vmu.Unlock(); return strings.Join(viewers, ",") }
 	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 
+	logged := testwait.Logged(t)
 	b := connect(t, gateway, "s1", key, false)
 	if got := gateway.User("s1"); got != "user-s1" {
 		t.Fatalf("session user = %q, want the offer's user", got)
+	}
+	if !logged("s1", "gateway: user user-s1 (") { // the session's own lines carry it (#1075)
+		t.Error("no offer line with session s1")
 	}
 	if b.say(nil)["type"] != "unpaired" {
 		t.Fatal("want unpaired for an unknown key")
@@ -110,6 +120,11 @@ func TestPairThenTunnel(t *testing.T) {
 	if connect(t, gateway, "s3", other, false).say(nil)["type"] != "unpaired" {
 		t.Fatal("a different key must not inherit the pairing")
 	}
+	vmu.Lock()
+	if c := identity.Fingerprint(spki(key)); strings.Join(authed, ",") != "s1="+c+",s2="+c {
+		t.Errorf("Authed got %q, want s1 and s2 with the client key %s", authed, c)
+	}
+	vmu.Unlock()
 	gateway.mu.Lock()
 	defer gateway.mu.Unlock()
 	if gateway.unauthed != 2 { // s2b, s3: approved s1 and ok s2 left the pre-auth count
@@ -331,11 +346,15 @@ func TestSecondAuthChannelRefused(t *testing.T) {
 // Out of order is refused: a second auth on the channel, a commit before any
 // auth, a reveal before any commit (a commit once authorized: TestPairThenTunnel).
 func TestOutOfOrderAuthRefused(t *testing.T) {
+	logged := testwait.Logged(t)
 	gateway, store := newGateway(t)
 	b, _ := unpaired(t, gateway, "again")
 	if m := b.say(b.auth1); m["type"] != "rejected" {
 		t.Fatalf("second auth = %v, want rejected", m)
 	}
+	// The refusal's line carries its session (#1075): a report picks it by it.
+	testwait.Until(t, 5*time.Second, func() bool { return logged("again", "gateway: auth: ") },
+		"no auth line with session again")
 	if m, _ := connect(t, gateway, "early-commit", nil, false).commit(); m["type"] != "rejected" {
 		t.Fatalf("commit before auth = %v, want rejected", m)
 	}

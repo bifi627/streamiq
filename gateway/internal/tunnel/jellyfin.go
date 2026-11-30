@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"net/url"
 	"path"
@@ -133,7 +132,7 @@ func (j *Jellyfin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(resp.StatusCode)
 	// ChunkSize reads: one frame each.
 	if _, err := io.CopyBuffer(w, body, make([]byte, ChunkSize)); err != nil && !errors.Is(err, errClosed) {
-		log.Printf("gateway: tunnel: %v", err)
+		Log(w, err)
 		panic(http.ErrAbortHandler) // handleReq: the body was cut off
 	}
 }

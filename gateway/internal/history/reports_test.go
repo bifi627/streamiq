@@ -169,3 +169,34 @@ func TestReportsSentAtTheSameClockTimeListInSendOrder(t *testing.T) {
 		}
 	}
 }
+
+// A report stores its device's recent log lines; they're answered to an admin only (#1075).
+func TestAReportsLogLinesGoToAnAdminOnly(t *testing.T) {
+	var asked string
+	rs := &Reports{Dir: t.TempDir(), Gateway: "g1", Log: func(key string) []string {
+		asked = key
+		return []string{`{"msg":"gateway: tunnel -> 204","session":"s1"}`}
+	}}
+	rt := reportsAPI(rs)
+	for _, u := range []string{"admin", "member"} {
+		if s := send(rt, tunnel.Session{User: u, Key: "fp1"}, "playback", "x"); s != http.StatusNoContent {
+			t.Fatal(s)
+		}
+	}
+	if asked != "fp1" {
+		t.Fatalf("asked for the lines of %q, want the session's client key", asked)
+	}
+	logOf := func(rows []Report) (n []int) {
+		for _, r := range rows {
+			n = append(n, len(r.Log))
+		}
+		return n
+	}
+	admin := tunnel.Session{User: "admin", Role: tunnel.Admin}
+	_, own := get[[]Report](t, rt, admin, ReportsPath)
+	_, all := get[[]Report](t, rt, admin, ReportsPath+"?scope=household")
+	_, member := get[[]Report](t, rt, tunnel.Session{User: "member", Role: tunnel.Member}, ReportsPath)
+	if fmt.Sprint(logOf(own), logOf(all), logOf(member)) != "[1] [1 1] [0]" {
+		t.Fatalf("log lines: admin's own %v, household %v, member's own %v", logOf(own), logOf(all), logOf(member))
+	}
+}

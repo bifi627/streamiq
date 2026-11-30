@@ -6,7 +6,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"log"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -16,6 +15,7 @@ import (
 
 	"streamiq/gateway/internal/identity"
 	"streamiq/gateway/internal/pairing"
+	"streamiq/gateway/internal/tunnel"
 )
 
 // serveAuth runs challenge → auth → (ok | unpaired → commit → nonce → reveal →
@@ -105,7 +105,7 @@ func (a *authRun) say(m any) { b, _ := json.Marshal(m); _ = a.send(string(b)) }
 func (a *authRun) end() { a.once.Do(func() { close(a.done) }) }
 
 func (a *authRun) fail(reason string) {
-	log.Printf("gateway: auth: %s", reason)
+	tunnel.Logf(a.id, "auth: %s", reason)
 	a.why.Store(reason)
 	a.say(Rejected{Type: "rejected", Reason: reason})
 	_ = a.hangUp()
@@ -166,7 +166,7 @@ func (a *authRun) auth(m Auth) {
 		return // ended meanwhile: no key to leak, no viewer to make
 	}
 	if a.s.Store.Allowed(fp) && !m.Pair {
-		a.s.authorize(a.user, a.pre, a.authed)
+		a.s.authorize(a.id, a.user, a.pre, a.authed)
 		a.say(OK{Type: "ok"})
 	} else {
 		a.why.Store("unpaired")
@@ -188,7 +188,7 @@ func (a *authRun) commit(m Commit) {
 		defer a.s.Store.Release(a.user)
 		defer a.pre.pairing.Store(false)
 		a.s.pair(a.id, a.keyFp, m.H, trim(m.Name), nA, a.user, a.reveal, a.done, a.fail, func() {
-			a.s.authorize(a.user, a.pre, a.authed)
+			a.s.authorize(a.id, a.user, a.pre, a.authed)
 			a.say(Approved{Type: "approved"})
 		})
 	}()
@@ -208,7 +208,7 @@ func (s *Sessions) pair(
 	select {
 	case nB = <-reveal:
 	case <-done:
-		log.Printf("gateway: session %s: pairing abandoned after commit", id)
+		tunnel.Logf(id, "pairing abandoned after commit")
 		return
 	case <-time.After(pairing.PendingFor):
 		fail("no reveal")

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -21,6 +22,7 @@ import (
 	"streamiq/gateway/internal/jellyfin"
 	"streamiq/gateway/internal/localpage"
 	"streamiq/gateway/internal/logfile"
+	"streamiq/gateway/internal/recentlog"
 	"streamiq/gateway/internal/service"
 )
 
@@ -80,16 +82,18 @@ var (
 func newRoot(ctx context.Context, exe string) *cobra.Command {
 	compose := filepath.Join(filepath.Dir(exe), jellyfin.ComposeFile)
 	runGateway := func(*cobra.Command, []string) {
+		recent := &recentlog.Log{} // a problem report's log lines
+		var out io.Writer = os.Stderr
 		// stopGateway finds this copy by it, however it was started (./gateway, gateway run).
 		// Not over a running copy's pid (this one then dies on the page port), and
 		// best effort: a read-only install dir (the Docker image) has no use for it.
 		if notRunning() == nil {
 			_ = atomicfile.Write(exe+".pid", []byte(strconv.Itoa(os.Getpid())), 0o600)
 			// Only the copy that runs: a second one would rotate the file under it.
-			w := logfile.Writer(filepath.Join(filepath.Dir(exe), "gateway.log"), os.Stderr)
-			slog.SetDefault(slog.New(slog.NewJSONHandler(w, nil)))
+			out = logfile.Writer(filepath.Join(filepath.Dir(exe), "gateway.log"), os.Stderr)
 		}
-		run(ctx, compose)
+		slog.SetDefault(slog.New(slog.NewJSONHandler(io.MultiWriter(recent, out), nil)))
+		run(ctx, compose, recent)
 	}
 
 	root := &cobra.Command{

@@ -4,14 +4,16 @@
 // with its line in the gateway's history, forced relay), the dock's Force relay over
 // a real library tunnel with the badge, the dock's once-a-second pacing and its instant
 // toggles, Copy report, Send to gateway (a problem report and its diagnostics line,
-// then in Activity with its Copy and the gateway's log lines, which a member's own
-// report answers without), a never-paired browser's report. The panel flag is
+// then in Activity: a row with its sizes, opened it loads with its Copy and the gateway's
+// log lines, which a member's own report answers without; one gone since the list
+// fails to open), a never-paired browser's report. The panel flag is
 // arranged in localStorage (its Settings toggle is shell.spec's); the tunnel
 // report's edge cases are gateway/internal/sessions and history.
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import {
   appUrl,
+  dropProblemReport,
   join,
   newPage,
   openActivity,
@@ -269,7 +271,10 @@ test('Send to gateway (#1033): a problem report on the gateway, in Activity with
   )
   expect(stored.text).not.toContain(user.email)
   await openActivity(page)
-  const row = page.locator('summary', { hasText: /Diagnostics$/ })
+  // The list carries sizes, not bodies: the text and log lines load when it's opened.
+  const row = page.locator('summary', {
+    hasText: /Diagnostics · \d+ KB · \d+ log lines?$/,
+  })
   await expect(row).toHaveCount(1)
   await row.click()
   await expect(page.getByText(/health at receipt: Jellyfin/)).toBeVisible()
@@ -288,6 +293,19 @@ test('Send to gateway (#1033): a problem report on the gateway, in Activity with
   )
   await expect(page.getByLabel('Gateway log')).toContainText(
     /\d{3}\D* INFO gateway: tunnel -> 200 session=\S+/,
+  )
+  // A report gone between the list and opening it (pruned): an error line.
+  await page.goto(appUrl('/diagnostics'))
+  await expect(report(page)).toContainText(/codecs: h264 .* L\d/)
+  await page.getByRole('button', { name: 'Send to gateway' }).click()
+  await expect.poll(() => problemReports(gateway.stateDir).length).toBe(2)
+  await openActivity(page)
+  const rows = page.locator('summary', { hasText: /Diagnostics · / })
+  await expect(rows).toHaveCount(2)
+  dropProblemReport(gateway.stateDir, problemReports(gateway.stateDir)[1].id)
+  await rows.first().click()
+  await expect(page.getByRole('alert')).toContainText(
+    "Couldn't load this report",
   )
 })
 
@@ -311,7 +329,8 @@ test("a member's problem report (#1075): stored with the gateway's log lines, an
     /"msg":"gateway: tunnel -> 200","session":"[^"]+"/,
   )
   await openActivity(b)
-  await b.locator('summary', { hasText: /Diagnostics$/ }).click()
+  // A member's row counts no log lines: they aren't theirs to read.
+  await b.locator('summary', { hasText: /Diagnostics · \d+ KB$/ }).click()
   await expect(b.getByText(/health at receipt: Jellyfin/)).toBeVisible()
   await expect(b.getByLabel('Gateway log')).toHaveCount(0)
 })

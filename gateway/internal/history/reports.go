@@ -84,8 +84,9 @@ func (rs *Reports) ServeAdd(w http.ResponseWriter, r *http.Request) {
 }
 
 // ServeList is GET /streamiq/reports: the session user's own reports, or with
-// ?scope=household (admin only) every member's with their userId; newest first. The
-// log lines go to an admin only.
+// ?scope=household (admin only) every member's with their userId; newest first, each
+// without its text and log lines, with their sizes. ?id= answers that one report whole
+// under the same rules (404 outside them). The log lines go to an admin only.
 func (rs *Reports) ServeList(w http.ResponseWriter, r *http.Request) {
 	who := tunnel.SessionOf(r)
 	household, ok := scope(w, r, "reports")
@@ -97,18 +98,33 @@ func (rs *Reports) ServeList(w http.ResponseWriter, r *http.Request) {
 		tunnel.Fail(w, http.StatusInternalServerError, err)
 		return
 	}
+	id := r.URL.Query().Get("id")
 	out := []Report{}
 	for _, rep := range rows {
 		switch {
 		case household:
-			out = append(out, rep)
 		case who.User != "" && rep.UserID == who.User:
 			rep.UserID = ""
 			if who.Role != tunnel.Admin {
 				rep.Log = nil
 			}
-			out = append(out, rep)
+		default:
+			continue
 		}
+		rep.TextBytes, rep.LogLines = len(rep.Text), len(rep.Log)
+		if id != "" {
+			if rep.ID == id {
+				tunnel.JSON(w, http.StatusOK, rep)
+				return
+			}
+			continue
+		}
+		rep.Text, rep.Log = "", nil
+		out = append(out, rep)
+	}
+	if id != "" {
+		tunnel.Fail(w, http.StatusNotFound, errors.New("reports: no such report"))
+		return
 	}
 	tunnel.JSON(w, http.StatusOK, out)
 }

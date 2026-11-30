@@ -10,6 +10,22 @@ export type GatewayReports = { id: string; name: string; reports: Report[] }
 export const reportsPath = (admin: boolean) =>
   admin ? '/streamiq/reports?scope=household' : '/streamiq/reports'
 
+/** One report whole, under the list's rules. */
+export const reportPath = (admin: boolean, id: string) =>
+  `${reportsPath(admin)}${admin ? '&' : '?'}id=${encodeURIComponent(id)}`
+
+/** A row's sizes: "12 KB · 480 log lines". */
+export function reportSize(r: Report) {
+  const kb = Math.max(1, Math.round((r.textBytes ?? 0) / 1024))
+  const n = r.logLines ?? 0
+  return [
+    `${kb.toLocaleString()} KB`,
+    n && `${n.toLocaleString()} log line${n === 1 ? '' : 's'}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
 /** The gateways that have reports, in the given order. */
 export const withReports = (gs: GatewayReports[]) =>
   gs.filter((g) => g.reports.length)

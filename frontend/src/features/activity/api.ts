@@ -4,7 +4,7 @@ import { event } from '../../shared/diag'
 import { askable, merge, type Fetched } from './history'
 import { tunnelsPath } from './household'
 import type { Report, Summary, Tunnel } from '../../generated/history'
-import { reportsPath, type GatewayReports } from './reports'
+import { reportPath, reportsPath, type GatewayReports } from './reports'
 
 // Activity reads each gateway's own history over the tunnel: the API keeps none
 // (docs/architecture.md, "Tunnel history"). A gateway that can't be asked or
@@ -55,3 +55,7 @@ export async function loadReports(admin: boolean) {
     }),
   )
 }
+
+/** One report whole, with its text (and, for an admin, the gateway's log lines). */
+export const loadReport = (gateway: string, admin: boolean, id: string) =>
+  viaTunnel<Report>(gateway, reportPath(admin, id))

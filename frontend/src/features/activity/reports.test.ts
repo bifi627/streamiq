@@ -5,6 +5,8 @@ import {
   copyable,
   gatewayLog,
   gatewaySide,
+  reportPath,
+  reportSize,
   reportsPath,
   withReports,
 } from './reports.ts'
@@ -33,6 +35,8 @@ const r: Report = {
   },
   text: 'StreamIQ problem report\nbuild: abc',
   log: null,
+  textBytes: null,
+  logLines: null,
 }
 
 test('reports: an admin reads the household, a gateway without any is no list', () => {
@@ -81,4 +85,24 @@ test("an admin's report: Copy ends with the gateway's log lines, compact", () =>
     copyable({ ...r, log }, 'Den'),
     `${gatewaySide(r, 'Den')}\n\n${r.text}\n\n${gatewayLog({ ...r, log })}`,
   )
+})
+
+test('one report by id, under the same scope', () => {
+  assert.equal(
+    reportPath(true, 'a b'),
+    '/streamiq/reports?scope=household&id=a%20b',
+  )
+  assert.equal(reportPath(false, '1'), '/streamiq/reports?id=1')
+})
+
+test("a row's sizes: KB (at least 1) and the log lines it may read", () => {
+  assert.equal(
+    reportSize({ ...r, textBytes: 12_300, logLines: 480 }),
+    '12 KB · 480 log lines',
+  )
+  assert.equal(
+    reportSize({ ...r, textBytes: 100, logLines: 1 }),
+    '1 KB · 1 log line',
+  )
+  assert.equal(reportSize(r), '1 KB') // a member's: no lines
 })

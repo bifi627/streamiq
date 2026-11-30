@@ -89,8 +89,8 @@ export interface AddView {
   itemId: string;
 }
 /**
- * ReportsPath is the problem reports: POST sends one; GET answers the session user's own,
- * ?scope=household every member's (admin only).
+ * ReportsPath is the problem reports: POST sends one; GET lists the session user's own,
+ * ?scope=household every member's (admin only), without their bodies; ?id= answers one whole.
  */
 export const ReportsPath = "/streamiq/reports";
 /**
@@ -101,8 +101,9 @@ export interface AddReport {
   text: string; // the browser's report, stored unparsed
 }
 /**
- * Report is one problem report a browser sent, as stored and as GET /streamiq/reports
- * answers it: its text plus the gateway's side when it arrived.
+ * Report is one problem report a browser sent, as stored and as GET /streamiq/reports?id=
+ * answers it: its text plus the gateway's side when it arrived. The list answers it
+ * without Text and Log.
  */
 export interface Report {
   id: string;
@@ -119,11 +120,17 @@ export interface Report {
   kind: 'playback' | 'diagnostics';
   gatewayVersion: string;
   health: HealthRow; // sampled when the report arrived, not a stored row
-  text: string;
+  text: string | null;
   /**
    * Log: the gateway's JSON log lines of the 5 minutes before it arrived, of this
    * device's tunnels and of none (recentlog). Stored on every report, answered to an
    * admin only: error lines name LAN addresses.
    */
   log: string[] | null;
+  /**
+   * TextBytes and LogLines: the sizes of Text and of the Log this session may read,
+   * answered only (not stored).
+   */
+  textBytes: number /* int */ | null;
+  logLines: number /* int */ | null;
 }

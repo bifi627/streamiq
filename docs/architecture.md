@@ -246,7 +246,8 @@ newest 20, 30 days), with the gateway's log lines for that device: `recentlog` s
 slog handler beside `gateway.log` and keeps the last 5 minutes in memory, a line's session from its
 `session` attribute (`tunnel.Logf`, every line about one session), each session's client
 key from `sessions.Authed` (#1075). Activity lists them per gateway (`ProblemReports.tsx`, own /
-household like the tunnels); a row opens the gateway's side and the text, with Copy; an admin
+household like the tunnels) with their sizes but not their bodies (#1102); opening a row fetches
+that report (`?id=`) and shows the gateway's side and the text, with Copy; an admin
 also sees the log lines, compact (`logLine.ts`: local time with ms, level, msg, every other field as
 `key=value`; a line that is no record as it is), headed by the reader's UTC offset (`gateway log
 (n, UTC+01:00):`): the browser's side is on the sending device's clock.

@@ -47,7 +47,10 @@ func TestAReportKeepsTheGatewaysSideAndTheTextUnparsed(t *testing.T) {
 	if len(rows) != 1 || samples != 1 {
 		t.Fatalf("rows %d, samples taken %d", len(rows), samples)
 	}
-	r := rows[0]
+	if rows[0].Text != "" || rows[0].TextBytes != len(text) {
+		t.Fatalf("list row: text %q, %d bytes", rows[0].Text, rows[0].TextBytes)
+	}
+	_, r := get[Report](t, rt, who, ReportsPath+"?id="+rows[0].ID)
 	if r.Text != text || r.Kind != "playback" || r.Device != "Mi TV" || r.DeviceKey != "fp1" ||
 		r.Tunnel != "s1" || r.Route != "relay" || r.GatewayVersion != "1.2.3" || r.UserID != "" ||
 		time.Since(r.At) > time.Minute {
@@ -142,7 +145,7 @@ func TestTheReportsListOwnOrHouseholdNewestFirst(t *testing.T) {
 		t.Fatalf("unknown scope: %d", s)
 	}
 	_, all := get[[]Report](t, rt, tunnel.Session{User: "u9", Role: tunnel.Admin}, ReportsPath+"?scope=household")
-	if len(all) != 3 || all[1].UserID != "u2" || all[1].Text != "from u2" {
+	if len(all) != 3 || all[1].UserID != "u2" || all[1].TextBytes != len("from u2") {
 		t.Fatalf("household: %+v", all)
 	}
 	_, none := get[[]Report](t, rt, tunnel.Session{}, ReportsPath)
@@ -188,15 +191,55 @@ func TestAReportsLogLinesGoToAnAdminOnly(t *testing.T) {
 	}
 	logOf := func(rows []Report) (n []int) {
 		for _, r := range rows {
-			n = append(n, len(r.Log))
+			n = append(n, len(r.Log)*100+r.LogLines)
 		}
 		return n
 	}
 	admin := tunnel.Session{User: "admin", Role: tunnel.Admin}
+	member := tunnel.Session{User: "member", Role: tunnel.Member}
 	_, own := get[[]Report](t, rt, admin, ReportsPath)
 	_, all := get[[]Report](t, rt, admin, ReportsPath+"?scope=household")
-	_, member := get[[]Report](t, rt, tunnel.Session{User: "member", Role: tunnel.Member}, ReportsPath)
-	if fmt.Sprint(logOf(own), logOf(all), logOf(member)) != "[1] [1 1] [0]" {
-		t.Fatalf("log lines: admin's own %v, household %v, member's own %v", logOf(own), logOf(all), logOf(member))
+	_, mine := get[[]Report](t, rt, member, ReportsPath)
+	// The list carries counts only: 1 = no lines, a count of 1.
+	if fmt.Sprint(logOf(own), logOf(all), logOf(mine)) != "[1] [1 1] [0]" {
+		t.Fatalf("log lines: admin's own %v, household %v, member's own %v", logOf(own), logOf(all), logOf(mine))
+	}
+	_, one := get[Report](t, rt, admin, ReportsPath+"?scope=household&id="+all[1].ID)
+	_, memberOne := get[Report](t, rt, member, ReportsPath+"?id="+mine[0].ID)
+	if fmt.Sprint(logOf([]Report{one, memberOne})) != "[101 0]" {
+		t.Fatalf("one report: admin %+v, member %+v", one, memberOne)
+	}
+}
+
+// ?id= answers one report whole under the list's rules; any other id is a 404 (#1102).
+func TestOneReportByIDUnderTheListsRules(t *testing.T) {
+	rs := &Reports{Dir: t.TempDir(), Gateway: "g1"}
+	rt := reportsAPI(rs)
+	for _, u := range []string{"u1", "u2"} {
+		if s := send(rt, tunnel.Session{User: u}, "diagnostics", "from "+u); s != http.StatusNoContent {
+			t.Fatal(s)
+		}
+	}
+	admin := tunnel.Session{User: "u9", Role: tunnel.Admin}
+	_, all := get[[]Report](t, rt, admin, ReportsPath+"?scope=household")
+	u2, u1 := all[0].ID, all[1].ID
+	for _, c := range []struct {
+		who  tunnel.Session
+		url  string
+		want int
+		text string
+	}{
+		{tunnel.Session{User: "u1", Role: tunnel.Member}, "?id=" + u1, http.StatusOK, "from u1"},
+		{tunnel.Session{User: "u1", Role: tunnel.Member}, "?id=" + u2, http.StatusNotFound, ""},
+		{tunnel.Session{User: "u1", Role: tunnel.Member}, "?scope=household&id=" + u2, http.StatusForbidden, ""},
+		{admin, "?id=" + u2, http.StatusNotFound, ""}, // the admin's own scope
+		{admin, "?scope=household&id=" + u2, http.StatusOK, "from u2"},
+		{admin, "?scope=household&id=nope", http.StatusNotFound, ""},
+		{tunnel.Session{}, "?id=" + u1, http.StatusNotFound, ""},
+	} {
+		s, r := get[Report](t, rt, c.who, ReportsPath+c.url)
+		if s != c.want || r.Text != c.text {
+			t.Errorf("%s as %q: %d %q, want %d %q", c.url, c.who.User, s, r.Text, c.want, c.text)
+		}
 	}
 }

@@ -499,10 +499,13 @@ web app trims the oldest lines to fit), not JSON / an unknown kind / an empty te
 no user on the session → `403`. A gateway older than this answers `404` (the web app says
 it couldn't be sent).
 **`GET /streamiq/reports[?scope=household]`** (#1033) → `200` `[{ "id", "gatewayId", "at",
-"device", "deviceKey", "tunnel", "route", "kind", "gatewayVersion", "health", "text", "log"? }]`,
-newest first: like `GET /streamiq/tunnels`, the session's user's own, or (admin only,
-`403` for a member, another value `400`) every member's with `userId`; another enrollment's
-reports are never answered. `log` goes to an admin only (its error lines name LAN addresses).
+"device", "deviceKey", "tunnel", "route", "kind", "gatewayVersion", "health", "textBytes"?,
+"logLines"? }]`, newest first, without the bodies (#1102): like `GET /streamiq/tunnels`, the
+session's user's own, or (admin only, `403` for a member, another value `400`) every member's
+with `userId`; another enrollment's reports are never answered. **`&id=`** / **`?id=`** →
+`200` that one report whole, plus `"text"` and `"log"`?, under the same rules; an id outside
+them → `404`. `log` (and its count `logLines`) goes to an admin only (its error lines name LAN
+addresses).
 **`GET /streamiq/tags`** (#1038) → `200` `[{ "name", "itemIds" }]`: every tag on the gateway
 with the Jellyfin items that carry it, by name (case-insensitively). Tags are the gateway's,
 shared by every session, admin or member (`state/tags.json`).

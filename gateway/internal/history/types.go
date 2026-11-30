@@ -72,8 +72,8 @@ type AddView struct {
 	ItemID string `json:"itemId"`
 }
 
-// ReportsPath is the problem reports: POST sends one; GET answers the session user's own,
-// ?scope=household every member's (admin only).
+// ReportsPath is the problem reports: POST sends one; GET lists the session user's own,
+// ?scope=household every member's (admin only), without their bodies; ?id= answers one whole.
 const ReportsPath = "/streamiq/reports"
 
 // AddReport is the body of POST /streamiq/reports.
@@ -82,8 +82,9 @@ type AddReport struct {
 	Text string `json:"text"` // the browser's report, stored unparsed
 }
 
-// Report is one problem report a browser sent, as stored and as GET /streamiq/reports
-// answers it: its text plus the gateway's side when it arrived.
+// Report is one problem report a browser sent, as stored and as GET /streamiq/reports?id=
+// answers it: its text plus the gateway's side when it arrived. The list answers it
+// without Text and Log.
 type Report struct {
 	ID        string    `json:"id"`
 	GatewayID string    `json:"gatewayId"` // the enrollment that stored it, as on a tunnel line
@@ -97,9 +98,13 @@ type Report struct {
 	Kind           string    `json:"kind"             tstype:"'playback' | 'diagnostics'"`
 	GatewayVersion string    `json:"gatewayVersion"`
 	Health         HealthRow `json:"health"` // sampled when the report arrived, not a stored row
-	Text           string    `json:"text"`
+	Text           string    `json:"text,omitempty"`
 	// Log: the gateway's JSON log lines of the 5 minutes before it arrived, of this
 	// device's tunnels and of none (recentlog). Stored on every report, answered to an
 	// admin only: error lines name LAN addresses.
 	Log []string `json:"log,omitempty"`
+	// TextBytes and LogLines: the sizes of Text and of the Log this session may read,
+	// answered only (not stored).
+	TextBytes int `json:"textBytes,omitempty"`
+	LogLines  int `json:"logLines,omitempty"`
 }

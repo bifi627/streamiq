@@ -542,6 +542,10 @@ export function problemReports(stateDir: string): Record<string, any>[] {
     .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')))
 }
 
+/** Deletes one kept problem report, as if the gateway had pruned it. */
+export const dropProblemReport = (stateDir: string, id: string) =>
+  fs.rmSync(path.join(stateDir, 'history', `report-${id}.json`))
+
 export async function openActivity(p: Page) {
   await openHouseholds(p)
   await p.locator('li.card.hh.active').getByRole('link').click()

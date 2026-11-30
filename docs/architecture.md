@@ -232,7 +232,11 @@ tells them, the heap figure cached up to 20 minutes), the playback
 (`diag.playback`, set by the engine), then the samples, events and requests, query strings
 and emails scrubbed, the oldest lines cut to fit the 64 KiB request body. The player's
 settings menu sends it ("Report a problem", `useReport.ts`), /diagnostics sends its own
-report ("Send to gateway"). The gateway keeps it unparsed with its own side
+report ("Send to gateway"). A reload empties the rings, so during a playback `previous.ts`
+saves them to `localStorage` at most every 10 s, at once on a fatal playback error, and
+marked closed on `pagehide` (no mark = a crash, hang or power-off); a report sent within 10
+minutes of the next page load leads with that "previous run", once (#1072). A playback
+error offers "Send report"; a failed send keeps the run for the next report. The gateway keeps it unparsed with its own side
 (`history.Reports`, one file per report in `state/history/`, so a backup carries them;
 newest 20, 30 days). Activity lists them per gateway (`ProblemReports.tsx`, own / household
 like the tunnels); a row opens the gateway's side and the text, with Copy.

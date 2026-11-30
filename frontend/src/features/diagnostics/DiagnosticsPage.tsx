@@ -223,10 +223,8 @@ function ReportCard({
     setSent(
       await sendReport(
         (url, body) => viaTunnel(gatewayId, url, body),
-        async () => ({
-          kind: 'diagnostics',
-          text: await diagnosticsReport(report),
-        }),
+        'diagnostics',
+        () => diagnosticsReport(report),
       ),
     )
   }

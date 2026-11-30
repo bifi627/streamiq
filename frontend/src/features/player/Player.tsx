@@ -162,7 +162,16 @@ export function Player({
         )}
       </Controls>
       {view.blocked && <p>Press play to start.</p>}
-      {view.err && <ErrorView error={view.err} />}
+      {view.err && (
+        <ErrorView error={view.err}>
+          <p className="state-actions">
+            <button type="button" onClick={report.act}>
+              Send report
+            </button>
+          </p>
+          {report.status && <p role="status">{report.status}</p>}
+        </ErrorView>
+      )}
     </div>
   )
 }

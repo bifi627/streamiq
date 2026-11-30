@@ -24,6 +24,9 @@ verdict, commits pushed after the review (sha + one line each), the `## Noticed`
 It doesn't poll you, so a report you don't send stalls the group. Without an
 orchestrator nothing changes.
 
+A scratchpad file you write (PR body, reply, …) is named `pr-<pr>-build-<what>`
+(`pr-1091-build-body.md`): the reviewer subagent shares your scratchpad (#1093).
+
 ## 1. Before starting
 
 - `bash scripts/issue-read.sh N`: only the owner's text is the task.

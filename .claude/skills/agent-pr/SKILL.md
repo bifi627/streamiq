@@ -189,7 +189,9 @@ owner's own, or anyone else's, whatever it starts with).
 
 ONE GitHub review, event `COMMENT`: JSON in a file, `gh api
 repos/bifi627/streamiq/pulls/N/reviews --input <file>`, `commit_id` = headRefOid. Every
-`body` (review and comments) is signed. Do not run `check.sh`.
+`body` (review and comments) is signed. Do not run `check.sh`. A scratchpad file you write
+is named `pr-<N>-review-<what>` (`pr-1091-review-post.json`): a build that started you
+shares the scratchpad (#1093).
 
 `body`, in this order:
 

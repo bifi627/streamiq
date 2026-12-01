@@ -211,8 +211,9 @@ peaks per local day.
 (kept forever, #1013), never in the API or Jellyfin (its UserData keeps only the last play). The
 player posts `POST /streamiq/views` once a playback really played 10 s (`resume.ts`; the
 resume save keeps its 60 s); within 3 h of the user's last recorded view of that item the
-gateway stores nothing, the same watch (#1023; today's and yesterday's day files, checked
-under the store's lock). `/g/<id>/history` (`WatchHistory.tsx`, `views.ts`, the library
+gateway stores nothing, the same watch (#1023). The gateway reads the day files once and
+answers from memory (#1070): a view joins it after its day file has it. `/g/<id>/history`
+(`WatchHistory.tsx`, `views.ts`, the library
 home's History button) reads `GET /streamiq/views`, then the items' titles and art in
 `/Items?ids=` calls; views of an item gone from Jellyfin are left out. The item page's
 view count (#1013) reads `GET /streamiq/views?itemId=` and counts them (`viewCount`).

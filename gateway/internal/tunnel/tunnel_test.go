@@ -410,7 +410,7 @@ func TestBlockedStreamEndsOnClose(t *testing.T) {
 			})
 			d, _ := browser.CreateDataChannel("req", nil)
 			d.OnOpen(func() {
-				if err := d.SendText(`{"method":"GET","url":"/Videos/` + vid + `/hls1/main/0.ts?api_key=secret-token"}`); err != nil {
+				if err := d.SendText(`{"method":"GET","url":"/Videos/` + vid + `/hls1/main/0.ts"}`); err != nil {
 					t.Error(err)
 				}
 			})
@@ -567,7 +567,8 @@ func TestCutOffBodyEndsInError(t *testing.T) {
 	)
 	d, _ := browser.CreateDataChannel("req", nil)
 	d.OnOpen(func() {
-		if err := d.SendText(`{"method":"GET","url":"/Videos/` + vid + `/hls1/main/0.ts?api_key=secret-token"}`); err != nil {
+		frame := `{"method":"GET","url":"/Videos/` + vid + `/hls1/main/0.ts?api_key=secret-token"}`
+		if err := d.SendText(frame); err != nil {
 			t.Error(err)
 		}
 	})

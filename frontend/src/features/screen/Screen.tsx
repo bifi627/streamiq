@@ -59,8 +59,8 @@ export function ScreenPage() {
   const { gatewayId, pc, speed } = useTunnel()
   const navigate = useNavigate()
   const [play, setPlay] = useState<Play | null>(null)
-  // Why this pc's screen ended: a new pc (#598's new tunnel) registers a new
-  // screen, so an old pc's end no longer shows.
+  // Why this pc's screen ended: a new pc (a dropped tunnel's replacement)
+  // registers a new screen, so an old pc's end no longer shows.
   const [end, setEnd] = useState<{ pc: RTCPeerConnection; why: string } | null>(
     null,
   )

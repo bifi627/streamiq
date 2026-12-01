@@ -416,7 +416,7 @@ test('closing: Back on the TV ends screen mode; the phones say so, Play on… is
   ).toBeVisible()
 })
 
-// #933: the TV's tunnel drops (a network change): the screen gets a new tunnel
+// The TV's tunnel drops (a network change): the screen gets a new tunnel
 // and registers again, no "Screen mode ended" left up; Play on… finds it.
 test('a dropped tunnel: the screen registers again, Play on… finds it @player', async ({
   paired,

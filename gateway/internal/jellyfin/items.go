@@ -16,7 +16,11 @@ func (s *Setup) Missing(ctx context.Context, ids []string) ([]string, error) {
 	have := map[string]bool{}
 	err := s.signedIn(ctx, false, func(admin string) error {
 		for part := range slices.Chunk(ids, idsPerCall) {
-			var out struct{ Items []struct{ ID string `json:"Id"` } }
+			var out struct {
+				Items []struct {
+					ID string `json:"Id"`
+				}
+			}
 			if err := s.call(ctx, "GET", "/Items?ids="+strings.Join(part, ","), admin, "", &out); err != nil {
 				return err
 			}

@@ -1,5 +1,6 @@
 // A gateway log record (slog JSON: time, level, msg, then its attributes) as one
-// compact line: local time with ms, level, msg, every other field as key=value.
+// compact line: local time with ms, level, msg, every other field as key=value
+// unless msg already shows its value (a request line's path, status, ms, bytes).
 
 // One formatter: toLocaleTimeString with options builds one per call (500 lines a report).
 const time = new Intl.DateTimeFormat(undefined, {
@@ -36,11 +37,18 @@ export function logLine(raw: string) {
   if (typeof rec !== 'object' || rec === null || Array.isArray(rec)) return raw
   const { time, level, msg, ...rest } = rec as Record<string, unknown>
   if (typeof time !== 'string' || Number.isNaN(Date.parse(time))) return raw
+  const shown = new Set(
+    String(msg)
+      .split(' ')
+      .map((w) => w.replace(/:$/, '')),
+  )
   return [
     clock(time),
     level,
     msg,
-    ...Object.entries(rest).map(([k, v]) => `${k}=${value(v)}`),
+    ...Object.entries(rest)
+      .filter(([, v]) => !shown.has(String(v)))
+      .map(([k, v]) => `${k}=${value(v)}`),
   ]
     .filter((s) => s !== undefined && s !== '')
     .join(' ')

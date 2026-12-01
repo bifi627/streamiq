@@ -289,10 +289,10 @@ test('Send to gateway (#1033): a problem report on the gateway, in Activity with
   // JSON records with the session as an attribute, shown compact: local time with
   // ms, level, msg, then the attributes.
   expect(stored.log.join('\n')).toMatch(
-    /"msg":"gateway: tunnel -> 200","session":"[^"]+"/,
+    /"msg":"gateway: tunnel GET \/\S* -> 200 \d+ ms \d+ B","session":"[^"]+"/,
   )
   await expect(page.getByLabel('Gateway log')).toContainText(
-    /\d{3}\D* INFO gateway: tunnel -> 200 session=\S+/,
+    /\d{3}\D* INFO gateway: tunnel GET \/\S* -> 200 \d+ ms \d+ B session=\S+/,
   )
   // A report gone between the list and opening it (pruned): an error line.
   await page.goto(appUrl('/diagnostics'))
@@ -326,7 +326,7 @@ test("a member's problem report (#1075): stored with the gateway's log lines, an
   await expect(b.getByText('Sent', { exact: true })).toBeVisible()
   const [stored] = problemReports(gateway.stateDir)
   expect(stored.log.join('\n')).toMatch(
-    /"msg":"gateway: tunnel -> 200","session":"[^"]+"/,
+    /"msg":"gateway: tunnel GET \/\S* -> 200 \d+ ms \d+ B","session":"[^"]+"/,
   )
   await openActivity(b)
   // A member's row counts no log lines: they aren't theirs to read.

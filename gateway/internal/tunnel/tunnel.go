@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -134,6 +135,7 @@ func Serve(d *webrtc.DataChannel, root *Root, who Session, slots chan struct{}) 
 func handleReq(d *webrtc.DataChannel, root *Root, raw []byte, who Session) {
 	w := &frameWriter{d: d, hdr: http.Header{}, wait: Gate(d, who.Closed), session: who.ID}
 	st := &reqState{who: who}
+	start := time.Now()
 	defer func() {
 		defer st.run() // AfterReply: once the browser has the reply and closed the channel
 		end := `{"eof":true}`
@@ -141,10 +143,10 @@ func handleReq(d *webrtc.DataChannel, root *Root, raw []byte, who Session) {
 		case w.err != nil:
 			Log(w, w.err)
 		case w.cut:
-			Logf(who.ID, "tunnel -> %d, body cut off", w.status)
+			w.logEnd(start, ", body cut off")
 			end = `{"error":"body cut off"}` // ponytail: details stay in the log (they name LAN addresses)
 		default:
-			Logf(who.ID, "tunnel -> %d", w.status)
+			w.logEnd(start, "")
 		}
 		if err := d.SendText(end); err == nil {
 			select {
@@ -184,6 +186,9 @@ func serve(w http.ResponseWriter, h http.Handler, raw []byte, st *reqState) {
 	u, err := url.Parse(rq.URL)
 	if err != nil {
 		u = new(url.URL) // ponytail: Jellyfin's prepare re-parses RequestURI and refuses it (403)
+	}
+	if fw, ok := w.(*frameWriter); ok {
+		fw.method, fw.path = rq.Method, u.Path
 	}
 	defer func() { st.who.Use.record(rq.Method, u.Path, time.Now()) }()
 	// r.Context() ends when the channel closes or the handler returns.
@@ -301,6 +306,9 @@ type frameWriter struct {
 	cut    bool  // the body broke off: a send failed or the handler aborted
 	// session: its lines name it (recentlog picks a device's lines by it)
 	session string
+	// method, path: the request its lines name; never the query (Jellyfin's api_key is there)
+	method, path string
+	sent         int64 // body bytes sent
 }
 
 func (w *frameWriter) Header() http.Header { return w.hdr }
@@ -329,12 +337,32 @@ func (w *frameWriter) Write(b []byte) (int, error) {
 			return n, fmt.Errorf("send body: %w", err)
 		}
 		n += len(c)
+		w.sent += int64(len(c))
 		b = b[len(c):]
 	}
 	return n, nil
 }
 
 func (w *frameWriter) Flush() {}
+
+// log is a line about this request: "gateway: tunnel GET /path" + what, with the
+// request as attributes beside the session.
+func (w *frameWriter) log(level slog.Level, what string, attrs ...any) {
+	head := "gateway: tunnel"
+	attrs = append([]any{"session", w.session}, attrs...)
+	if w.method != "" {
+		head += " " + w.method + " " + w.path
+		attrs = append(attrs, "method", w.method, "path", w.path)
+	}
+	slog.Log(context.Background(), level, head+what, attrs...)
+}
+
+// logEnd is the request line: status, duration since start and body bytes sent.
+func (w *frameWriter) logEnd(start time.Time, what string) {
+	ms := time.Since(start).Milliseconds()
+	w.log(slog.LevelInfo, fmt.Sprintf(" -> %d %d ms %d B%s", w.status, ms, w.sent, what),
+		"status", w.status, "ms", ms, "bytes", w.sent)
+}
 
 // firstValues is h as the head frame carries it: one value per header (nil if none).
 func firstValues(h http.Header) map[string]string {

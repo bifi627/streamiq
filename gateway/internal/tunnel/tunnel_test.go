@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -409,7 +410,7 @@ func TestBlockedStreamEndsOnClose(t *testing.T) {
 			})
 			d, _ := browser.CreateDataChannel("req", nil)
 			d.OnOpen(func() {
-				if err := d.SendText(`{"method":"GET","url":"/Videos/` + vid + `/hls1/main/0.ts"}`); err != nil {
+				if err := d.SendText(`{"method":"GET","url":"/Videos/` + vid + `/hls1/main/0.ts?api_key=secret-token"}`); err != nil {
 					t.Error(err)
 				}
 			})
@@ -542,9 +543,10 @@ func TestRedactLimit(t *testing.T) {
 }
 
 // A body cut off upstream ends in an error frame, never the EOF frame that
-// would pass it off as complete (#263). Its log lines carry the session (#1075).
+// would pass it off as complete (#263). Its log lines carry the session (#1075), the
+// request's method and path but never its query (#1106).
 func TestCutOffBodyEndsInError(t *testing.T) {
-	logged := testwait.Logged(t)
+	logs := testwait.Logs(t)
 	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "video/mp2t")
 		w.Header().Set("Content-Length", "100000")
@@ -565,7 +567,7 @@ func TestCutOffBodyEndsInError(t *testing.T) {
 	)
 	d, _ := browser.CreateDataChannel("req", nil)
 	d.OnOpen(func() {
-		if err := d.SendText(`{"method":"GET","url":"/Videos/` + vid + `/hls1/main/0.ts"}`); err != nil {
+		if err := d.SendText(`{"method":"GET","url":"/Videos/` + vid + `/hls1/main/0.ts?api_key=secret-token"}`); err != nil {
 			t.Error(err)
 		}
 	})
@@ -610,10 +612,27 @@ func TestCutOffBodyEndsInError(t *testing.T) {
 	}
 	// Both lines are out before the end frame: the copy's error (an error line), then
 	// the request line.
-	for _, msg := range []string{"gateway: tunnel: ", "gateway: tunnel -> 200, body cut off"} {
-		if !logged("s1", msg) {
-			t.Errorf("no line %q with session s1", msg)
+	out := logs()
+	if strings.Contains(out, "secret-token") {
+		t.Errorf("the query reached the log:\n%s", out)
+	}
+	req := "gateway: tunnel GET /Videos/" + vid + "/hls1/main/0.ts"
+	var lines []map[string]any
+	for l := range strings.Lines(out) {
+		var rec map[string]any
+		if json.Unmarshal([]byte(l), &rec) == nil && rec["session"] == "s1" {
+			lines = append(lines, rec)
 		}
+	}
+	if len(lines) != 2 || !strings.HasPrefix(lines[0]["msg"].(string), req+": ") {
+		t.Fatalf("lines = %v, want the error line, then the request line", lines)
+	}
+	end := lines[1]
+	want := regexp.MustCompile(`^` + regexp.QuoteMeta(req) + ` -> 200 \d+ ms 10000 B, body cut off$`)
+	if !want.MatchString(end["msg"].(string)) || end["method"] != "GET" ||
+		end["path"] != "/Videos/"+vid+"/hls1/main/0.ts" || end["status"] != 200.0 ||
+		end["bytes"] != 10000.0 || end["ms"] == nil || lines[0]["path"] != end["path"] {
+		t.Errorf("request line = %v", end)
 	}
 }
 

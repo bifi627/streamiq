@@ -29,15 +29,9 @@ func Until(t testing.TB, timeout time.Duration, cond func() bool, msg string, ar
 // returns whether a record with msg starting with prefix and attribute session=session
 // came out yet: a line the connection's goroutines write.
 func Logged(t testing.TB) func(session, prefix string) bool {
-	var mu sync.Mutex
-	var buf bytes.Buffer
-	old := slog.Default()
-	slog.SetDefault(slog.New(slog.NewJSONHandler(lockedWriter{&mu, &buf}, nil)))
-	t.Cleanup(func() { slog.SetDefault(old) })
+	logs := Logs(t)
 	return func(session, prefix string) bool {
-		mu.Lock()
-		defer mu.Unlock()
-		for l := range strings.Lines(buf.String()) {
+		for l := range strings.Lines(logs()) {
 			var rec struct{ Msg, Session string }
 			if json.Unmarshal([]byte(l), &rec) == nil && rec.Session == session &&
 				strings.HasPrefix(rec.Msg, prefix) {
@@ -45,6 +39,21 @@ func Logged(t testing.TB) func(session, prefix string) bool {
 			}
 		}
 		return false
+	}
+}
+
+// Logs sends the slog default to a buffer for the test and returns what came out yet:
+// one JSON record per line.
+func Logs(t testing.TB) func() string {
+	var mu sync.Mutex
+	var buf bytes.Buffer
+	old := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(lockedWriter{&mu, &buf}, nil)))
+	t.Cleanup(func() { slog.SetDefault(old) })
+	return func() string {
+		mu.Lock()
+		defer mu.Unlock()
+		return buf.String()
 	}
 }
 

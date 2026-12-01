@@ -164,7 +164,7 @@ func refuse(w http.ResponseWriter, status int, err error) {
 // Log is a tunnel request's error line, with its session (w from the tunnel).
 func Log(w http.ResponseWriter, err error) {
 	if fw, ok := w.(*frameWriter); ok {
-		slog.Warn(fmt.Sprintf("gateway: tunnel: %v", err), "session", fw.session)
+		fw.log(slog.LevelWarn, fmt.Sprintf(": %v", err))
 		return
 	}
 	slog.Warn(fmt.Sprintf("gateway: tunnel: %v", err))

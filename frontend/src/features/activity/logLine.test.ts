@@ -19,6 +19,15 @@ test('a record reads compact: local time, level, msg', () => {
   )
 })
 
+test('a field the msg already shows is not repeated (#1106)', () => {
+  assert.equal(
+    logLine(
+      `{"time":"${at}","level":"INFO","msg":"gateway: tunnel GET /videos/a/hls1/main/287.mp4 -> 206 366 ms 5999050 B","session":"s1","method":"GET","path":"/videos/a/hls1/main/287.mp4","status":206,"ms":366,"bytes":5999050}`,
+    ),
+    `${local} INFO gateway: tunnel GET /videos/a/hls1/main/287.mp4 -> 206 366 ms 5999050 B session=s1`,
+  )
+})
+
 test("every other field follows as key=value: an error's detail stays", () => {
   assert.equal(
     logLine(

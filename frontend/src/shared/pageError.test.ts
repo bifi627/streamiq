@@ -6,6 +6,7 @@ import {
   rejectionLine,
   stackHead,
 } from './pageError.ts'
+import { scrub } from './problem.ts'
 
 const v8 =
   'TypeError: x is undefined\n    at f (https://a/assets/i.js:1:20)\n    at g (https://a/assets/i.js:2:5)\n    at h (x:1:1)\n    at k (x:2:2)'
@@ -49,10 +50,10 @@ test('a bare "Script error." says the browser hid the details', () => {
   )
 })
 
-test('Firefox/Safari stacks keep their frames, no header to drop', () => {
+test('Firefox/Safari frames read "fn (url)", no header to drop', () => {
   assert.equal(
-    stackHead({ stack: 'f@https://a/i.js:1:2\ng@https://a/i.js:3:4\n' }),
-    'f@https://a/i.js:1:2 | g@https://a/i.js:3:4',
+    stackHead({ stack: 'f@https://a/i.js:1:2\n@https://a/i.js:3:4\n' }),
+    'f (https://a/i.js:1:2) | https://a/i.js:3:4',
   )
   assert.equal(stackHead(undefined), '')
   assert.equal(stackHead('text'), '')
@@ -80,4 +81,21 @@ test('a failed script, stylesheet or image logs its URL without the query', () =
   )
   assert.equal(loadFailedLine({ tagName: 'VIDEO', src: 'blob:x' }), '')
   assert.equal(loadFailedLine({}), '')
+})
+
+test("a report's scrub keeps a Safari frame, not an email", () => {
+  const err = Object.assign(new Error('nope'), {
+    stack: 'render@https://app.example/assets/index-abc.js:12:34',
+  })
+  assert.equal(
+    scrub(rejectionLine(err)),
+    'unhandled: nope · render (https://app.example/assets/index-abc.js:12:34)',
+  )
+})
+
+test('a failed data: image logs no payload', () => {
+  assert.equal(
+    loadFailedLine({ tagName: 'IMG', src: 'data:image/png;base64,AAAA' }),
+    'load failed: img data:',
+  )
 })

@@ -3,7 +3,8 @@
 
 const STACK_LINES = 3 // a few lines per error keep a report far below its cap
 
-const noQuery = (url: string) => url.split('?')[0].slice(0, 200) // data: URLs are long
+const noQuery = (url: string) =>
+  url.startsWith('data:') ? 'data:' : url.split('?')[0]
 
 /** The first frames of err's stack ('' without one), joined on one line. */
 export function stackHead(err: unknown): string {
@@ -15,7 +16,18 @@ export function stackHead(err: unknown): string {
     .filter(Boolean)
   // V8 starts with "Name: message", which the line already has; Firefox/Safari frames are "fn@url".
   const frames = lines.filter((l) => l.startsWith('at ') || l.includes('@'))
-  return (frames.length ? frames : lines).slice(0, STACK_LINES).join(' | ')
+  return (frames.length ? frames : lines)
+    .slice(0, STACK_LINES)
+    .map(atForm)
+    .join(' | ')
+}
+
+// "fn@url" as "fn (url)": a report's scrub would take "fn@host.tld…" for an email.
+function atForm(frame: string) {
+  const i = frame.indexOf('@')
+  if (frame.startsWith('at ') || i < 0) return frame
+  const url = frame.slice(i + 1)
+  return i ? `${frame.slice(0, i)} (${url})` : url
 }
 
 export type PageError = {

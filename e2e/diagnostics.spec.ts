@@ -303,7 +303,7 @@ test('Send to gateway (#1033): a problem report on the gateway, in Activity with
     health: { jellyfinReachable: expect.any(Boolean) },
   })
   expect(stored.text).toMatch(
-    /^StreamIQ problem report\ntime: \d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d\ntotals: page up [\dhms ]+ · tunnel up [\dhms ]+, \d+ requests, \d+ failed · JS heap \d+ of \d+ MB\nbuild: \S+\nbrowser: .*\nscreen: .*\ncodecs: h264 .*\nsettings: quality .*\ndiagnostics: off\nnetwork: .*\nmemory: JS heap \d+ of \d+ MB · device [\d.]+ GB\npage: \/diagnostics\n\ndiagnostics \(\d+\):\nStreamIQ diagnostics\n/,
+    /^StreamIQ problem report\ntime: \d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d\ntotals: page up [\dhms ]+ · tunnel up [\dhms ]+, \d+ requests, \d+ failed · JS heap \d+ of \d+ MB\nbuild: \S+\nbrowser: .*\nscreen: .*\ncodecs: h264 .*\nsettings: quality .*\ndiagnostics: off\nrelay forced: no\nnetwork: .*\nmemory: JS heap \d+ of \d+ MB · device [\d.]+ GB\npage: \/diagnostics\n\ndiagnostics \(\d+\):\nStreamIQ diagnostics\n/,
   )
   expect(stored.text).not.toContain(user.email)
   await openActivity(page)

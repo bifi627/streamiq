@@ -567,7 +567,7 @@ func TestReadEntriesTotalCap(t *testing.T) {
 	}
 }
 
-func TestZipSkipsPrunedHistory(t *testing.T) {
+func TestZipSkipsRemovedFiles(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.Mkdir(filepath.Join(dir, historyDir), 0o700); err != nil {
 		t.Fatal(err)
@@ -577,10 +577,11 @@ func TestZipSkipsPrunedHistory(t *testing.T) {
 	}
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
-	if err := zipNamed(zw, dir, []string{historyDir + "/gone.jsonl", historyDir + "/a.jsonl"}); err != nil {
-		t.Fatalf("zipNamed with a pruned file: %v", err)
+	zipped, err := zipNamed(zw, dir, []string{"cert.pem", historyDir + "/gone.jsonl", historyDir + "/a.jsonl"})
+	if err != nil || !slices.Equal(zipped, []string{historyDir + "/a.jsonl"}) {
+		t.Fatalf("zipNamed with removed files = %v, err %v; want [%s/a.jsonl]", zipped, err, historyDir)
 	}
-	if err := zw.Close(); err != nil {
+	if err = zw.Close(); err != nil {
 		t.Fatal(err)
 	}
 	zr, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))

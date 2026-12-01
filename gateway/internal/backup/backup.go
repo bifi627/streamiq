@@ -101,27 +101,20 @@ func zipState(zw *zip.Writer, dir string) error {
 	if err != nil {
 		return err
 	}
-	have := 0
+	var names []string
 	for _, e := range entries {
-		if !e.Type().IsRegular() || slices.Contains(skip, e.Name()) || temp(e.Name()) {
-			continue
-		}
-		b, err := os.ReadFile(filepath.Join(dir, e.Name()))
-		if err != nil {
-			return err
-		}
-		if err := checkJSON(e.Name(), b); err != nil {
-			return err
-		}
-		if err := zipBytes(zw, e.Name(), b); err != nil {
-			return err
-		}
-		if slices.Contains(required, e.Name()) {
-			have++
+		if e.Type().IsRegular() && !slices.Contains(skip, e.Name()) {
+			names = append(names, e.Name())
 		}
 	}
-	if have != len(required) {
-		return fmt.Errorf("%s has no gateway identity (%s): nothing to back up", dir, strings.Join(required, ", "))
+	zipped, err := zipNamed(zw, dir, names)
+	if err != nil {
+		return err
+	}
+	for _, r := range required {
+		if !slices.Contains(zipped, r) {
+			return fmt.Errorf("%s has no gateway identity (%s): nothing to back up", dir, strings.Join(required, ", "))
+		}
 	}
 	return zipHistory(zw, dir)
 }
@@ -132,12 +125,16 @@ func zipHistory(zw *zip.Writer, dir string) error {
 	if err != nil {
 		return err
 	}
-	return zipNamed(zw, dir, names)
+	_, err = zipNamed(zw, dir, names)
+	return err
 }
 
-// zipNamed adds the files named (slash paths under dir) but temp ones. One gone
-// by now is skipped: the history and report prunes delete listed files.
-func zipNamed(zw *zip.Writer, dir string, names []string) error {
+// zipNamed adds the files named (slash paths under dir) but temp ones, fails on
+// a cut-short JSON file (checkJSON), and returns the names it added. One gone by
+// now is skipped: the history and report prunes and the identity migration
+// delete files a backup has listed.
+func zipNamed(zw *zip.Writer, dir string, names []string) ([]string, error) {
+	var zipped []string
 	for _, n := range names {
 		if temp(n) {
 			continue
@@ -146,13 +143,17 @@ func zipNamed(zw *zip.Writer, dir string, names []string) error {
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		} else if err != nil {
-			return err
+			return nil, err
+		}
+		if err := checkJSON(n, b); err != nil {
+			return nil, err
 		}
 		if err := zipBytes(zw, n, b); err != nil {
-			return err
+			return nil, err
 		}
+		zipped = append(zipped, n)
 	}
-	return nil
+	return zipped, nil
 }
 
 // historyFiles names the regular files in dir's historyDir as their entries

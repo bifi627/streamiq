@@ -63,6 +63,12 @@ export function setQuality(q: Quality) {
   }
 }
 
+/** Untrusted network: every tunnel over the TLS 443 relay, never direct
+ * (relay.ts forcing). */
+const UNTRUSTED_KEY = 'streamiq.settings.untrusted'
+export const untrustedOn = () => flag(UNTRUSTED_KEY)
+export const setUntrusted = (on: boolean) => setFlag(UNTRUSTED_KEY, on)
+
 /** Autoplay: the next episode after a countdown at the end (NextCard.tsx);
  * on unless turned off. */
 const AUTOPLAY_OFF_KEY = 'streamiq.settings.autoplayOff'

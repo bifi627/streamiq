@@ -73,9 +73,21 @@ test('report: optional lines only when set, test block or "not run"', () => {
 })
 
 test('relayForcedLine: a gateway with its relay off skips the forced relay', () => {
-  assert.equal(relayForcedLine(false, 'yes'), 'relay forced: yes')
+  assert.equal(relayForcedLine(false, 'yes'), 'relay forced: yes (Force relay)')
   assert.equal(
-    relayForcedLine(true, 'yes'),
+    relayForcedLine(true, 'no'),
     'relay forced: skipped (relay off for this gateway)',
+  )
+})
+
+test('relayForcedLine: Untrusted network is named apart from Force relay, and never skipped', () => {
+  for (const off of [false, true])
+    assert.equal(
+      relayForcedLine(off, 'untrusted'),
+      'relay forced: untrusted network (Settings)',
+    )
+  assert.equal(
+    relayForcedLine(false, 'tls'),
+    'relay forced: tls (Force relay over TLS)',
   )
 })

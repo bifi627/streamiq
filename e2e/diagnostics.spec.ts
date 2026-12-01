@@ -1,7 +1,8 @@
 // Diagnostics, on a paired browser with its own gateway
 // (fixtures.ts `paired`): the dock on the library (bar, request table + log,
 // stays open), the /diagnostics report with its probe and connection test (direct
-// with its line in the gateway's history, forced relay), the dock's Force relay over
+// with its line in the gateway's history, forced relay), Untrusted network (the Settings
+// switch; no TLS 443 relay fails, never direct), the dock's Force relay over
 // a real library tunnel with the badge, the dock's once-a-second pacing and its instant
 // toggles, Copy report, Send to gateway (a problem report and its diagnostics line,
 // then in Activity: a row with its sizes, opened it loads with its Copy and the gateway's
@@ -209,6 +210,41 @@ test('report, forced relay: relayed (TURN), relay row @diagnostics', async ({
     /relay forced: yes[\s\S]*relay: available[\s\S]*path: relayed \(TURN\) over udp/,
   )
   expect(row, JSON.stringify(row)).toMatchObject({ relay: true, failure: null })
+})
+
+// The e2e coturn has no TLS: the case where the broker gives no TLS 443 relay.
+test('Untrusted network (#1107): the Settings switch stays; without a TLS 443 relay the tunnel fails naming it, never direct @diagnostics', async ({
+  paired,
+}) => {
+  const { page, user } = paired
+  const [{ id }] = await user.api<{ id: string }[]>('/gateways')
+  await page.goto(appUrl('/settings'))
+  await page.locator('summary', { hasText: 'Network' }).click()
+  await expect(
+    page.getByText(
+      /network can't see your home's address\. Every stream passes Cloudflare's relay, which can't see what you watch but sees both IP addresses\. Streams may be slower/,
+    ),
+  ).toBeVisible()
+  const box = page.getByLabel('Untrusted network', { exact: true })
+  await expect(box).not.toBeChecked() // off by default
+  await box.check()
+  await page.reload()
+  await page.locator('summary', { hasText: 'Network' }).click()
+  await expect(box).toBeChecked()
+
+  await page.goto(appUrl(`/g/${id}`))
+  await expect(
+    page.getByText(
+      /^Untrusted network is on in Settings, and no relay over TLS \(443\)/,
+    ),
+  ).toBeVisible({ timeout: 30_000 })
+  await page.goto(appUrl('/diagnostics'))
+  await page.getByRole('button', { name: 'Test connection' }).click()
+  await expect(report(page)).toContainText(
+    /relay forced: untrusted network \(Settings\)[\s\S]*relay: unavailable \(no TURN server on TLS 443 from the broker\)[\s\S]*Untrusted network/,
+    { timeout: 30_000 },
+  )
+  await expect(report(page)).not.toContainText('path:')
 })
 
 // Buttons, not ?relay / ?debug: a TV can't edit the URL.

@@ -286,6 +286,26 @@ gateway relay off
 Then such a browser can't connect at all; it says "This gateway allows direct
 connections only". `gateway relay on` allows the relay again.
 
+### On a network you don't trust
+
+The stream itself is end-to-end encrypted on every route. What a network between your
+browser and the gateway can still see is metadata:
+
+- **Untrusted network off** (the default): a direct connection shows that network your
+  home's IP address and WebRTC traffic (STUN, DTLS) going to it, plus its timing and size.
+  A relayed one shows Cloudflare's address instead.
+- **Untrusted network on** (Settings → Network, per browser): every connection goes
+  through Cloudflare's relay over TLS on port 443, so that network sees only two ordinary
+  TLS connections, one to the web app and one to Cloudflare, with their timing and size,
+  and never your home's address. It also gets through networks that block UDP.
+
+What it costs: Cloudflare relays only encrypted traffic and can't see what you watch,
+but it sees both IP addresses and the size of every stream from that browser. So switch
+it on in a hotel, a café or on someone else's Wi-Fi, where you trust that network less than
+Cloudflare, not at home, where it gains nothing and streams may be slower. It never
+falls back to a direct connection: with no TLS relay, or on a gateway whose relay is off,
+that browser doesn't connect and says why.
+
 ## A second gateway on the same machine
 
 To keep libraries apart (say private media and shared media), install a second

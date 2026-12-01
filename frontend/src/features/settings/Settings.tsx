@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type ReactNode } from 'react'
+import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { PageBar } from '../../shared/PageBar'
 import { Chevron } from '../../shared/Chevron'
@@ -13,7 +13,9 @@ import {
   onLastGateway,
   onTv,
   setLastGateway,
+  setUntrusted,
   tvOn,
+  untrustedOn,
 } from '../../shared/settings'
 import {
   membershipLabel,
@@ -76,6 +78,18 @@ export function Settings() {
             </p>
           </li>
         </Category>
+        <Category name="Network">
+          <li>
+            <UntrustedToggle />
+            <p className="muted">
+              For a hotel, café or other network you don't trust: that network
+              can't see your home's address. Every stream passes Cloudflare's
+              relay, which can't see what you watch but sees both IP addresses.
+              Streams may be slower, and at home it gains nothing. This device
+              only.
+            </p>
+          </li>
+        </Category>
         <Category name="Diagnostics">
           <li>
             <DiagnosticsToggle />
@@ -93,6 +107,24 @@ export function Settings() {
         </Category>
       </ul>
     </section>
+  )
+}
+
+// Applies from the next tunnel (connect.ts reads it at each connect).
+function UntrustedToggle() {
+  const [on, setOn] = useState(untrustedOn)
+  return (
+    <label className="setting">
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => {
+          setUntrusted(e.target.checked)
+          setOn(e.target.checked)
+        }}
+      />{' '}
+      Untrusted network
+    </label>
   )
 }
 

@@ -151,6 +151,9 @@ is not a status log: open work lives in `gh issue list`, history in git.
   random `gateways.relay_tag` as `customIdentifier` (relay usage, below). Cloudflare in prod; coturn in dev via TURN REST
   (`STREAMIQ_TURN_SECRET`). `?relay` forces the relay path; `?relay=tls` keeps only the
   `turns:…:443` URLs (TLS 443 relay, #576: checked by the prod smoke only, local coturn has no TLS).
+  The **Untrusted network** setting (Settings → Network, per device, #1107) forces that TLS 443
+  path for every tunnel of the browser and never goes direct, also not to a relay-off gateway;
+  its badge is "Relayed · untrusted network" and the reports name it apart from Force relay.
 
 ## Tunnel history
 

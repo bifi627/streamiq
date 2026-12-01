@@ -1,5 +1,7 @@
 // The /diagnostics report (DiagnosticsPage.tsx wires it): plain lines, no
 // email, no IPs.
+import { forcedLabel } from '../pairing/relay.ts'
+import type { Forced } from '../gateways/connection.ts'
 
 export type Test = { lines: string[]; failed?: string }
 
@@ -11,9 +13,10 @@ export const gatewayLabel = (
   g: { id: string; name: string | null; online: boolean } | undefined,
 ) => (g ? `${g.name ?? g.id}${g.online ? '' : ' (offline)'}` : 'none')
 
-/** The report's `relay forced:` line; a gateway with its relay off skips it. */
-export const relayForcedLine = (relayOff: boolean, forced: string) =>
-  `relay forced: ${relayOff ? 'skipped (relay off for this gateway)' : forced}`
+/** The report's `relay forced:` line; a gateway with its relay off skips a
+ * diagnostic one, never Untrusted network's. */
+export const relayForcedLine = (relayOff: boolean, forced: Forced) =>
+  `relay forced: ${relayOff && forced !== 'untrusted' ? 'skipped (relay off for this gateway)' : forcedLabel(forced)}`
 
 /** The throughput test's line; Auto caps at 70 % of it. */
 export const throughputLine = (mbps: number, dataSaver: boolean) =>

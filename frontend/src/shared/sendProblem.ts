@@ -10,7 +10,10 @@ import {
   quality,
   rawOn,
   tvOn,
+  untrustedOn,
 } from './settings'
+import { forcedOf } from '../features/pairing/connect'
+import { forcedLabel } from '../features/pairing/relay'
 import { describe, probe } from '../features/player/profile'
 import {
   WINDOW_MS,
@@ -50,8 +53,10 @@ async function head(pc: RTCPeerConnection) {
       saving: dataSaverOn(),
       raw: rawOn(),
       tv: tvOn(),
+      untrusted: untrustedOn(),
     },
     diagnostics: diagState(),
+    forced: forcedLabel(forcedOf(pc)),
     network: netInfo(),
     memory: {
       heap,

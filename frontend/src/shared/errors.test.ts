@@ -107,6 +107,8 @@ test('every kind: a message and the buttons it shows', () => {
     'gateway-busy': ['retry'],
     'ice-failed': ['retry'],
     'direct-only': ['retry'],
+    'untrusted-no-tls': ['retry'],
+    'untrusted-relay-off': ['gateways'], // retry can't help: two settings disagree
     'not-paired': ['pair'],
     'pin-mismatch': ['pair'],
     'code-mismatch': ['pair'],

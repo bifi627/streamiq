@@ -262,9 +262,6 @@ export const debugOn = () => q().has('debug') || flag('debug')
 export const relayTlsOn = () => q().get('relay') === 'tls' || flag('relayTls')
 /** Relay forced; TLS-only implies it. */
 export const relayOn = () => q().has('relay') || flag('relay') || relayTlsOn()
-/** The report's `relay forced:` value. */
-export const relayForced = () =>
-  relayTlsOn() ? 'tls' : relayOn() ? 'yes' : 'no'
 /** "Force relay" off also drops TLS-only, which implies it. */
 export function setRelay(on: boolean) {
   if (!on) setFlag('relayTls', false)

@@ -1,5 +1,5 @@
 // The diagnostics line of an uncaught error, a rejection or a failed load: where it
-// came from, so a problem report from a TV says more than the message (#1111).
+// came from, so a problem report from a TV says more than the message.
 
 const STACK_LINES = 3 // a few lines per error keep a report far below its cap
 

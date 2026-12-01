@@ -59,7 +59,12 @@ export function ScreenPage() {
   const { gatewayId, pc, speed } = useTunnel()
   const navigate = useNavigate()
   const [play, setPlay] = useState<Play | null>(null)
-  const [ended, setEnded] = useState<string | null>(null)
+  // Why this pc's screen ended: a new pc (#598's new tunnel) registers a new
+  // screen, so an old pc's end no longer shows.
+  const [end, setEnd] = useState<{ pc: RTCPeerConnection; why: string } | null>(
+    null,
+  )
+  const ended = end?.pc === pc ? end.why : null
   const players = useRef(new Set<(c: ScreenCommand) => void>())
   // Commands between a play and its Player's subscribe, replayed to it
   // (StrictMode subscribes twice in one commit); then null: live only.
@@ -129,7 +134,7 @@ export function ScreenPage() {
       },
       (why) => {
         event(`screen: ended (${why})`)
-        setEnded(why)
+        setEnd({ pc, why })
       },
     )
     return () => {

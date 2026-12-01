@@ -116,7 +116,7 @@ func swap(exe, keep string, task bool, stop func(exe string), start func() error
 		stop(exe)
 	}
 	kept := filepath.Join(keep, filepath.Base(exe))
-	err := update.Swap(exe, exe+".new", kept)
+	err := update.Swap(exe, exe+".new", kept, 0)
 	if err == nil {
 		if perr := update.Prune(filepath.Dir(exe)); perr != nil { // the update itself is done
 			fmt.Fprintln(os.Stderr, "gateway: removing old backups:", perr)
@@ -200,7 +200,8 @@ func rollback(ctx context.Context, exe string) error {
 	if err = c.Run(); err != nil {
 		return fmt.Errorf("restoring the state with %s: %w (nothing changed; start the gateway again)", kept, err)
 	}
-	if err = update.Swap(exe, kept, exe+".old"); err != nil {
+	// the restore process just exited: Windows may still hold its exe (or a scanner opens it)
+	if err = update.Swap(exe, kept, exe+".old", 5*time.Second); err != nil {
 		return fmt.Errorf(
 			"the state of %s is restored, but its binary could not be put back: %w (copy %s over %s by hand)",
 			prev,

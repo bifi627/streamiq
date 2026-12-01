@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 // Write replaces path with b: a temp file of its own beside it, fsync, rename.
@@ -69,3 +70,6 @@ func Load(path string, v any) error {
 	}
 	return nil
 }
+
+// rename is Write's; a test makes it fail.
+var rename = func(from, to string) error { return Rename(from, to, time.Second) }

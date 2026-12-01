@@ -26,6 +26,12 @@ test('a field the msg already shows is not repeated (#1106)', () => {
     ),
     `${local} INFO gateway: tunnel GET /videos/a/hls1/main/287.mp4 -> 206 366 ms 5999050 B session=s1`,
   )
+  assert.equal(
+    logLine(
+      `{"time":"${at}","level":"WARN","msg":"gateway: tunnel GET /x: refused","session":"s1","method":"GET","path":"/x"}`,
+    ),
+    `${local} WARN gateway: tunnel GET /x: refused session=s1`,
+  )
 })
 
 test("every other field follows as key=value: an error's detail stays", () => {

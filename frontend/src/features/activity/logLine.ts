@@ -37,7 +37,11 @@ export function logLine(raw: string) {
   if (typeof rec !== 'object' || rec === null || Array.isArray(rec)) return raw
   const { time, level, msg, ...rest } = rec as Record<string, unknown>
   if (typeof time !== 'string' || Number.isNaN(Date.parse(time))) return raw
-  const shown = new Set(String(msg).split(' '))
+  const shown = new Set(
+    String(msg)
+      .split(' ')
+      .map((w) => w.replace(/:$/, '')),
+  )
   return [
     clock(time),
     level,

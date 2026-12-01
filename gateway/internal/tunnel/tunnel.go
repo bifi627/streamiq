@@ -142,6 +142,7 @@ func handleReq(d *webrtc.DataChannel, root *Root, raw []byte, who Session) {
 		switch {
 		case w.err != nil:
 			Log(w, w.err)
+			w.logEnd(start, "") // a refusal has a request line too: its status, matched by duration
 		case w.cut:
 			w.logEnd(start, ", body cut off")
 			end = `{"error":"body cut off"}` // ponytail: details stay in the log (they name LAN addresses)
@@ -188,7 +189,7 @@ func serve(w http.ResponseWriter, h http.Handler, raw []byte, st *reqState) {
 		u = new(url.URL) // ponytail: Jellyfin's prepare re-parses RequestURI and refuses it (403)
 	}
 	if fw, ok := w.(*frameWriter); ok {
-		fw.method, fw.path = rq.Method, u.Path
+		fw.method, fw.path = rq.Method, u.EscapedPath() // escaped: a %0A stays on its line
 	}
 	defer func() { st.who.Use.record(rq.Method, u.Path, time.Now()) }()
 	// r.Context() ends when the channel closes or the handler returns.

@@ -176,7 +176,7 @@ test('relay switch: off over the tunnel, mirrored by the API; direct only after 
     page.getByText(/^This gateway allows direct connections only/),
   ).toBeVisible()
   // Untrusted network never goes direct, not even for a relay-off gateway:
-  // neither the gateway page, the badge's check nor Test connection (#1107).
+  // neither the gateway page, the badge's check nor Test connection.
   await page.evaluate(() =>
     localStorage.setItem('streamiq.settings.untrusted', '1'),
   )

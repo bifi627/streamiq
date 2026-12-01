@@ -31,9 +31,19 @@ test('look: the TLS-only variant says so, same label and icon', () => {
   )
 })
 
-test('look: every route has its own icon', () => {
-  const icons = (['lan', 'direct', 'relay', 'forced'] as const).map(
-    (r) => look(r, '').icon,
+test('look: Untrusted network has its own label and points to Settings, not Diagnostics', () => {
+  const l = look('untrusted', ' · 3.0 MB relayed')
+  assert.equal(l.label, 'Relayed · untrusted network')
+  assert.match(
+    l.explain,
+    /3\.0 MB relayed · turn it off in Settings → Network → Untrusted network$/,
   )
+  assert.doesNotMatch(l.explain, /Diagnostics|\?relay/)
+})
+
+test('look: every route has its own icon', () => {
+  const icons = (
+    ['lan', 'direct', 'relay', 'forced', 'untrusted'] as const
+  ).map((r) => look(r, '').icon)
   assert.equal(new Set(icons).size, icons.length)
 })

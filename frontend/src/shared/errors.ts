@@ -24,6 +24,8 @@ export type Kind =
   | 'gateway-busy' // the gateway refused for now: too many unauthenticated connections, or its pairing slots are taken
   | 'ice-failed'
   | 'direct-only' // ICE failed to a gateway whose relay is off
+  | 'untrusted-no-tls' // Untrusted network on, and the broker gave no TLS 443 relay
+  | 'untrusted-relay-off' // Untrusted network on, and the gateway's relay is off
   | 'not-paired'
   | 'pin-mismatch'
   | 'code-mismatch' // the user said the gateway shows a different comparison code
@@ -199,6 +201,18 @@ export function describe(e: AppError): {
         message:
           'This gateway allows direct connections only, and no direct connection reached it.',
         actions: ['retry'],
+      }
+    case 'untrusted-no-tls':
+      return {
+        message:
+          "Untrusted network is on in Settings, and no relay over TLS (443) was available, so this browser didn't connect: with that setting on it never connects directly. Try again, or turn it off in Settings → Network.",
+        actions: ['retry'],
+      }
+    case 'untrusted-relay-off':
+      return {
+        message:
+          "Untrusted network is on in Settings, but this gateway's relay is off (Allow the relay (TURN) on its gateway page), so this browser didn't connect: with that setting on it never connects directly. Turn one of them around to connect.",
+        actions: ['retry', 'gateways'],
       }
     case 'not-paired':
       return {

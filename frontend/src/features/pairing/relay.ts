@@ -1,5 +1,6 @@
 // A broker that couldn't issue a TURN credential sends STUN only, and a
 // forced relay (or a network that needs one) then fails like a network problem.
+import type { Forced } from '../gateways/connection.ts'
 
 const NO_TURN = 'no TURN server from the broker'
 const NO_TLS_TURN = 'no TURN server on TLS 443 from the broker'
@@ -45,3 +46,23 @@ export function relayServers(
 /** The diagnostics report line for a session's relay. */
 export const relayLine = (noTurn: string) =>
   `relay: ${noTurn === DIRECT_ONLY ? `off (${noTurn})` : noTurn ? `unavailable (${noTurn})` : 'available'}`
+
+/** How a tunnel opens. Untrusted network (Settings) wins over everything and
+ * ignores `direct`: it never goes direct. The diagnostic Force relay
+ * (`?relay`, `?relay=tls`, the toggles) gives way to a gateway whose relay is off. */
+export const forcing = (
+  untrusted: boolean,
+  relay: boolean,
+  tls: boolean,
+  direct: boolean,
+): Forced =>
+  untrusted ? 'untrusted' : direct || !relay ? 'no' : tls ? 'tls' : 'yes'
+
+/** The `relay forced:` value of the reports. */
+export const forcedLabel = (f: Forced) =>
+  ({
+    no: 'no',
+    yes: 'yes (Force relay)',
+    tls: 'tls (Force relay over TLS)',
+    untrusted: 'untrusted network (Settings)',
+  })[f]

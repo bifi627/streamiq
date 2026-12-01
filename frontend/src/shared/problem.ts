@@ -69,8 +69,10 @@ export type Identity = {
     saving: boolean // what Automatic decided
     raw: boolean
     tv: boolean
+    untrusted: boolean
   }
   diagnostics: string // off / on, collapsed / on, open
+  forced: string // how the report's tunnel was opened (relay.ts forcedLabel)
   network?: { type?: string; effectiveType?: string; saveData?: boolean }
   memory: Memory
   page: string
@@ -113,8 +115,9 @@ export function identity(i: Identity) {
     `browser: ${i.browser}`,
     `screen: ${i.screen}`,
     `codecs: ${i.codecs}`,
-    `settings: quality ${s.quality} · compatible mode ${onOff(s.compatible)} · data saver ${s.dataSaver} (${onOff(s.saving)}) · raw ${onOff(s.raw)} · TV mode ${onOff(s.tv)}`,
+    `settings: quality ${s.quality} · compatible mode ${onOff(s.compatible)} · data saver ${s.dataSaver} (${onOff(s.saving)}) · raw ${onOff(s.raw)} · TV mode ${onOff(s.tv)} · untrusted network ${onOff(s.untrusted)}`,
     `diagnostics: ${i.diagnostics}`,
+    `relay forced: ${i.forced}`,
     `network: ${net.join(' · ') || 'not told'}`,
     memoryLine(i.memory),
     `page: ${i.page.split('?')[0]}`,

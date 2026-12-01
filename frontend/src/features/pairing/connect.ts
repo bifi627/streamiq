@@ -30,7 +30,8 @@ import {
   type ClientKey,
 } from './store'
 import { sharer } from './shared'
-import { relayLine } from './relay'
+import { forcing, relayLine } from './relay'
+import { untrustedOn } from '../../shared/settings'
 import { AppError } from '../../shared/errors'
 import type { Forced } from '../gateways/connection'
 import type { BrowserMessage } from '../../generated/protocol'
@@ -74,7 +75,8 @@ export type Confirm = (matches: boolean) => void
  * unpaired browser starts pairing and onCode receives the code to compare; a
  * pairing resolves only once the gateway approved and confirm(true) was called.
  * An aborted signal closes the attempt: the gateway frees its pairing slot.
- * direct: ignore a forced relay (a gateway whose relay is off).
+ * direct: ignore a diagnostic forced relay (a gateway whose relay is off);
+ * Untrusted network ignores direct.
  */
 export async function connect(
   gatewayId: string,
@@ -82,7 +84,8 @@ export async function connect(
   signal?: AbortSignal,
   direct = false,
 ): Promise<Session> {
-  const force = !direct && relayOn()
+  const forced = forcing(untrustedOn(), relayOn(), relayTlsOn(), direct)
+  const force = forced !== 'no'
   const [key, pin, token] = await Promise.all([
     clientKey(),
     getPin(gatewayId),
@@ -92,11 +95,11 @@ export async function connect(
   // ICE servers arrive with the broker's `ready`: this session's own TURN
   // credential, revoked when the session ends.
   const pc = new RTCPeerConnection({
-    // Diagnostic: `?relay` or the diagnostics panel's toggle forces the TURN path;
-    // `?relay=tls` or its TLS toggle keeps only the `turns:` servers.
+    // Untrusted network, `?relay` or the diagnostics toggle force the TURN path;
+    // that setting, `?relay=tls` or its TLS toggle keep only the `turns:` servers.
     iceTransportPolicy: force ? 'relay' : 'all',
   })
-  forcedBy.set(pc, !force ? 'no' : relayTlsOn() ? 'tls' : 'yes')
+  forcedBy.set(pc, forced)
   tunnelOpened(pc)
   // addEventListener: the handlers below own the on* properties.
   pc.addEventListener('connectionstatechange', () => pcState(pc))
@@ -196,7 +199,8 @@ export async function connect(
       pin,
       pairing: !!onCode,
       forceRelay: force,
-      relayTls: force && relayTlsOn(),
+      relayTls: forced === 'tls' || forced === 'untrusted',
+      untrusted: forced === 'untrusted',
     })
     let queue = Promise.resolve()
     function dispatch(ev: Event) {
@@ -227,7 +231,7 @@ export async function connect(
  * Diagnostics and Pairing call connect() for a fresh one. */
 const shared = sharer(
   (id) => connect(id),
-  () => `${relayOn()}/${relayTlsOn()}`,
+  () => `${relayOn()}/${relayTlsOn()}/${untrustedOn()}`,
 )
 export const share = shared.share
 export const dropShared = shared.drop

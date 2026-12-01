@@ -1,9 +1,11 @@
 // The shell badge's connection type. No imports, so node --test runs it.
 
-export type Route = 'lan' | 'direct' | 'relay' | 'forced' | 'forcedTls'
+export type Route =
+  'lan' | 'direct' | 'relay' | 'forced' | 'forcedTls' | 'untrusted'
 
-/** How a tunnel was opened: Force relay off, on, or on over TLS only. */
-export type Forced = 'no' | 'yes' | 'tls'
+/** How a tunnel was opened: Force relay off, on, or on over TLS only, or by
+ * the Untrusted network setting (TLS only too). */
+export type Forced = 'no' | 'yes' | 'tls' | 'untrusted'
 
 /** A gateway's connection type as last seen this page load: the shell's
  * one check or the library's live tunnel. mb: relayed so far, live only. */
@@ -25,7 +27,14 @@ export const routeOf = (
     ? lan
       ? 'lan'
       : 'direct'
-    : ({ no: 'relay', yes: 'forced', tls: 'forcedTls' } as const)[forced]
+    : (
+        {
+          no: 'relay',
+          yes: 'forced',
+          tls: 'forcedTls',
+          untrusted: 'untrusted',
+        } as const
+      )[forced]
 
 /** What follows the gateway's dot: nothing unless it is online, then
  * "Checking…" until a check or the library's tunnel answers. */
@@ -37,7 +46,8 @@ export const isRoute = (part: ReturnType<typeof connPart>): part is Route =>
   part === 'direct' ||
   part === 'relay' ||
   part === 'forced' ||
-  part === 'forcedTls'
+  part === 'forcedTls' ||
+  part === 'untrusted'
 
 /** What the shell badge names: the gateway only when its household
  * has more than one, the household's initial only when the user is in more

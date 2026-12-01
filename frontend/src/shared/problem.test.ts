@@ -67,8 +67,10 @@ const me: Identity = {
     saving: true,
     raw: true,
     tv: true,
+    untrusted: true,
   },
   diagnostics: 'on, open',
+  forced: 'untrusted network (Settings)',
   network: { type: 'cellular', effectiveType: '4g', saveData: true },
   memory: {
     heap: { usedJSHeapSize: 34.4 * 2 ** 20, jsHeapSizeLimit: 4096 * 2 ** 20 },
@@ -86,13 +88,14 @@ test('every report starts with the identity block', () => {
     'browser: Mozilla/5.0 (Linux; Android 9) TV Bro',
     'screen: 1920x1080 @1x, window 1920x1080',
     'codecs: h264 high · hevc',
-    'settings: quality Source · compatible mode off · data saver Automatic (on) · raw on · TV mode on',
+    'settings: quality Source · compatible mode off · data saver Automatic (on) · raw on · TV mode on · untrusted network on',
     'diagnostics: on, open',
+    'relay forced: untrusted network (Settings)',
     'network: cellular · effective 4g · save-data',
     'memory: JS heap 34 of 4096 MB · device 2 GB',
     'page: /gateways/g1/play/x',
   ])
-  assert.equal(identity({ ...me, network: undefined })[9], 'network: not told')
+  assert.equal(identity({ ...me, network: undefined })[10], 'network: not told')
 })
 
 test('the memory line says what the browser tells, `not told` for none', () => {

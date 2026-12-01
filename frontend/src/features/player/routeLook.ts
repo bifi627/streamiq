@@ -13,6 +13,16 @@ const forced = (tls: boolean, relayed: string) => ({
   explain: `This connection was opened with Force relay${tls ? ' over TLS (443)' : ''} on in this browser, so the stream passes an encrypted relay that can't see it${relayed} · turn it off in Diagnostics → Force relay (TURN), or drop ?relay from the address`,
 })
 
+// Untrusted network (Settings): named apart from a diagnostic Force relay.
+const untrusted = (relayed: string) => ({
+  label: 'Relayed · untrusted network',
+  // the relay path under a padlock
+  icon:
+    ends(16) +
+    'M5.3 14.5 9 10M15 10l3.7 4.5M9 6h6v5H9zM10.5 6V4.5a1.5 1.5 0 0 1 3 0V6',
+  explain: `Untrusted network is on for this device, so the stream passes an encrypted relay over TLS (443) that can't see it, and this network can't see your home's address${relayed} · turn it off in Settings → Network → Untrusted network`,
+})
+
 /** The badge's label, icon path and explanation; relayed: the MB part or ''. */
 export function look(route: Route, relayed: string) {
   switch (route) {
@@ -41,5 +51,7 @@ export function look(route: Route, relayed: string) {
     case 'forced':
     case 'forcedTls':
       return forced(route === 'forcedTls', relayed)
+    case 'untrusted':
+      return untrusted(relayed)
   }
 }

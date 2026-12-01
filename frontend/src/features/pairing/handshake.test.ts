@@ -23,6 +23,7 @@ const init = (over: Partial<Init> = {}): State =>
     pairing: false,
     forceRelay: false,
     relayTls: false,
+    untrusted: false,
     ...over,
   })
 
@@ -326,6 +327,24 @@ test('the data channel closing', async (t) => {
   await t.test('before resolve: gateway-refused', () => {
     const r = run(proven(), { on: 'channelClose' })
     assert.equal(failure(r.fx)?.kind, 'gateway-refused')
+  })
+})
+
+test('Untrusted network: no relay fails at ready, naming the setting, never direct', async (t) => {
+  const on = { forceRelay: true, relayTls: true, untrusted: true }
+  await t.test('no TLS 443 relay', () => {
+    const r = run(init(on), broker({ type: 'ready', iceServers: TURN }))
+    assert.deepEqual(kinds(r.fx), ['relayLine', 'fail'])
+    assert.equal(failure(r.fx)?.kind, 'untrusted-no-tls')
+    assert.match(failure(r.fx)?.message ?? '', /forced by Untrusted network/)
+  })
+  await t.test('relay off at the gateway', () => {
+    const r = run(
+      init(on),
+      broker({ type: 'ready', iceServers: STUN, relayOff: true }),
+    )
+    assert.deepEqual(kinds(r.fx), ['relayLine', 'fail'])
+    assert.equal(failure(r.fx)?.kind, 'untrusted-relay-off')
   })
 })
 

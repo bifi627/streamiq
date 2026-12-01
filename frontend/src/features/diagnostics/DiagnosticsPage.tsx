@@ -7,7 +7,6 @@ import { useNavigate } from '@tanstack/react-router'
 import {
   diag,
   relayOn,
-  relayForced,
   relayTlsOn,
   setFlag,
   setRelay,
@@ -16,7 +15,8 @@ import {
 } from '../../shared/diag'
 import { copyText } from '../../shared/clipboard'
 import { pairInfo, pathLine } from '../../shared/stats'
-import { dataSaverOn } from '../../shared/settings'
+import { dataSaverOn, untrustedOn } from '../../shared/settings'
+import { forcing } from '../pairing/relay'
 import { connect } from '../pairing/connect'
 import { isKind } from '../../shared/errors'
 import { useGateways, withTunnel } from '../gateways/api'
@@ -61,7 +61,10 @@ export function DiagnosticsPage() {
     setRunning(true)
     const lines = [
       `tested: ${new Date().toLocaleString()}`,
-      relayForcedLine(direct, relayForced()),
+      relayForcedLine(
+        direct,
+        forcing(untrustedOn(), relayOn(), relayTlsOn(), direct),
+      ),
     ]
     const show = (failed?: string) => setTest({ lines: [...lines], failed })
     show()

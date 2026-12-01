@@ -1,6 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { hasTurn, relayLine, relayServers, tlsOnly } from './relay.ts'
+import {
+  forcedLabel,
+  forcing,
+  hasTurn,
+  relayLine,
+  relayServers,
+  tlsOnly,
+} from './relay.ts'
 
 const stun = { urls: 'stun:stun.l.google.com:19302' }
 
@@ -88,4 +95,38 @@ test('tlsOnly: no turns: URL on 443 → no servers (no fallback)', () => {
   assert.deepEqual(tlsOnly([{ urls: 'turns:t:443' }]), [
     { urls: ['turns:t:443'] },
   ])
+})
+
+test('forcing: Untrusted network wins and ignores a relay-off gateway', () => {
+  for (const relay of [false, true])
+    for (const tls of [false, true])
+      for (const direct of [false, true])
+        assert.equal(forcing(true, relay, tls, direct), 'untrusted')
+})
+
+test('forcing: the diagnostic Force relay gives way to a relay-off gateway', () => {
+  assert.equal(forcing(false, false, false, false), 'no')
+  assert.equal(forcing(false, true, false, false), 'yes')
+  assert.equal(forcing(false, true, true, false), 'tls')
+  assert.equal(forcing(false, true, true, true), 'no')
+})
+
+test('Untrusted network keeps only the turns: 443 servers, no fallback', () => {
+  const cf = [
+    {
+      urls: [
+        'turn:t.example:3478?transport=udp',
+        'turns:t.example:443?transport=tcp',
+      ],
+    },
+  ]
+  // connect.ts: 'untrusted' sets relayTls, as ?relay=tls does
+  assert.deepEqual(relayServers(cf, true).iceServers, [
+    { urls: ['turns:t.example:443?transport=tcp'] },
+  ])
+  assert.match(
+    relayServers([{ urls: 'turn:t.example:3478' }], true).noTurn,
+    /TLS 443/,
+  )
+  assert.equal(forcedLabel('untrusted'), 'untrusted network (Settings)')
 })

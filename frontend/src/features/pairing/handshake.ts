@@ -28,6 +28,8 @@ export type Init = {
   pairing: boolean
   forceRelay: boolean
   relayTls: boolean
+  /** Forced by Untrusted network (Settings): its failures name the setting. */
+  untrusted: boolean
 }
 
 export type State = Init & {
@@ -195,8 +197,8 @@ function onBroker(s: State, m: BrokerMessage): Step {
       if (noTurn && s.forceRelay) {
         const r = fail(
           next,
-          noTurn === DIRECT_ONLY ? 'direct-only' : 'ice-failed',
-          `relay forced, but relay unavailable: ${noTurn}`,
+          forcedKind(s.untrusted, noTurn),
+          `relay forced${s.untrusted ? ' by Untrusted network' : ''}, but relay unavailable: ${noTurn}`,
         )
         return { state: r.state, fx: [line, ...r.fx] }
       }
@@ -310,6 +312,15 @@ function onConnection(s: State, pcState: RTCPeerConnectionState): Step {
   const state = { ...s, iceUp, grace: false }
   return { state, fx: s.grace ? [{ do: 'grace', arm: false }] : [] }
 }
+
+const forcedKind = (untrusted: boolean, noTurn: string): Kind =>
+  untrusted
+    ? noTurn === DIRECT_ONLY
+      ? 'untrusted-relay-off'
+      : 'untrusted-no-tls'
+    : noTurn === DIRECT_ONLY
+      ? 'direct-only'
+      : 'ice-failed'
 
 const iceFailed = (s: State) =>
   fail(

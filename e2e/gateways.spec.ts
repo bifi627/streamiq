@@ -2,7 +2,7 @@
 // gateway (fixtures.ts `paired`): the overview's cards (status dot, Add, Pair,
 // Test, Switch), the page (menu, banner, Pair, tiles, not found, Libraries on
 // e2e's BYO Jellyfin and on one the gateway set up), rename, the
-// relay switch, Status paired and unpaired, the shell's
+// relay switch (and Untrusted network against it), Status paired and unpaired, the shell's
 // connection badge (checked, live, offline, names only when there's more than one), paired clients, the member view, the health history, Activity
 // read from the gateway (an admin's household, a member's own), Reject on the
 // local gateway page, Approve from the web gateway page, It doesn't on the code, a refused broker socket and TV mode.
@@ -175,6 +175,34 @@ test('relay switch: off over the tunnel, mirrored by the API; direct only after 
   await expect(
     page.getByText(/^This gateway allows direct connections only/),
   ).toBeVisible()
+  // Untrusted network never goes direct, not even for a relay-off gateway:
+  // neither the gateway page, the badge's check nor Test connection.
+  await page.evaluate(() =>
+    localStorage.setItem('streamiq.settings.untrusted', '1'),
+  )
+  await page.goto(appUrl(`/g/${(await row()).id}`))
+  await expect(
+    page.getByText(
+      /^Untrusted network is on in Settings, but this gateway's relay is off \(Allow the relay \(TURN\)/,
+    ),
+  ).toBeVisible({ timeout: 30_000 })
+  await page.goto(appUrl('/diagnostics'))
+  await expect(
+    page.locator('header .chip').getByRole('link', { name: "Can't connect" }),
+  ).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Test connection' }).click()
+  await expect(
+    page.locator('pre', { hasText: 'StreamIQ diagnostics' }),
+  ).toContainText(
+    /relay forced: untrusted network \(Settings\)[\s\S]*relay: off/,
+    { timeout: 30_000 },
+  )
+  await expect(
+    page.locator('pre', { hasText: 'StreamIQ diagnostics' }),
+  ).not.toContainText('path:')
+  await page.evaluate(() =>
+    localStorage.removeItem('streamiq.settings.untrusted'),
+  )
   // /diagnostics: the relay is off, the forced-relay test skipped, direct works.
   await page.goto(appUrl('/diagnostics'))
   await expect(

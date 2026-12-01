@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	"streamiq/gateway/internal/atomicfile"
@@ -29,9 +30,10 @@ var itemID = regexp.MustCompile(`^` + tunnel.JellyfinID + `$`)
 // Store is tags.json behind one mutex. ponytail: the whole map rewritten per PUT;
 // fine for thousands of items, an append log if it ever isn't.
 type Store struct {
-	mu   sync.Mutex
-	path string
-	m    map[string][]string
+	mu      sync.Mutex
+	path    string
+	m       map[string][]string
+	missing map[string]time.Time // MissingFile: a tagged item Jellyfin didn't list → since when
 }
 
 // Load reads dir's tags.json; none yet is an empty store.
@@ -40,8 +42,14 @@ func Load(dir string) (*Store, error) {
 	if err := atomicfile.Load(s.path, &s.m); err != nil {
 		return nil, fmt.Errorf("tags: %w", err)
 	}
+	if err := atomicfile.Load(filepath.Join(dir, MissingFile), &s.missing); err != nil {
+		return nil, fmt.Errorf("tags: %w", err)
+	}
 	if s.m == nil { // the file says null
 		s.m = map[string][]string{}
+	}
+	if s.missing == nil {
+		s.missing = map[string]time.Time{}
 	}
 	return s, nil
 }

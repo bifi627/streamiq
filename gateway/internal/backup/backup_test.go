@@ -16,13 +16,14 @@ import (
 )
 
 var state = map[string]string{
-	"identity.pem":   "KEY",
-	"gateway.json":   `{"gatewayId":"g1","credential":"c","name":"Living room"}`,
-	"allowlist.json": `[]`,
-	"jellyfin.json":  `{}`,
-	"tags.json":      `{"0123456789abcdef0123456789abcdef":["funny"]}`, // tags.File
-	"page-token":     "tok",
-	"page-link":      "http://x/?t=tok",
+	"identity.pem":      "KEY",
+	"gateway.json":      `{"gatewayId":"g1","credential":"c","name":"Living room"}`,
+	"allowlist.json":    `[]`,
+	"jellyfin.json":     `{}`,
+	"tags.json":         `{"0123456789abcdef0123456789abcdef":["funny"]}`,              // tags.File
+	"tags-missing.json": `{"0123456789abcdef0123456789abcdef":"2026-12-01T03:00:00Z"}`, // tags.MissingFile
+	"page-token":        "tok",
+	"page-link":         "http://x/?t=tok",
 }
 
 func writeDir(t *testing.T, files map[string]string) string {

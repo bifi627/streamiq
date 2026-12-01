@@ -12,7 +12,7 @@
 // per user: multi-user.spec. Watch history: a view per playback after 10 s (a replay within 3 h
 // is the same one), its page (also TV mode). Tags: chips, add/remove, TV mode read-only; seen by
 // another member: multi-user.spec. The Library home's tag filter (also the D-pad in TV mode)
-// and its removal of gone items' tags.
+// and its keeping of the tags of items Jellyfin leaves out (the gateway's sweep: Go tests).
 import type { Page, WebSocket } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import {
@@ -783,7 +783,7 @@ test('tags: chips on a movie, a series and an episode page; the Tags button open
   await expect(page.getByRole('button', { name: /^Remove tag/ })).toHaveCount(0)
 })
 
-test('tag filter: no tags, no button; ?tag= lists its movie, series and episode (a gone item left out, its tags removed: #1044) in place of the shelves and survives Back; clearing brings them back; the D-pad in TV mode (#1039) @library', async ({
+test('tag filter: no tags, no button; ?tag= lists its movie, series and episode (an item Jellyfin lacks left out, its tags kept for the gateway to judge: #1056) in place of the shelves and survives Back; clearing brings them back; the D-pad in TV mode (#1039) @library', async ({
   paired,
 }) => {
   const { page } = paired
@@ -819,15 +819,10 @@ test('tag filter: no tags, no button; ?tag= lists its movie, series and episode 
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   await toggle.click()
   await expect(chip).toHaveText(['e2e-fun', 'e2e-gone'])
-  await chip.first().click()
-  // The filter removes the gone item's tags: e2e-gone, only its, leaves the list.
-  await expect(chip).toHaveText(['e2e-fun'])
-  const left = JSON.parse((await viaTunnel(page, '/streamiq/tags')).body) as {
-    itemIds: string[]
-  }[]
-  expect(left.flatMap((t) => t.itemIds)).not.toContain(gone)
+  const fun = chip.filter({ hasText: 'e2e-fun' })
+  await fun.click()
   await expect(page).toHaveURL(/\?tag=e2e-fun$/)
-  await expect(chip).toHaveAttribute('aria-pressed', 'true')
+  await expect(fun).toHaveAttribute('aria-pressed', 'true')
   await expect(recent(page)).toBeHidden()
   await expect(results.getByRole('button')).toHaveText([
     /^streamiq e2e clip/,
@@ -838,10 +833,16 @@ test('tag filter: no tags, no button; ?tag= lists its movie, series and episode 
   await expect(page).toHaveURL(/\/i\/[^/?]+\?play=/)
   await page.goBack()
   await expect(results.getByRole('button')).toHaveCount(3)
-  await chip.click() // the picked one clears it
+  // Jellyfin's answer left the item out (twice by now); its tags stay (the gateway removes them after 7 days gone).
+  const kept = JSON.parse((await viaTunnel(page, '/streamiq/tags')).body) as {
+    itemIds: string[]
+  }[]
+  expect(kept.flatMap((t) => t.itemIds)).toContain(gone)
+  await expect(chip).toHaveText(['e2e-fun', 'e2e-gone'])
+  await fun.click() // the picked one clears it
   await expect(recent(page)).toBeVisible()
   await expect(page).not.toHaveURL(/\?tag=/)
-  await chip.click()
+  await fun.click()
   await toggle.click() // closing drops it too
   await expect(chip).toBeHidden()
   await expect(recent(page)).toBeVisible()
@@ -855,7 +856,7 @@ test('tag filter: no tags, no button; ?tag= lists its movie, series and episode 
   await page.keyboard.press('ArrowRight')
   await expect(toggle).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(chip).toBeFocused() // the opened list takes it
+  await expect(fun).toBeFocused() // the opened list takes it
   await page.keyboard.press('Enter')
   await expect(results.getByRole('button')).toHaveCount(3)
   await page.keyboard.press('ArrowDown')
@@ -867,7 +868,7 @@ test('tag filter: no tags, no button; ?tag= lists its movie, series and episode 
   await page.goBack()
   await expect(results.getByRole('button').first()).toBeFocused()
   await page.keyboard.press('ArrowUp')
-  await expect(chip).toBeFocused()
+  await expect(fun).toBeFocused()
 })
 
 test('search: in TV mode Back from a result puts the D-pad on the first result @library', async ({

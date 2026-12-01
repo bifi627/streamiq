@@ -566,3 +566,28 @@ func TestReadEntriesTotalCap(t *testing.T) {
 		t.Fatalf("err = %v, want the total cap", err)
 	}
 }
+
+func TestZipSkipsPrunedHistory(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, historyDir), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, historyDir, "a.jsonl"), []byte("A"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	if err := zipNamed(zw, dir, []string{historyDir + "/gone.jsonl", historyDir + "/a.jsonl"}); err != nil {
+		t.Fatalf("zipNamed with a pruned file: %v", err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	zr, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(zr.File) != 1 || zr.File[0].Name != historyDir+"/a.jsonl" {
+		t.Fatalf("entries %v; want only %s/a.jsonl", zr.File, historyDir)
+	}
+}

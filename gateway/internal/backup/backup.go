@@ -132,12 +132,20 @@ func zipHistory(zw *zip.Writer, dir string) error {
 	if err != nil {
 		return err
 	}
+	return zipNamed(zw, dir, names)
+}
+
+// zipNamed adds the files named (slash paths under dir) but temp ones. One gone
+// by now is skipped: the history and report prunes delete listed files.
+func zipNamed(zw *zip.Writer, dir string, names []string) error {
 	for _, n := range names {
 		if temp(n) {
 			continue
 		}
 		b, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(n)))
-		if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		} else if err != nil {
 			return err
 		}
 		if err := zipBytes(zw, n, b); err != nil {

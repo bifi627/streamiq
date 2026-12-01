@@ -2,6 +2,9 @@ package history
 
 import (
 	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -158,37 +161,56 @@ func TestConcurrentViewsOfOneItemAreOneView(t *testing.T) {
 	}
 }
 
-func TestAppendUnlessSeesYesterdaysFile(t *testing.T) {
+func TestViewsAnswerFromMemoryAndWriteTheDayFile(t *testing.T) {
 	s := &Store{Dir: t.TempDir(), Kind: "views"}
-	midnight := time.Date(2026, 11, 27, 0, 0, 0, 0, time.UTC)
-	seedView(t, s, "u1", item1, midnight.Add(-time.Hour))
-	clock := func() time.Time { return midnight.Add(time.Hour) }
-	record := func(time.Time) (View, func(View) bool) {
-		return View{ItemID: item1, UserID: "u1"}, func(l View) bool { return l.UserID == "u1" }
+	rt := viewsAPI(&Views{Store: s})
+	u1 := tunnel.Session{User: "u1"}
+	seedView(t, s, "u1", item1, time.Now().Add(-ViewWindow-time.Minute))
+	add(t, rt, u1, `{"itemId":"`+item2+`"}`)
+	if rows, _ := Read[View](s); len(rows) != 2 || rows[1].ItemID != item2 {
+		t.Fatalf("day files %+v", rows)
 	}
-	if err := AppendUnless(s, clock, record); err != nil {
+	if err := os.RemoveAll(s.Dir); err != nil {
 		t.Fatal(err)
 	}
-	if rows, _ := Read[View](s); len(rows) != 1 {
-		t.Fatalf("rows %+v", rows)
+	if _, got := get[[]View](t, rt, u1, ViewsPath); len(got) != 2 || got[0].ItemID != item2 {
+		t.Fatalf("views %+v", got)
+	}
+	if n := count(t, rt, u1, item1); n != 1 {
+		t.Fatalf("item1: %d views", n)
 	}
 }
 
-func TestAppendUnlessSeesYesterdaysFileOnADSTChange(t *testing.T) {
-	ny, err := time.LoadLocation("America/New_York")
-	if err != nil {
-		t.Skip(err)
+func TestARestartReadsTheSameViewsBack(t *testing.T) {
+	dir := t.TempDir()
+	u1 := tunnel.Session{User: "u1"}
+	before := viewsAPI(&Views{Store: &Store{Dir: dir, Kind: "views"}})
+	add(t, before, u1, `{"itemId":"`+item1+`"}`)
+	add(t, before, u1, `{"itemId":"`+item2+`"}`)
+	_, want := get[[]View](t, before, u1, ViewsPath)
+	after := viewsAPI(&Views{Store: &Store{Dir: dir, Kind: "views"}})
+	if _, got := get[[]View](t, after, u1, ViewsPath); !slices.EqualFunc(got, want, func(a, b View) bool {
+		return a.ItemID == b.ItemID && a.At.Equal(b.At)
+	}) || len(got) != 2 {
+		t.Fatalf("after %+v, before %+v", got, want)
 	}
-	s := &Store{Dir: t.TempDir(), Kind: "views"}
-	seedView(t, s, "u1", item1, time.Date(2026, 11, 1, 22, 0, 0, 0, time.UTC)) // the day NY falls back
-	clock := func() time.Time { return time.Date(2026, 11, 2, 0, 30, 0, 0, time.UTC).In(ny) }
-	record := func(time.Time) (View, func(View) bool) {
-		return View{ItemID: item1, UserID: "u1"}, func(l View) bool { return l.UserID == "u1" }
+	add(t, after, u1, `{"itemId":"`+item1+`"}`) // within ViewWindow of the one read back
+	if n := count(t, after, u1, item1); n != 1 {
+		t.Fatalf("item1: %d views", n)
 	}
-	if err := AppendUnless(s, clock, record); err != nil {
+}
+
+func TestAViewWhoseWriteFailsIsNotKept(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "not-a-dir")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if rows, _ := Read[View](s); len(rows) != 1 {
-		t.Fatalf("rows %+v", rows)
+	rt := viewsAPI(&Views{Store: &Store{Dir: file, Kind: "views"}})
+	u1 := tunnel.Session{User: "u1"}
+	if s := add(t, rt, u1, `{"itemId":"`+item1+`"}`); s != http.StatusInternalServerError {
+		t.Fatalf("add: %d", s)
+	}
+	if n := count(t, rt, u1, item1); n != 0 {
+		t.Fatalf("%d views", n)
 	}
 }

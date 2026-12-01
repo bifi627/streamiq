@@ -6,8 +6,6 @@ package history
 import (
 	"bufio"
 	"encoding/json"
-	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -39,30 +37,6 @@ type Store struct {
 func (s *Store) Append(now time.Time, v any) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.append(now, v)
-}
-
-// AppendUnless is Append of record's v, unless a record of now's or the previous day's
-// file is seen (enough for a window under 24 h): the clock read, the check and the
-// append under one lock, so two concurrent calls can't both append, nor one stamp its
-// record ahead of a later call's now.
-func AppendUnless[T any](s *Store, clock func() time.Time, record func(now time.Time) (v T, seen func(T) bool)) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	now := clock().UTC() // day files are UTC days: AddDate on a local time can skip one at a DST change
-	v, seen := record(now)
-	var rows []T
-	for _, d := range []time.Time{now.AddDate(0, 0, -1), now} {
-		r, err := readFile(s.file(d), rows)
-		if err == nil {
-			rows = r
-		} else if !errors.Is(err, fs.ErrNotExist) {
-			return err
-		}
-	}
-	if slices.ContainsFunc(rows, seen) {
-		return nil
-	}
 	return s.append(now, v)
 }
 

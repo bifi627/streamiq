@@ -5,6 +5,7 @@
 
 import { around, keep, lag, ok, ranges, type Sample } from './problem.ts'
 import { tellIn } from './pace.ts'
+import { errorLine, loadFailedLine, rejectionLine } from './pageError.ts'
 import { recorder } from './previous.ts'
 
 export type Req = {
@@ -288,13 +289,20 @@ export function watchMin() {
   return 60
 }
 
-// Errors nobody caught would otherwise vanish on a TV.
-addEventListener('error', (e) => event(`error: ${e.message}`))
-addEventListener('unhandledrejection', (e) =>
-  event(
-    `unhandled: ${e.reason instanceof Error ? e.reason.message : e.reason}`,
-  ),
+// Errors nobody caught would otherwise vanish on a TV. Capture: a failed <script>,
+// <link> or <img> load doesn't bubble, but its error event passes the window first.
+addEventListener(
+  'error',
+  (e) => {
+    const line =
+      e.target && e.target !== globalThis
+        ? loadFailedLine(e.target as Element)
+        : errorLine(e)
+    if (line) event(line)
+  },
+  true,
 )
+addEventListener('unhandledrejection', (e) => event(rejectionLine(e.reason)))
 
 // CPU + memory sampler, only while diagnostics is on. A web page can't see
 // a TV's temperature or power-off, but it can see main-thread load and, at the next

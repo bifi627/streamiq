@@ -783,7 +783,7 @@ test('tags: chips on a movie, a series and an episode page; the Tags button open
   await expect(page.getByRole('button', { name: /^Remove tag/ })).toHaveCount(0)
 })
 
-test('tag filter: no tags, no button; ?tag= lists its movie, series and episode (an item Jellyfin lacks left out, its tags kept for the gateway's own check: #1056) in place of the shelves and survives Back; clearing brings them back; the D-pad in TV mode (#1039) @library', async ({
+test('tag filter: no tags, no button; ?tag= lists its movie, series and episode (an item Jellyfin lacks left out, its tags kept for the gateway to judge: #1056) in place of the shelves and survives Back; clearing brings them back; the D-pad in TV mode (#1039) @library', async ({
   paired,
 }) => {
   const { page } = paired

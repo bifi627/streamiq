@@ -437,6 +437,7 @@ func enrollAndServe(ctx context.Context, stateDir, api, compose string, key *ecd
 	if err != nil {
 		log.Fatalf("gateway: %v", err)
 	}
+	go tg.Run(ctx, setup.Missing)
 	sess.Ended = func(r tunnel.Report, user string, start time.Time, kbps int) {
 		tunnels.Ended(r, user, start, kbps)
 		recent.Ended(r.Session)

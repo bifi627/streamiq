@@ -171,13 +171,21 @@ func enabled(fs []fetcher, on bool) []string {
 // asAdmin runs fn as the gateway's stored admin of a Jellyfin it set up, then
 // signs out. Under vmu: a second sign-in as that admin would end this session.
 func (s *Setup) asAdmin(ctx context.Context, fn func(admin string) error) error {
+	return s.signedIn(ctx, true, fn)
+}
+
+// signedIn is asAdmin; with managedOnly false also the gateway's own admin on BYO.
+func (s *Setup) signedIn(ctx context.Context, managedOnly bool, fn func(admin string) error) error {
 	s.vmu.Lock()
 	defer s.vmu.Unlock()
 	s.mu.Lock()
 	c, refused := s.creds, s.refused
 	s.mu.Unlock()
-	if !c.managed() {
+	if managedOnly && !c.managed() {
 		return errUserJellyfin
+	}
+	if c.Password == "" {
+		return errors.New("no admin of the gateway's own")
 	}
 	if refused { // no retry: Jellyfin locks users out after failed sign-ins
 		return errRefused

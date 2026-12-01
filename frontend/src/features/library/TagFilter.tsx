@@ -2,17 +2,14 @@
 // and a picked tag's titles in place of the shelves. Decisions in tagpick.ts.
 import { useEffect, useRef } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { useQueryClient } from '@tanstack/react-query'
 import { ErrorView, State } from '../../shared/ErrorView'
 import { toAppError } from '../../shared/errors'
 import { PosterTile } from './Home'
-import { tunnelJson } from '../../shared/tunnel'
-import { usePick, useTunnel, useTunnelQuery } from './art'
+import { usePick, useTunnelQuery } from './art'
 import type { Item } from './items'
 import * as jf from './jellyfin'
-import { TAGS, itemTagsUrl, type Tag } from './tags'
+import { TAGS, type Tag } from './tags'
 import {
-  goneIds,
   tagLine,
   tagNames,
   tagResults,
@@ -92,7 +89,6 @@ export function TagResults({ tag }: { tag: string }) {
   const q = useTunnelQuery<{ Items: Item[] }>(
     ids?.length ? jf.byIds(ids) : null,
   )
-  useDropGone(ids, q.data?.Items)
   const box = useRef<HTMLUListElement>(null)
   // Back from a title: the D-pad starts on the first one (as in search).
   useEffect(() => {
@@ -112,23 +108,4 @@ export function TagResults({ tag }: { tag: string }) {
       ))}
     </ul>
   )
-}
-
-/** Removes the tags of items Jellyfin no longer has, then rereads the tags: a
- * tag left without items leaves the list. */
-// ponytail: trusts the viewer's answer; a viewer whose folders a Jellyfin admin
-// limited by hand would drop tags it can't see. Ask the gateway if that bites.
-function useDropGone(ids: string[] | null, items: Item[] | undefined) {
-  const { gatewayId, pc } = useTunnel()
-  const qc = useQueryClient()
-  useEffect(() => {
-    const gone = ids && items ? goneIds(ids, items) : []
-    if (!gone.length) return
-    // best effort: a failed PUT is tried again on the next visit
-    void Promise.allSettled(
-      gone.map((id) => tunnelJson(pc, itemTagsUrl(id), { tags: [] }, 'PUT')),
-    ).then(() =>
-      qc.invalidateQueries({ queryKey: ['tunnel', gatewayId, TAGS] }),
-    )
-  }, [ids, items, gatewayId, pc, qc])
 }

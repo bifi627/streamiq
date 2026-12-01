@@ -265,6 +265,11 @@ every member. The item page (movie, series, episode) shows them as chips beside 
 (`TagChips.tsx`, decisions in `tags.ts`): outside TV mode a Tags button beside the heart opens an add field (native `<datalist>` of the
 gateway's other tags; a differently cased one keeps the existing spelling) and × per chip; TV
 mode only the chips; any error (an old gateway's 404) shows nothing.
+Gone items' tags (#1056): the gateway, never a browser, removes them. A minute after start and then
+daily it asks Jellyfin as its own admin (managed or BYO: a viewer doesn't see every folder) for every
+tagged id; one left out gets a missing-since time in `state/tags-missing.json`, one listed again loses
+it, and one missing for 7 days (`tags.Grace`: a library scanned while its disk was offline drops
+items and brings them back with the same ids) loses its tags. No answer from Jellyfin changes nothing.
 
 ## Gateway (native binary)
 
@@ -279,7 +284,7 @@ mode only the chips; any error (an old gateway's 404) shows nothing.
   "Screens"), pairing, onboarding, update, history.
 - Every file the gateway keeps is written whole through `atomicfile` (a temp file of its
   own, fsync, rename; #1069), so two writers at once can't tear it either: the state dir (`gateway.json`, `identity.pem`, `allowlist.json`,
-  `profiles.json`, `jellyfin.json`, `tags.json`, `page-token` / `page-link`, the problem
+  `profiles.json`, `jellyfin.json`, `tags.json`, `tags-missing.json`, `page-token` / `page-link`, the problem
   reports), the Jellyfin compose and env files, the `.pid` file. A crash leaves the old
   file or the new one. The day logs (`history.Store`) are appended; `gateway restore`
   writes the backup's files in place (the gateway is stopped). forbidigo bans
@@ -397,7 +402,7 @@ mode only the chips; any error (an old gateway's 404) shows nothing.
   `/Items?searchTerm=`, in a section per type; its results replace the rows), a Tags button
   while the gateway has tags (#1039, `TagFilter.tsx`, decisions in `tagpick.ts`): its list picks
   one (`?tag=`; one of search or tag at a time), whose movies, series and episodes (one
-  `/Items?ids=` call; gone ones left out and their tags removed on the gateway, #1044) replace the rows, then Continue watching (the Resume spot + up to 3 more; stacked on a phone), Next up
+  `/Items?ids=` call; gone ones left out, their tags kept: the gateway removes them, #1056) replace the rows, then Continue watching (the Resume spot + up to 3 more; stacked on a phone), Next up
   (`/Shows/NextUp` without in-progress episodes; hidden when empty), Favorites
   (hidden when empty; the heart on a movie/series page sets `IsFavorite` via UserData), Recently
   added, Library (photo libraries left out), each a row that scrolls sideways.

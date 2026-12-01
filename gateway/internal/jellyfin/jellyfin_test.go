@@ -48,6 +48,8 @@ type fake struct {
 	libPosts  int
 	refreshed []string         // POST /Items/{id}/Refresh: id?query
 	sessions  []map[string]any // GET /Sessions (admin only); nil = 500
+	items     map[string]bool  // GET /Items?ids= (admin only): the ids it has; nil = 500
+	itemCalls int
 }
 
 func newFake(t *testing.T, wizardDone bool) (*fake, *httptest.Server) {
@@ -330,6 +332,8 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		f.restored = b.ArchiveFileName
+	case "GET /Items":
+		f.serveItems(w, r, admin)
 	case "GET /Sessions":
 		if !admin {
 			deny(401)
@@ -1116,4 +1120,19 @@ func TestResetJellyfinSetUpAgain(t *testing.T) {
 			t.Fatalf("byo=%v: view %+v", byo, v)
 		}
 	}
+}
+
+func (f *fake) serveItems(w http.ResponseWriter, r *http.Request, admin bool) {
+	if !admin || f.items == nil {
+		w.WriteHeader(map[bool]int{true: 500, false: 401}[admin])
+		return
+	}
+	f.itemCalls++
+	out := []map[string]string{}
+	for _, id := range strings.Split(r.URL.Query().Get("ids"), ",") {
+		if id = normID(id); f.items[id] { // Jellyfin takes either form, answers dashless
+			out = append(out, map[string]string{"Id": id})
+		}
+	}
+	_ = json.NewEncoder(w).Encode(map[string]any{"Items": out})
 }

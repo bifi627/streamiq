@@ -512,7 +512,8 @@ them → `404`. `log` (and its count `logLines`) goes to an admin only (its erro
 addresses).
 **`GET /streamiq/tags`** (#1038) → `200` `[{ "name", "itemIds" }]`: every tag on the gateway
 with the Jellyfin items that carry it, by name (case-insensitively). Tags are the gateway's,
-shared by every session, admin or member (`state/tags.json`).
+shared by every session, admin or member (`state/tags.json`). An item Jellyfin no longer
+has loses its tags 7 days after the gateway's daily check first missed it (#1056), never by a client.
 **`PUT /streamiq/tags/{itemId}`** (#1038) `{ "tags": ["funny"] }` → `204`: replaces that item's
 tags; `[]` removes the item. Each tag is trimmed and 1–32 characters, at most 20 per item,
 duplicates merged case-insensitively (the first spelling stays). Not a Jellyfin id, not JSON,

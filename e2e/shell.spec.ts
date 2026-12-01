@@ -360,6 +360,7 @@ test('Settings overview: categories, Playback page, expandables, D-pad @shell', 
     `Account${user.email}`,
     'Playback',
     'Display',
+    'Network',
     'Diagnostics',
   ])
   await expect(p.locator('details[open]')).toHaveCount(0)

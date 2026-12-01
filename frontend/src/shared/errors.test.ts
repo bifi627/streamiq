@@ -108,7 +108,7 @@ test('every kind: a message and the buttons it shows', () => {
     'ice-failed': ['retry'],
     'direct-only': ['retry'],
     'untrusted-no-tls': ['retry'],
-    'untrusted-relay-off': ['gateways'], // retry can't help: two settings disagree
+    'untrusted-relay-off': ['retry', 'gateways'], // retry: after the relay is back on (no Gateways page on a TV)
     'not-paired': ['pair'],
     'pin-mismatch': ['pair'],
     'code-mismatch': ['pair'],

@@ -212,7 +212,7 @@ export function describe(e: AppError): {
       return {
         message:
           "Untrusted network is on in Settings, but this gateway's relay is off (Allow the relay (TURN) on its gateway page), so this browser didn't connect: with that setting on it never connects directly. Turn one of them around to connect.",
-        actions: ['gateways'],
+        actions: ['retry', 'gateways'],
       }
     case 'not-paired':
       return {

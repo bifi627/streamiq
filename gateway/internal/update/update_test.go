@@ -139,7 +139,7 @@ func TestSwap(t *testing.T) {
 	if err := os.WriteFile(nw, []byte("v2"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := Swap(exe, nw, out); err != nil {
+	if err := Swap(exe, nw, out, 0); err != nil {
 		t.Fatal(err)
 	}
 	for p, want := range map[string]string{exe: "v2", out: "v1"} {
@@ -148,7 +148,7 @@ func TestSwap(t *testing.T) {
 		}
 	}
 	// Move-in fails (no new file): the old exe stays in place.
-	if err := Swap(exe, filepath.Join(dir, "missing"), out); err == nil {
+	if err := Swap(exe, filepath.Join(dir, "missing"), out, 0); err == nil {
 		t.Fatal("want error")
 	}
 	if b, _ := os.ReadFile(exe); string(b) != "v2" {

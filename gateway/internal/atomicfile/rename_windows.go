@@ -10,13 +10,12 @@ import (
 // errSharingViolation is ERROR_SHARING_VIOLATION, which syscall doesn't name.
 const errSharingViolation syscall.Errno = 32
 
-var rename = renameRetry
-
-// renameRetry retries for up to a second while another handle holds either file open
+// Rename retries for up to wait while another handle holds either file open
 // without delete sharing: antivirus and the search indexer open a fresh file to
-// scan it (cmd/go's robustio retries its renames for the same reason).
-func renameRetry(from, to string) error {
-	deadline := time.Now().Add(time.Second)
+// scan it, and an exe stays held briefly after its process exits (cmd/go's
+// robustio retries its renames for the same reason).
+func Rename(from, to string, wait time.Duration) error {
+	deadline := time.Now().Add(wait)
 	for {
 		err := os.Rename(from, to)
 		busy := errors.Is(err, syscall.ERROR_ACCESS_DENIED) || errors.Is(err, errSharingViolation)

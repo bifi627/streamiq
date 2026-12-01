@@ -2,6 +2,10 @@
 
 package atomicfile
 
-import "os"
+import (
+	"os"
+	"time"
+)
 
-var rename = os.Rename
+// Rename is os.Rename: only Windows has a sharing violation to wait out.
+func Rename(from, to string, _ time.Duration) error { return os.Rename(from, to) }

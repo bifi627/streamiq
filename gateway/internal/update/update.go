@@ -23,6 +23,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"streamiq/gateway/internal/atomicfile"
 )
 
 // LatestURL is GitHub's latest *non-prerelease* release (STREAMIQ_LATEST
@@ -222,14 +224,15 @@ func (p *progress) Write(b []byte) (int, error) {
 // can't overwrite a running exe but can rename it. If the move-in fails, exe is
 // put back. An update moves exe into its backup dir; a rollback moves the
 // kept binary in and the current one to exe.old (removed by the next update).
-func Swap(exe, in, out string) error {
+// The move-in waits up to wait while Windows reports in or exe still held.
+func Swap(exe, in, out string, wait time.Duration) error {
 	if err := os.Remove(out); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("remove %s: %w", out, err)
 	}
 	if err := os.Rename(exe, out); err != nil {
 		return err
 	}
-	if err := os.Rename(in, exe); err != nil {
+	if err := atomicfile.Rename(in, exe, wait); err != nil {
 		return errors.Join(err, os.Rename(out, exe))
 	}
 	return nil

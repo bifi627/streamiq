@@ -9,13 +9,7 @@ import { usePick, useTunnelQuery } from './art'
 import type { Item } from './items'
 import * as jf from './jellyfin'
 import { TAGS, type Tag } from './tags'
-import {
-  tagLine,
-  tagNames,
-  tagResults,
-  tagSearch,
-  taggedIds,
-} from './tagpick'
+import { tagLine, tagNames, tagResults, tagSearch, taggedIds } from './tagpick'
 
 export function TagsButton({
   open,

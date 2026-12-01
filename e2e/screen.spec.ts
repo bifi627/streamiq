@@ -1,6 +1,6 @@
 // Screen mode, on a paired browser with its own gateway
 // (fixtures.ts `paired`): the entry, Play on…, the phone remote's commands, two
-// phones, jump scares (marks, hint, list), the remote button, the next-episode countdown (+ its mirror on the phone), closing, the D-pad after Leave. TV = the fixture's page; phones = more tabs of the same
+// phones, a dropped tunnel, jump scares (marks, hint, list), the remote button, the next-episode countdown (+ its mirror on the phone), closing, the D-pad after Leave. TV = the fixture's page; phones = more tabs of the same
 // paired browser (each its own tunnel session). Refusals, another user's screen
 // and the relay between sessions are Go tests (screen/screen_test.go,
 // sessions_test.go); the TV mode toggle is shell.spec's, the player's own
@@ -414,6 +414,43 @@ test('closing: Back on the TV ends screen mode; the phones say so, Play on… is
   await expect(
     phone.getByRole('button', { name: /^(Play|Resume)$/ }),
   ).toBeVisible()
+})
+
+// The TV's tunnel drops (a network change): the screen gets a new tunnel
+// and registers again, no "Screen mode ended" left up; Play on… finds it.
+test('a dropped tunnel: the screen registers again, Play on… finds it @player', async ({
+  paired,
+}) => {
+  const { page: tv } = paired
+  await keepPcs(tv)
+  await tv.reload()
+  const name = await useAsScreen(tv)
+  const screens = async () =>
+    (
+      JSON.parse((await viaTunnel(tv, '/streamiq/screens')).body) as {
+        id: string
+      }[]
+    ).map((s) => s.id)
+  await expect.poll(screens).toHaveLength(1)
+  const [before] = await screens()
+  await tv.evaluate(() =>
+    (window as { pcs?: RTCPeerConnection[] }).pcs
+      ?.findLast((x) => x.connectionState === 'connected')
+      ?.close(),
+  )
+  // No tunnel until the new one is up: a request then fails, not yet replaced.
+  const replaced = async () => {
+    const ids = await screens().catch(() => [])
+    return ids.length === 1 && ids[0] !== before
+  }
+  await expect.poll(replaced, { timeout: 30_000 }).toBe(true)
+  await expect(
+    tv.getByRole('heading', { name: `Screen: ${name}` }),
+  ).toBeVisible()
+  await expect(tv.getByRole('alert')).toHaveCount(0)
+  const phone = await phoneAt(tv)
+  await playOn(phone).selectOption({ label: name })
+  await expect.poll(() => videoTime(tv), { timeout: 30_000 }).toBeGreaterThan(1)
 })
 
 // Leave unmounts the focused button: focus falls to <body>, outside every

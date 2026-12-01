@@ -100,7 +100,8 @@ func TestUntaggedWhileMissing(t *testing.T) {
 	sweep(t, s, day0, jellyfinLacks(item1))
 	put(t, api(s), item1, `{"tags":[]}`)
 	asked := false
-	sweep(t, s, day0.Add(time.Hour), func(context.Context, []string) ([]string, error) { asked = true; return nil, nil })
+	ask := func(context.Context, []string) ([]string, error) { asked = true; return nil, nil }
+	sweep(t, s, day0.Add(time.Hour), ask)
 	b, _ := os.ReadFile(filepath.Join(dir, MissingFile))
 	if asked || string(b) != "{}" {
 		t.Fatalf("asked %v, file %s", asked, b)

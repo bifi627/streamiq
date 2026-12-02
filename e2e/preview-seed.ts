@@ -85,6 +85,9 @@ export const seed = {
     ['The Overlook Files', 2024, [3, 3, 3], 3, 'gradients', 0],
     ['Harbor Lights', 2026, [4, 2], 1, 'cellauto', 120],
   ] as [string, number, number[], number, string, number][],
+  // Series, episode, minutes: past Jellyfin's MinResumeDurationSeconds (300; a
+  // shorter one keeps no resume point), with eng/deu audio and English subtitles.
+  longEpisode: ['The Overlook Files', 'S01E02', 7] as [string, string, number],
   // Photo albums (folders, `/` = a sub-folder): file, size, source, hue. One
   // large (4096 wide) and one PNG, for the Photos page's resizing and formats.
   photos: {
@@ -135,6 +138,32 @@ const video = (
   `${FFMPEG} ${picture(src, hue, '640x360', title, 28)} -f lavfi -i sine=frequency=330 ` +
   `-t ${mins * 60} -c:v libx264 -preset ultrafast -crf 40 -pix_fmt yuv420p -c:a aac -b:a 32k "${out}"`
 
+// video, plus a second audio track and an English subtitle (one cue per 30 s).
+const multiTrack = (
+  src: string,
+  hue: number,
+  title: string,
+  mins: number,
+  out: string,
+) => {
+  const srt = out.replace(/\.mp4$/, '.srt')
+  const at = (s: number) =>
+    `00:${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')},000`
+  const cues = Array.from(
+    { length: mins * 2 },
+    (_, i) =>
+      `${i + 1}\n${at(i * 30 + 1)} --> ${at(i * 30 + 29)}\nSubtitle line ${i + 1}\n`,
+  ).join('\n')
+  return (
+    `printf '${cues}' > "${srt}" && ${FFMPEG} ${picture(src, hue, '640x360', title, 28)} ` +
+    `-f lavfi -i sine=frequency=330 -f lavfi -i sine=frequency=550 -i "${srt}" ` +
+    `-map 0:v -map 1:a -map 2:a -map 3:s -t ${mins * 60} -c:v libx264 -preset ultrafast ` +
+    `-crf 40 -pix_fmt yuv420p -c:a aac -b:a 32k -c:s mov_text ` +
+    `-metadata:s:a:0 language=eng -metadata:s:a:1 language=deu -metadata:s:s:0 language=eng ` +
+    `"${out}" && rm "${srt}"`
+  )
+}
+
 const still = (
   src: string,
   hue: number,
@@ -170,7 +199,9 @@ export const script = [
         Array.from({ length: eps }, (_, e) => {
           const se = `S${String(s + 1).padStart(2, '0')}E${String(e + 1).padStart(2, '0')}`
           const sd = `${d}/Season ${String(s + 1).padStart(2, '0')}`
-          return `mkdir -p "${sd}" && ${video(src, (hue + 30 * e) % 360, `${title} ${se}`, mins, `${sd}/${title} ${se}.mp4`)}`
+          const [longTitle, longSe, longMins] = seed.longEpisode
+          const long = title === longTitle && se === longSe
+          return `mkdir -p "${sd}" && ${(long ? multiTrack : video)(src, (hue + 30 * e) % 360, `${title} ${se}`, long ? longMins : mins, `${sd}/${title} ${se}.mp4`)}`
         }),
       ),
     ]

@@ -2,11 +2,14 @@ package wishes
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"streamiq/gateway/internal/atomicfile"
 	"streamiq/gateway/internal/tunnel"
 )
 
@@ -89,9 +92,15 @@ func TestAddRefusesBadTextAFullGatewayAndNoUser(t *testing.T) {
 	if s, _ := do(t, rt, tunnel.Session{}, "POST", WishesPath, `{"text":"x"}`); s != http.StatusForbidden {
 		t.Errorf("no user: %d, want 403", s)
 	}
-	for range MaxWishes - 1 {
-		add(t, rt, member, "x")
+	full := make([]Wish, MaxWishes)
+	for i := range full {
+		full[i] = Wish{ID: fmt.Sprintf("%016x", i), Text: "x", UserID: "u2", State: Open}
 	}
+	dir := t.TempDir()
+	if err := atomicfile.Save(filepath.Join(dir, File), full, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rt = load(t, dir)
 	if s, _ := do(t, rt, member, "POST", WishesPath, `{"text":"one more"}`); s != http.StatusConflict {
 		t.Errorf("wish %d: %d, want 409", MaxWishes+1, s)
 	}

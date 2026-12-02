@@ -1,22 +1,29 @@
 // The white-box pass's axe-core sweep: its own Chrome (e2e's Playwright, no repo
 // dependency), signed in, TV mode as asked, paired, then axe on each path.
-// The app's CSP blocks injected scripts, so this browser bypasses it; the
-// preview tab can't (preview_evaluate caps at 64 KB, axe is ~550 KB).
+// axe goes in through page.evaluate (DevTools protocol), which the app's CSP
+// doesn't apply to, so the app runs under its real CSP. The preview tab can't
+// take it: preview_evaluate caps at 64 KB, axe is ~550 KB. It sweeps pages by
+// path, not mid-task states (an open player menu).
 // usage (repo root): node .claude/skills/ux-journey/axe.mjs <base> <email> <tv|phone> <out.json> <path>...
 import { createRequire } from 'node:module'
+import { createHash } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 const AXE = 'https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js'
+// cdnjs's published SRI for that file; a bump changes both lines.
+const AXE_SHA512 =
+  'L2dmfC6LEkRQ7X+1d1KEBA3Qe/E8OvB4kSSr+luMNilFtuBsvglrQcdM9jd6uiFbeI+Pqax+M6s/vak/okidBw=='
 const [base, email, device, out, ...paths] = process.argv.slice(2)
 if (!paths.length) throw new Error('usage: axe.mjs <base> <email> <tv|phone> <out.json> <path>...')
 const { chromium } = createRequire(path.resolve('e2e') + '/')('@playwright/test')
 
 const axe = await (await fetch(AXE)).text()
+if (createHash('sha512').update(axe).digest('base64') !== AXE_SHA512)
+  throw new Error('axe-core: hash mismatch, not running it')
 const browser = await chromium.launch({ channel: 'chrome' })
 const ctx = await browser.newContext({
   ignoreHTTPSErrors: true,
-  bypassCSP: true,
   viewport: device === 'tv' ? { width: 1920, height: 1080 } : { width: 390, height: 844 },
 })
 const page = await ctx.newPage()
@@ -43,7 +50,7 @@ for (const p of paths) {
   await page.waitForTimeout(3000) // tunnel + artwork; no app-wide "ready" signal
   await pairIfAsked()
   await page.waitForTimeout(2000)
-  await page.addScriptTag({ content: axe })
+  await page.evaluate(axe)
   const r = await page.evaluate(() =>
     window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] }),
   )

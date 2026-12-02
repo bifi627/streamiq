@@ -19,8 +19,9 @@ The orchestrator does this before the black-box pass (none of it is a task):
 1. TV tab at `https://localhost:41111`, 1920×1080: sign in as jonas.
 2. `localStorage.setItem('streamiq.settings.tv', '1')`, reload.
 3. Pair: Pair this browser → It matches (the preview approves the gateway side).
-4. "Last night": open *The Overlook Files* S01E02, play it, seek to 3:00, let it
-   play 15 s, Back to the start screen. Continue watching now shows it.
+4. "Last night": open *The Overlook Files* S01E02, play it, seek to 2:00, let it
+   play 70 s (a resume point is saved only after 60 s really played), Back to the
+   start screen. Continue watching now shows it at about 3:00.
 5. *Harbor Lights* is not a favorite; subtitles off and the audio English for this
    device.
 6. Close the setup tabs.

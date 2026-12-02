@@ -67,8 +67,9 @@ taps (phone) and the time from the first input to done-when.
 4. Fresh tester rules, every run: copy `.claude/skills/ux-journey/tester/SKILL.md`
    to `C:\ux-blackbox\.claude\skills\ux-tester\SKILL.md` (overwrite; create the
    folders the first time). The folder is a T3 project named `ux-blackbox`
-   (`t3_project_list`; missing → `t3_project_create` with that `workspaceRoot`).
-   It holds nothing else: no repo, no notes.
+   (`t3_project_list`). Missing → the owner adds it once in T3 Code (an agent
+   thread can't create projects); stop and say so. It holds nothing else: no
+   repo, no notes.
 
 ## 2. Black-box pass
 
@@ -106,7 +107,7 @@ Accessibility sweep, once, at the end: every path the white-box pass visited,
 through `axe.mjs` (its own Chrome, as the journey's user):
 
 ```bash
-node .claude/skills/ux-journey/axe.mjs https://localhost:41111 <email> <tv|phone> "C:/ux-runs/<journey>/<run ID>/axe-<tv|phone>.json" <path> ...
+MSYS_NO_PATHCONV=1 node .claude/skills/ux-journey/axe.mjs https://localhost:41111 <email> <tv|phone> "C:/ux-runs/<journey>/<run ID>/axe-<tv|phone>.json" <path> ...
 ```
 
 Each axe violation is a UI finding (`WCAG <sc>`), source `white`, unless the

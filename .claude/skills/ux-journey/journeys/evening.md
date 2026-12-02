@@ -1,6 +1,6 @@
 # Evening journey
 
-Version: 1. A change to a task's goal, done-when or budget bumps it; the report
+Version: 2. A change to a task's goal, done-when or budget bumps it; the report
 then compares that task to the previous run with a note, not as a regression.
 
 - **Account:** `jonas@streamiq.test` / `preview-password` (a member of *Preview

@@ -151,7 +151,8 @@ const multiTrack = (
     `00:${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')},000`
   const cues = Array.from(
     { length: mins * 2 },
-    (_, i) => `${i + 1}\n${at(i * 30 + 1)} --> ${at(i * 30 + 29)}\nSubtitle line ${i + 1}\n`,
+    (_, i) =>
+      `${i + 1}\n${at(i * 30 + 1)} --> ${at(i * 30 + 29)}\nSubtitle line ${i + 1}\n`,
   ).join('\n')
   return (
     `printf '${cues}' > "${srt}" && ${FFMPEG} ${picture(src, hue, '640x360', title, 28)} ` +

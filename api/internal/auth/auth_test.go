@@ -91,7 +91,8 @@ func TestADeletedAccountIsNotAddedAgain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := auth.New(v, apitest.DB).Provision(t.Context(), "gone-"+rand.Text()); !errors.Is(err, auth.ErrBadToken) {
+	_, err = auth.New(v, apitest.DB).Provision(t.Context(), "gone-"+rand.Text())
+	if !errors.Is(err, auth.ErrBadToken) {
 		t.Fatalf("err %v, want ErrBadToken", err)
 	}
 	if n := apitest.Scalar[int](t, `SELECT count(*) FROM users`); n != 0 {

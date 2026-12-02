@@ -24,7 +24,7 @@ The orchestrator does this before the black-box pass (none of it is a task):
 3. Pair: Pair this browser → It matches (the preview approves the gateway side).
 4. "Last night": open *The Overlook Files* S01E02, play it, seek to 2:00, let it
    play 70 s (a resume point is saved only after 60 s really played), Back to the
-   start screen. Continue watching now shows it at about 3:00.
+   start screen. Continue watching now shows it at about 3:10.
 5. *Harbor Lights* is not a favorite; subtitles off and the audio English for this
    device.
 6. Phone tab at `https://127.0.0.1:41111`: sign in as jonas, pair, TV mode off.
@@ -32,8 +32,10 @@ The orchestrator does this before the black-box pass (none of it is a task):
 
 ## Reset (before the white-box pass)
 
-Redo step 4 (resume point back to about 3:00), un-favorite *Harbor Lights*, turn
-subtitles off and the audio back to English, and leave screen mode on the TV.
+Redo step 4 (resume point back to about 3:10), un-favorite *Harbor Lights*, turn
+subtitles off and the audio back to English, and take the TV out of screen mode
+(**Leave**). Before E8 the white-box pass puts it back in (**Use as screen**),
+as the tester does.
 
 ## Black-box brief
 
@@ -91,7 +93,7 @@ White-box state checks read the TV tab with `preview_evaluate` (`document.queryS
 ### E1 · TV · Continue the episode
 
 - **Goal (user words):** Last night you started an episode of a show and stopped partway through. Continue watching it.
-- **Done when:** S01E02 of *The Overlook Files* plays, `currentTime` within 3:00 ± 20 s.
+- **Done when:** S01E02 of *The Overlook Files* plays, `currentTime` within 3:10 ± 20 s.
 - **Budget:** 4 keys, 20 s.
 - **Edge scenarios:** Continue watching shows the progress bar; Back from the player
   lands on the start screen with focus on that card; a reload of the player page
@@ -125,7 +127,7 @@ White-box state checks read the TV tab with `preview_evaluate` (`document.queryS
 ### E5 · TV · Back to the start screen
 
 - **Goal:** Stop watching and go back to the start screen.
-- **Done when:** the library home (`/`) shows, with the focus ring on an element.
+- **Done when:** the library home (`/g/<gateway id>`, where `/` lands) shows, with the focus ring on an element.
 - **Budget:** 3 keys, 10 s.
 - **Edge scenarios:** Continue watching shows the new position; Back on the start
   screen doesn't blank the app or leave it.

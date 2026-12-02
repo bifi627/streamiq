@@ -1,7 +1,8 @@
 // The white-box pass's axe-core sweep: its own Chrome (e2e's Playwright, no repo
 // dependency), signed in, TV mode as asked, paired, then axe on each path.
 // axe goes in through page.evaluate (DevTools protocol), which the app's CSP
-// doesn't apply to, so the app runs under its real CSP. The preview tab can't
+// doesn't apply to, so the policy the page was served with stays on (in the
+// preview: Vite's dev variant). The preview tab can't
 // take it: preview_evaluate caps at 64 KB, axe is ~550 KB. It sweeps pages by
 // path, not mid-task states (an open player menu).
 // usage (repo root): node .claude/skills/ux-journey/axe.mjs <base> <email> <tv|phone> <out.json> <path>...
@@ -24,7 +25,7 @@ if (createHash('sha512').update(axe).digest('base64') !== AXE_SHA512)
 const browser = await chromium.launch({ channel: 'chrome' })
 const ctx = await browser.newContext({
   ignoreHTTPSErrors: true,
-  viewport: device === 'tv' ? { width: 1920, height: 1080 } : { width: 390, height: 844 },
+  viewport: device === 'tv' ? { width: 1920, height: 1080 } : { width: 430, height: 932 },
 })
 const page = await ctx.newPage()
 await page.goto(base)
@@ -43,8 +44,7 @@ await pair.click()
 await page.getByRole('button', { name: 'It matches' }).click()
 await pair.waitFor({ state: 'detached' })
 
-const results = []
-for (const p of paths) {
+async function sweep(p) {
   await page.goto(base + p)
   await page.waitForTimeout(6000) // tunnel + artwork; no app-wide "ready" signal
   await page.evaluate(axe)
@@ -53,7 +53,12 @@ for (const p of paths) {
   )
   // What the page showed: a "clean" on an error or unpaired page is no result.
   const seen = (await page.locator('main').innerText()).replace(/\s+/g, ' ').slice(0, 80)
-  results.push({
+  console.log(
+    p.slice(-24),
+    r.violations.map((v) => `${v.id}(${v.nodes.length})`).join(' ') || 'clean',
+    `[${r.passes.length} rules passed] "${seen.slice(0, 50)}"`,
+  )
+  return {
     path: p,
     seen,
     rulesPassed: r.passes.length,
@@ -63,12 +68,17 @@ for (const p of paths) {
       help: v.help,
       nodes: v.nodes.map((n) => n.target.join(' ')).slice(0, 5),
     })),
-  })
-  console.log(
-    p.slice(-24),
-    r.violations.map((v) => `${v.id}(${v.nodes.length})`).join(' ') || 'clean',
-    `[${r.passes.length} rules passed] "${seen.slice(0, 50)}"`,
-  )
+  }
 }
+
+// One page failing (a timeout, a crash) is recorded; the rest still run.
+const results = []
+for (const p of paths)
+  results.push(
+    await sweep(p).catch((e) => {
+      console.log(p.slice(-24), 'FAILED', String(e).slice(0, 120))
+      return { path: p, error: String(e) }
+    }),
+  )
 writeFileSync(out, JSON.stringify(results, null, 2))
 await browser.close()

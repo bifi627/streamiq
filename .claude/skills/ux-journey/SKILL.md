@@ -54,11 +54,14 @@ taps (phone) and the time from the first input to done-when.
 
 ## 1. Setup
 
-1. Read the journey file. Run ID = `<date>-<short commit>` (`git rev-parse --short HEAD`);
-   folder `C:\ux-runs\<journey>\<run ID>\` with `shots\`. Find the previous run:
-   the newest other folder in `C:\ux-runs\<journey>\`.
-2. Start the preview: `/preview` skill rules (`npm run preview --prefix e2e -- up`,
-   foreground, `timeout: 600000`).
+1. Read the journey file. Run ID = `<date>-<short commit>` (`git rev-parse --short HEAD`),
+   with `-2`, `-3`, … when that folder exists; folder `C:\ux-runs\<journey>\<run ID>\`
+   with `shots\`. Find the previous run: the newest other folder in
+   `C:\ux-runs\<journey>\` that has a `report.md`.
+2. Start a fresh preview, `/preview` skill rules (foreground, `timeout: 600000`):
+   `npm run preview --prefix e2e -- down`, then `-- up`. `up` alone would reuse a
+   running preview with the state it has; one the owner had running is restarted
+   too, so say so.
 3. Set up the journey's state in the browser the tester will use: the preview
    tab's **Default** profile (its tabs share storage per origin, across threads,
    so the tester's tab starts where yours left off; two devices = two origins,
@@ -88,12 +91,16 @@ taps (phone) and the time from the first input to done-when.
    the tab from it. The tester has no shell or file access, so its
    permission prompts are declined; a run that stalls on one is invalid.
 3. Audit: `t3_thread_read` with `view: "activity"`, every page. Any tool call
-   other than `preview_*`, `t3_preview_close`, `ToolSearch` or `Skill` makes the run
-   **invalid**: say so at the top of the report, keep its verbatim report, and
-   score its column `n/a`. The audit reads hundreds of items with screenshots:
-   give it to a subagent (tool name → count, every call outside the list, every
-   `preview_act` with a locator).
-4. Keep its final report verbatim for the report.
+   other than `preview_open`, `preview_resize`, `preview_act`, `preview_snapshot`,
+   `preview_status`, `t3_preview_close`, `ToolSearch` or `Skill` (so also
+   `preview_evaluate` and `preview_navigate`) makes the run **invalid**: say so at
+   the top of the report, keep its verbatim report, and score its column `n/a`.
+   A `preview_act` with a locator or selector doesn't: name it in the report's
+   validity notes. The audit reads hundreds of items with screenshots: give it to
+   a subagent (tool name → count, every call outside the list, every `preview_act`
+   with a locator).
+4. Keep every report it wrote (one per message of the brief) verbatim for the
+   report.
 
 ## 3. White-box pass
 
@@ -105,7 +112,8 @@ Per task:
 - Drive it the way the tester did (keys on the TV, taps on the phone); count
   inputs and time it. A tool call takes about 1.5 s: where the app has a timer
   (the player's control bar hides after 4 s), send the whole key sequence in one
-  `preview_evaluate` (dispatch `keydown` on `document.activeElement`, log the
+  `preview_evaluate` (dispatch `keydown` on `document.activeElement`, and for OK
+  on a button also `.click()` it: a synthetic Enter doesn't activate one; log the
   focused element after each) and leave that task's time out of the scorecard.
 - After each step: `preview_snapshot` (console errors, failed requests); save a
   screenshot of every screen touched as `shots\<task>-<n>.png`.

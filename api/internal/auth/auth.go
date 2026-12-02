@@ -120,7 +120,8 @@ func (a *Auth) Handler(optional bool, h func(http.ResponseWriter, *http.Request,
 	}
 }
 
-// ErrBadToken is Token's error for a token that fails verification; any other is ours.
+// ErrBadToken is the error for a token that fails verification or whose account Firebase
+// no longer has (provision); any other is ours.
 var ErrBadToken = errors.New("bad ID token")
 
 // Token is the Caller of an ID token that arrives in-band (the broker's first message),

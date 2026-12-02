@@ -34,7 +34,8 @@ export function DeleteAccount({ onClose }: { onClose: () => void }) {
     }
   }
   return (
-    <Dialog title="Delete account" onClose={onClose}>
+    // Open until the answer is in: a refusal must reach the user.
+    <Dialog title="Delete account" onClose={() => busy || onClose()}>
       <form onSubmit={submit}>
         <p>
           This deletes your StreamIQ account and your membership in every

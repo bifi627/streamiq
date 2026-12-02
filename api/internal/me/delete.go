@@ -1,9 +1,11 @@
 package me
 
 import (
+	"context"
 	"errors"
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -21,15 +23,18 @@ var errOnlyAdmin = errors.New("only admin of a household with other members")
 func remove(w http.ResponseWriter, r *http.Request, c auth.Caller, a *auth.Auth, d *db.DB,
 	closeSockets func(gatewayID string),
 ) {
+	// Not the request's context: a client gone after the Firebase delete must not roll back the commit.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 30*time.Second)
+	defer cancel()
 	var gateways []string
-	err := pgx.BeginFunc(r.Context(), d.NoTenant(), func(tx pgx.Tx) error {
-		if err := tx.QueryRow(r.Context(), `SELECT delete_account($1)::text[]`, c.User).Scan(&gateways); err != nil {
+	err := pgx.BeginFunc(ctx, d.NoTenant(), func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `SELECT delete_account($1)::text[]`, c.User).Scan(&gateways); err != nil {
 			return err
 		}
 		if gateways == nil {
 			return errOnlyAdmin
 		}
-		return a.DeleteFirebaseUser(r.Context(), c.UID)
+		return a.DeleteFirebaseUser(ctx, c.UID)
 	})
 	switch {
 	case errors.Is(err, errOnlyAdmin):

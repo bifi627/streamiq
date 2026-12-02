@@ -280,6 +280,13 @@ tagged id; one left out gets a missing-since time in `state/tags-missing.json`, 
 it, and one missing for 7 days (`tags.Grace`: a library scanned while its disk was offline drops
 items and brings them back with the same ids) loses its tags. No answer from Jellyfin changes nothing.
 
+**Wishes** (#1134): titles a member asks the household admin for, in free text, in the
+gateway's `state/wishes.json` (`gateway/internal/wishes`, one mutex, `atomicfile`; `backup`
+carries it), never in Postgres or Jellyfin: a wish holds only the requester's `users.id`, no name.
+`GET` / `POST /streamiq/wishes` for every member; `PUT /streamiq/wishes/{id}` (open / done /
+declined, with a note) admin-only; `DELETE` by the requester while open, by an admin always.
+At most 500 per gateway; one closed for 30 days goes at start and then daily.
+
 ## Gateway (native binary)
 
 - Native binaries, not a Docker sidecar: on Docker Desktop a containerized gateway gets
@@ -293,7 +300,7 @@ items and brings them back with the same ids) loses its tags. No answer from Jel
   "Screens"), pairing, onboarding, update, history.
 - Every file the gateway keeps is written whole through `atomicfile` (a temp file of its
   own, fsync, rename; #1069), so two writers at once can't tear it either: the state dir (`gateway.json`, `identity.pem`, `allowlist.json`,
-  `profiles.json`, `jellyfin.json`, `tags.json`, `tags-missing.json`, `page-token` / `page-link`, the problem
+  `profiles.json`, `jellyfin.json`, `tags.json`, `tags-missing.json`, `wishes.json`, `page-token` / `page-link`, the problem
   reports), the Jellyfin compose and env files, the `.pid` file. A crash leaves the old
   file or the new one. The day logs (`history.Store`) are appended; `gateway restore`
   writes the backup's files in place (the gateway is stopped). forbidigo bans

@@ -1,6 +1,6 @@
-// Library home with its search field and tag filter: a term (?q=) or a tag
-// (?tag=, TagFilter.tsx), so Back returns to it, shows the current gateway's
-// matches in place of the shelves (Home.tsx). One at a time: either button clears both.
+// Library home with its search field, tag filter and wishes: a term (?q=), a tag
+// (?tag=, TagFilter.tsx) or the wishes (?wishes, WishesView.tsx), so Back returns to
+// it, shows in place of the shelves (Home.tsx). One at a time: any button clears all.
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { PageBar } from '../../shared/PageBar'
@@ -13,26 +13,38 @@ import type { Item } from './items'
 import * as jf from './jellyfin'
 import { RemoteButton } from '../screen/RemoteButton'
 import { TagList, TagResults, TagsButton } from './TagFilter'
+import { WishFor, WishNews, WishesButton, WishesView } from './WishesView'
 import { panelOf, press, shownTag } from './tagpick'
 import { fieldText, qSearch, resultLine, searchTerm, sections } from './search'
 
-export function LibraryHome({ q, tag }: { q?: string; tag?: string }) {
+export function LibraryHome({
+  q,
+  tag,
+  wishes,
+}: {
+  q?: string
+  tag?: string
+  wishes?: boolean
+}) {
   const navigate = useNavigate()
   const { gatewayId } = useTunnel()
   const term = searchTerm(q)
-  const [panel, setPanel] = useState(panelOf(q, tag))
-  const url = JSON.stringify([q, tag])
+  const [panel, setPanel] = useState(panelOf(q, tag, wishes))
+  const url = JSON.stringify([q, tag, wishes])
   const [seen, setSeen] = useState(url)
   if (url !== seen) {
     setSeen(url)
-    const p = panelOf(q, tag)
+    const p = panelOf(q, tag, wishes)
     if (p) setPanel(p) // Back to a search or tag; not the old one while closing
   }
-  const toggle = (button: 'search' | 'tags') => {
-    const next = press(panel, button, q, tag)
-    if (next.clear) void navigate({ to: '.', search: {}, replace: true })
+  const toggle = (button: 'search' | 'tags' | 'wishes') => {
+    const next = press(panel, button, q, tag, wishes)
+    if (next.panel === 'wishes')
+      void navigate({ to: '.', search: { wishes: true }, replace: true })
+    else if (next.clear) void navigate({ to: '.', search: {}, replace: true })
     setPanel(next.panel)
   }
+  const showWishes = !!wishes && panel === 'wishes'
   const open = panel === 'search'
   const filter = shownTag(term, tag)
   return (
@@ -73,6 +85,10 @@ export function LibraryHome({ q, tag }: { q?: string; tag?: string }) {
               open={panel === 'tags'}
               onToggle={() => toggle('tags')}
             />
+            <WishesButton
+              open={panel === 'wishes'}
+              onToggle={() => toggle('wishes')}
+            />
           </>
         }
       />
@@ -82,9 +98,11 @@ export function LibraryHome({ q, tag }: { q?: string; tag?: string }) {
       {panel === 'tags' && <TagList tag={tag} autoFocus={!tag} />}
       {term && <Results term={term} />}
       {filter && <TagResults tag={filter} />}
+      {showWishes && <WishesView />}
       {/* Stays mounted while searching: a remount would autofocus a card,
           taking focus from the field. */}
-      <div hidden={!!term || !!filter}>
+      <div hidden={!!term || !!filter || showWishes}>
+        <WishNews />
         <Shelves />
       </div>
     </>
@@ -147,7 +165,11 @@ function Results({ term }: { term: string }) {
       </ul>
     )
   if (!q.data.Items.length)
-    return <State icon="empty" title={`Nothing found for “${term}”.`} />
+    return (
+      <State icon="empty" title={`Nothing found for “${term}”.`}>
+        <WishFor term={term} />
+      </State>
+    )
   return (
     <section ref={box} className="home" aria-label="Search results">
       {sections(q.data.Items).map((s) => (

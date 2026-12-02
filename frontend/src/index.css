@@ -1934,6 +1934,66 @@ svg.photo-art {
   max-width: 32rem;
   margin-bottom: var(--sp-5);
 }
+/* Wishes (WishesView.tsx): the button's open count, the view's list, Home's lines. */
+.titlerow .wishes-btn {
+  position: relative;
+}
+.wishes-btn .count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 1.1rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 0.7rem;
+  line-height: 1.1rem;
+}
+.wishes form,
+.wish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.wishes form {
+  max-width: 32rem;
+  margin-bottom: var(--sp-5);
+}
+.wishes form input,
+.wish-actions input {
+  flex: 1;
+  min-width: 10rem;
+}
+.wishes ul,
+.wish-news {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  margin: 0 0 var(--sp-5);
+  padding: 0;
+  list-style: none;
+}
+.wish p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-1);
+  overflow-wrap: anywhere;
+}
+.wish .chip.open {
+  background: var(--accent);
+  color: var(--bg);
+}
+.wish-news li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  overflow-wrap: anywhere;
+}
 .home {
   display: flex;
   flex-direction: column;

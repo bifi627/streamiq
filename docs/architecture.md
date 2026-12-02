@@ -418,7 +418,13 @@ At most 500 per gateway; one closed for 30 days goes at start and then daily.
   `/Items?searchTerm=`, in a section per type; its results replace the rows), a Tags button
   while the gateway has tags (#1039, `TagFilter.tsx`, decisions in `tagpick.ts`): its list picks
   one (`?tag=`; one of search or tag at a time), whose movies, series and episodes (one
-  `/Items?ids=` call; gone ones left out, their tags kept: the gateway removes them, #1056) replace the rows, then Continue watching (the Resume spot + up to 3 more; stacked on a phone), Next up
+  `/Items?ids=` call; gone ones left out, their tags kept: the gateway removes them, #1056) replace the rows, a
+  Wishes button (#1135, `WishesView.tsx`, decisions in `wishes.ts`; hidden while the gateway
+  doesn't answer `/streamiq/wishes`, an old one's 404; admins see the open count on it) whose
+  view (`?wishes`) lists the gateway's wishes, open first, with the requester's name from
+  `/api/members`, an add field and the admin's Done / Decline / Reopen / Delete (TV mode
+  read-only; an empty search offers "Wish for '<term>'"), then a line per own answered wish
+  (dismissed per browser, localStorage), then Continue watching (the Resume spot + up to 3 more; stacked on a phone), Next up
   (`/Shows/NextUp` without in-progress episodes; hidden when empty), Favorites
   (hidden when empty; the heart on a movie/series page sets `IsFavorite` via UserData), Recently
   added, Library (photo libraries left out), each a row that scrolls sideways.

@@ -13,6 +13,8 @@
 // is the same one), its page (also TV mode). Tags: chips, add/remove, TV mode read-only; seen by
 // another member: multi-user.spec. The Library home's tag filter (also the D-pad in TV mode)
 // and its keeping of the tags of items Jellyfin leaves out (the gateway's sweep: Go tests).
+// Wishes: the view, wishing from an empty search, the admin's answers and count, the
+// member's view and Home line, TV mode read-only (an old gateway hiding them: unit tests).
 import type { Page, WebSocket } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import {
@@ -20,9 +22,12 @@ import {
   bursts,
   countBursts,
   exitInline,
+  join,
   keepPcs,
   openCategory,
   openLibrary as open,
+  signUp,
+  uniqueEmail,
   videoTime,
   viaTunnel,
 } from './helpers.ts'
@@ -942,4 +947,91 @@ test('watch history: 10 s really played is one entry per playback, under 10 s no
   await open(a)
   await history()
   await expect(entries.getByRole('button').first()).toBeFocused()
+})
+
+test('wishes: wish from an empty search or the field, the admin answers (note, done, reopen, delete) and sees the open count; a member sees no controls nor count, withdraws an own open wish and reads the answer on Home until dismissed; TV mode read-only (#1135) @library', async ({
+  paired,
+}) => {
+  const { page, user: A } = paired
+  await open(page)
+  const button = page.getByRole('button', { name: /^Wishes/ })
+  const list = page.getByRole('region', { name: 'Wishes' })
+  const row = (text: string) => list.getByRole('listitem', { name: text })
+  const field = page.getByRole('textbox', { name: 'Wish for a title' })
+  await expect(button).toHaveAccessibleName('Wishes')
+
+  await page.getByRole('button', { name: 'Search' }).click()
+  await page.getByRole('searchbox', { name: 'Search' }).fill('zz no such title')
+  await page
+    .getByRole('button', { name: 'Wish for “zz no such title”' })
+    .click()
+  await expect(page).toHaveURL(/\?wishes/)
+  await expect(row('zz no such title')).toContainText('Open')
+  await expect(row('zz no such title')).toContainText(A.email) // the requester's name
+  await expect(button).toHaveAccessibleName('Wishes, 1 open')
+  await field.fill('E2E Second Wish')
+  await field.press('Enter')
+  await expect(field).toHaveValue('')
+  await expect(button).toHaveAccessibleName('Wishes, 2 open')
+
+  const first = row('zz no such title')
+  await first.getByRole('textbox', { name: /^Note on/ }).fill('next week')
+  await first.getByRole('button', { name: 'Done' }).click()
+  await expect(first).toContainText('next week')
+  await expect(button).toHaveAccessibleName('Wishes, 1 open')
+  await expect(list.getByRole('listitem').first()).toHaveAccessibleName(
+    'E2E Second Wish', // open ones first
+  )
+  await first.getByRole('button', { name: 'Reopen' }).click()
+  await expect(first).not.toContainText('next week')
+  await first.getByRole('button', { name: 'Delete' }).click()
+  await expect(first).toHaveCount(0)
+  await row('E2E Second Wish').getByRole('button', { name: 'Decline' }).click()
+  await expect(button).toHaveAccessibleName('Wishes')
+  await button.click() // closes the view
+  await expect(page).not.toHaveURL(/\?wishes/)
+  const news = page.getByRole('list', { name: 'Answered wishes' })
+  await expect(news).toContainText('“E2E Second Wish” is declined')
+
+  await test.step('a member: no controls nor count, withdraws an own open wish, dismisses the Home line', async () => {
+    await button.click()
+    await field.fill('E2E Member Wish')
+    await field.press('Enter')
+    await expect(row('E2E Member Wish')).toBeVisible()
+    const B = await signUp(uniqueEmail('wishes-b'))
+    await join(A, B)
+    const role = (u: typeof A, r: string) =>
+      A.api(`/members/${u.userId}/role`, {
+        method: 'PUT',
+        body: JSON.stringify({ role: r }),
+      })
+    await role(B, 'admin')
+    await role(A, 'member')
+    await page.reload() // a new tunnel: the gateway learns the role from the broker
+    await expect(row('E2E Member Wish')).toBeVisible()
+    await expect(button).toHaveAccessibleName('Wishes')
+    await expect(row('E2E Second Wish').getByRole('button')).toHaveCount(0)
+    await expect(
+      list.getByRole('button', { name: /^(Done|Decline|Delete)$/ }),
+    ).toHaveCount(0)
+    await row('E2E Member Wish')
+      .getByRole('button', { name: 'Withdraw' })
+      .click()
+    await expect(row('E2E Member Wish')).toHaveCount(0)
+    await button.click()
+    await news.getByRole('button', { name: 'Dismiss' }).click()
+    await expect(news).toHaveCount(0)
+    await page.reload()
+    await expect(movies(page)).toBeVisible()
+    await expect(news).toHaveCount(0) // kept in this browser
+  })
+
+  await page.goto(appUrl('/settings'))
+  await openCategory(page, 'Display')
+  await page.getByLabel('TV mode').check()
+  await open(page)
+  await button.click()
+  await expect(row('E2E Second Wish')).toBeVisible()
+  await expect(field).toHaveCount(0)
+  await expect(list.getByRole('button')).toHaveCount(0)
 })

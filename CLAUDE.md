@@ -43,6 +43,9 @@ played; one within 3 h of the last recorded view of that item is the same watch)
 **tag** = a word on a title (movie, series, episode), shared by everyone streaming from one
 gateway and kept in its state dir (`tags.json`, #1038), never in Jellyfin; in code
 `customTags` where Jellyfin's image `tag` is near. Not Jellyfin's own item Tags.
+**wish** = a title a member asks the household admin for, in free text, on one gateway; kept
+in its state dir (`wishes.json`, #1134), open until an admin marks it done or declined (with
+an optional note); in the web app the library's Wishes view (`?wishes`, #1135).
 **household** = the tenant: users who share gateways (code/DB: `tenants`, `tenant_id`; UI/API:
 household); a user can belong to several. **admin** / **member** = a household role: an admin
 manages gateways, invites, members and the household's name, a member streams; a household always

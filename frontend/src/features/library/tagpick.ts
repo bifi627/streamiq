@@ -50,22 +50,23 @@ export const tagLine = (i: Item) =>
     : years(i)
 
 /** The Library home's open panel under the title row. */
-export type Panel = 'search' | 'tags' | null
+export type Panel = 'search' | 'tags' | 'wishes' | null
 
-/** The panel a URL opens: a term's search field, else a tag's list. */
-export const panelOf = (q?: string, tag?: string): Panel =>
-  q ? 'search' : tag ? 'tags' : null
+/** The panel a URL opens: a term's search field, else a tag's list, else the wishes. */
+export const panelOf = (q?: string, tag?: string, wishes?: boolean): Panel =>
+  q ? 'search' : tag ? 'tags' : wishes ? 'wishes' : null
 
-/** A title-row button's press: it opens or closes its panel; either one clears
- * the URL's term and tag (one at a time). */
+/** A title-row button's press: it opens or closes its panel; any one clears
+ * the URL's term, tag and wishes (one at a time). */
 export const press = (
   open: Panel,
-  button: 'search' | 'tags',
+  button: Exclude<Panel, null>,
   q?: string,
   tag?: string,
+  wishes?: boolean,
 ) => ({
   panel: open === button ? null : button,
-  clear: !!(q || tag),
+  clear: !!(q || tag || wishes),
 })
 
 /** The tag whose titles replace the shelves; a search term wins. */

@@ -87,6 +87,8 @@ test('panelOf: a term opens search, else a tag its list', () => {
   assert.equal(panelOf(), null)
   assert.equal(panelOf(undefined, 'funny'), 'tags')
   assert.equal(panelOf('x', 'funny'), 'search')
+  assert.equal(panelOf(undefined, undefined, true), 'wishes')
+  assert.equal(panelOf(undefined, 'funny', true), 'tags')
 })
 
 test('press: toggles its own panel, swaps the other; clears only a URL with a term or tag', () => {
@@ -101,6 +103,10 @@ test('press: toggles its own panel, swaps the other; clears only a URL with a te
   })
   assert.deepEqual(press('search', 'tags', 'term'), {
     panel: 'tags',
+    clear: true,
+  })
+  assert.deepEqual(press('wishes', 'search', undefined, undefined, true), {
+    panel: 'search',
     clear: true,
   })
 })

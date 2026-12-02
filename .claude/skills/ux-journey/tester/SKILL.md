@@ -27,9 +27,11 @@ the devices are in, and tasks in user words, each with an ID.
 - **TV:** a 1920×1080 tab. The remote is keys only: `preview_act` `press` with
   `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `Enter` (OK) and `Escape`
   (Back). No clicks, no typing, no URLs.
-- **Phone:** a second tab, `preview_resize` preset `iphone-14-pro`. Taps only:
+- **Phone:** a second tab at the address and size the brief gives. Taps only:
   `preview_act` `click` at `x`/`y` taken from the screenshot (never a locator). You
-  may type into a field you tapped.
+  may type into a field you tapped. A tapped picker whose list doesn't show in the
+  screenshot (the phone's own list): pick with `select` on that box, and say so in
+  the report.
 
 ## Behave like a person
 

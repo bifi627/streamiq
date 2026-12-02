@@ -5,9 +5,12 @@ then compares that task to the previous run with a note, not as a regression.
 
 - **Account:** `jonas@streamiq.test` / `preview-password` (a member of *Preview
   Home*, the household with the gateway).
-- **Devices:** TV = a 1920×1080 tab in TV mode, remote = keys only. Phone = a
-  tab at preset `iphone-14-pro`, not TV mode, taps only. Both in the preview's
-  **Default** profile, so they're one paired browser.
+- **Devices:** TV = a 1920×1080 tab at `https://localhost:41111` in TV mode,
+  remote = keys only. Phone = a tab at `https://127.0.0.1:41111`, preset
+  `iphone-14-pro-max`, not TV mode, taps only. Both in the preview's **Default**
+  profile; the two addresses are two origins, so each has its own storage (TV
+  mode, sign-in, pairing): on one origin the phone would be in TV mode too and
+  never offer Play on….
 - **Media (preview seed):** *The Overlook Files* S01E02 (7 min, English + German
   audio, English subtitles), *Harbor Lights*, *Neon Harbor*, the *Summer Coast*
   photo album.
@@ -24,7 +27,8 @@ The orchestrator does this before the black-box pass (none of it is a task):
    start screen. Continue watching now shows it at about 3:00.
 5. *Harbor Lights* is not a favorite; subtitles off and the audio English for this
    device.
-6. Close the setup tabs.
+6. Phone tab at `https://127.0.0.1:41111`: sign in as jonas, pair, TV mode off.
+7. Close the setup tabs.
 
 ## Reset (before the white-box pass)
 
@@ -33,16 +37,20 @@ subtitles off and the audio back to English, and leave screen mode on the TV.
 
 ## Black-box brief
 
-Copied verbatim into the tester's first message; nothing else about the app.
+Two messages, each copied verbatim; nothing else about the app. The TV part is
+reported before the phone part starts. The second names **Use as screen** as an
+uncounted step: screen mode has to be on for E8, and the orchestrator can't do
+it (preview tabs belong to the thread that opened them).
+
+**Message 1** (after "Run the `ux-tester` skill."):
 
 > **Persona:** You're Jonas. It's evening, you're on the couch with the TV remote,
 > your phone beside you. You use this streaming app at home; someone else set it up.
 >
 > **Setup:** The app is at `https://localhost:41111`. The TV is already signed in as
-> you and ready to use. Your phone is signed in too (the same browser profile: open a
-> second tab for it). Start the TV tab at that address.
+> you and ready to use. Start the TV tab at that address.
 >
-> **Tasks** (in order; the TV tasks with the remote, the phone tasks with taps):
+> **Tasks** (in order, all on the TV with the remote):
 > - **E1 (TV):** Last night you started an episode of a show and stopped partway
 >   through. Continue watching it.
 > - **E2 (TV):** Turn on English subtitles.
@@ -54,12 +62,26 @@ Copied verbatim into the tester's first message; nothing else about the app.
 > - **E7 (TV):** Look at the photos from the summer trip to the coast and flip
 >   through a few.
 >
-> Before E8: whoever set up the TV told you that choosing **Use as screen** at the
-> top of the TV lets your phone send things to it. Do that on the TV (not counted).
+> Report on E1–E7 when you're done, and leave the TV tab open: three phone tasks
+> follow in a second message.
+
+**Message 2** (`t3_thread_send`, after the E1–E7 report):
+
+> Three phone tasks now.
 >
+> **Before them (not counted, not a task):** whoever set up the TV told you that
+> choosing **Use as screen** at the top of the TV's start screen lets your phone
+> send things to it. Go back to the start screen on the TV and do that with the
+> remote.
+>
+> Your phone is a second tab at `https://127.0.0.1:41111` (that address is your
+> phone; it's already signed in), sized as the phone (`iphone-14-pro-max`). Phone
+> tasks, with taps; look at the TV tab to see what it does:
 > - **E8 (phone):** Play the movie *Neon Harbor* on the TV, using your phone.
 > - **E9 (phone):** Pause the movie on the TV from your phone, then let it continue.
 > - **E10 (phone):** You're done for tonight. Stop the movie on the TV from your phone.
+>
+> Report on E8–E10 when you're done.
 
 ## Tasks
 

@@ -60,8 +60,9 @@ taps (phone) and the time from the first input to done-when.
 2. Start the preview: `/preview` skill rules (`npm run preview --prefix e2e -- up`,
    foreground, `timeout: 600000`).
 3. Set up the journey's state in the browser the tester will use: the preview
-   tab's **Default** profile (tabs in it share storage, so the tester's tab starts
-   where yours left off). Do exactly the journey header's **Setup** list: sign in,
+   tab's **Default** profile (its tabs share storage per origin, across threads,
+   so the tester's tab starts where yours left off; two devices = two origins,
+   as the journey header says). Do exactly the journey header's **Setup** list: sign in,
    TV mode, pair (pairing is never part of a task), the history it needs. Then close
    your tabs.
 4. Fresh tester rules, every run: copy `.claude/skills/ux-journey/tester/SKILL.md`
@@ -74,27 +75,38 @@ taps (phone) and the time from the first input to done-when.
 ## 2. Black-box pass
 
 1. Launch the tester: `t3_thread_launch` with the `ux-blackbox` project's id,
-   `runtimeMode: "approval-required"`, title `ux-tester <run ID>`, and as message
+   `runtimeMode: "approval-required"`, `modelSelection` `{instanceId: "claudeAgent",
+   model: "claude-opus-5-5", options: {effort: "medium"}}` (the report header names
+   it), title `ux-tester <run ID>`, and as message
    only: "Run the `ux-tester` skill." plus the journey's **Black-box brief** block,
    copied as it is (persona, the setup state in user words, the URL, the tasks in
-   user words with their IDs). Nothing about the app beyond that block.
-2. Wait for it: `t3_thread_wait`. The tester has no shell or file access, so its
+   user words with their IDs). Nothing about the app beyond that block. A brief
+   in several messages: `t3_thread_send` the next after each report.
+2. Wait for it: `t3_thread_wait` (it returns after well under a minute whatever
+   `timeoutMs` says; call again while `timedOut`, a TV pass takes about 5 min).
+   Never touch the tester's tabs, not even to read one: a call from here takes
+   the tab from it. The tester has no shell or file access, so its
    permission prompts are declined; a run that stalls on one is invalid.
 3. Audit: `t3_thread_read` with `view: "activity"`, every page. Any tool call
    other than `preview_*`, `t3_preview_close`, `ToolSearch` or `Skill` makes the run
    **invalid**: say so at the top of the report, keep its verbatim report, and
-   score its column `n/a`.
+   score its column `n/a`. The audit reads hundreds of items with screenshots:
+   give it to a subagent (tool name → count, every call outside the list, every
+   `preview_act` with a locator).
 4. Keep its final report verbatim for the report.
 
 ## 3. White-box pass
 
 Same tasks, same order, in your own preview tab (Default profile; a TV task at
-1920×1080, a phone task with `preview_resize` preset `iphone-14-pro` in a second
-tab). Reset what the black-box pass changed first (the journey's **Reset** list).
+1920×1080, a phone task in a second tab at the journey's phone address and
+preset). Reset what the black-box pass changed first (the journey's **Reset** list).
 Per task:
 
 - Drive it the way the tester did (keys on the TV, taps on the phone); count
-  inputs and time it.
+  inputs and time it. A tool call takes about 1.5 s: where the app has a timer
+  (the player's control bar hides after 4 s), send the whole key sequence in one
+  `preview_evaluate` (dispatch `keydown` on `document.activeElement`, log the
+  focused element after each) and leave that task's time out of the scorecard.
 - After each step: `preview_snapshot` (console errors, failed requests); save a
   screenshot of every screen touched as `shots\<task>-<n>.png`.
 - At done-when, check the state with `preview_evaluate` (read only) or the API,
@@ -110,8 +122,9 @@ through `axe.mjs` (its own Chrome, as the journey's user):
 MSYS_NO_PATHCONV=1 node .claude/skills/ux-journey/axe.mjs https://localhost:41111 <email> <tv|phone> "C:/ux-runs/<journey>/<run ID>/axe-<tv|phone>.json" <path> ...
 ```
 
-Each axe violation is a UI finding (`WCAG <sc>`), source `white`, unless the
-tester hit it too.
+Read each line's quoted page text before trusting a `clean`: a page scanned
+while it showed an error or a notice is no result. Each axe violation is a UI
+finding (`WCAG <sc>`), source `white`, unless the tester hit it too.
 
 ## 4. Report
 

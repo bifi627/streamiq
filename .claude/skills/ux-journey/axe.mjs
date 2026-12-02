@@ -35,27 +35,28 @@ await page.getByLabel('Email').waitFor({ state: 'detached' })
 if (device === 'tv') await page.evaluate(() => localStorage.setItem('streamiq.settings.tv', '1'))
 
 // The preview auto-approves pairing; only this browser's It matches is left.
-async function pairIfAsked() {
-  const pair = page.getByRole('button', { name: /^Pair( this browser)?$/ })
-  if (!(await pair.isVisible())) return
-  await pair.click()
-  await page.getByRole('button', { name: 'It matches' }).click()
-  await page.getByText('Does the gateway show this code?').waitFor({ state: 'detached' })
-  await page.reload()
-}
+// Before the sweep: a page scanned while unpaired is the "not paired" notice.
+await page.goto(base)
+const pair = page.getByRole('button', { name: /^Pair( this browser)?$/ })
+await pair.waitFor()
+await pair.click()
+await page.getByRole('button', { name: 'It matches' }).click()
+await pair.waitFor({ state: 'detached' })
 
 const results = []
 for (const p of paths) {
   await page.goto(base + p)
-  await page.waitForTimeout(3000) // tunnel + artwork; no app-wide "ready" signal
-  await pairIfAsked()
-  await page.waitForTimeout(2000)
+  await page.waitForTimeout(6000) // tunnel + artwork; no app-wide "ready" signal
   await page.evaluate(axe)
   const r = await page.evaluate(() =>
     window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] }),
   )
+  // What the page showed: a "clean" on an error or unpaired page is no result.
+  const seen = (await page.locator('main').innerText()).replace(/\s+/g, ' ').slice(0, 80)
   results.push({
     path: p,
+    seen,
+    rulesPassed: r.passes.length,
     violations: r.violations.map((v) => ({
       id: v.id,
       impact: v.impact,
@@ -63,7 +64,11 @@ for (const p of paths) {
       nodes: v.nodes.map((n) => n.target.join(' ')).slice(0, 5),
     })),
   })
-  console.log(p, r.violations.map((v) => `${v.id}(${v.nodes.length})`).join(' ') || 'clean')
+  console.log(
+    p.slice(-24),
+    r.violations.map((v) => `${v.id}(${v.nodes.length})`).join(' ') || 'clean',
+    `[${r.passes.length} rules passed] "${seen.slice(0, 50)}"`,
+  )
 }
 writeFileSync(out, JSON.stringify(results, null, 2))
 await browser.close()

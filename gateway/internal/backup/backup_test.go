@@ -20,8 +20,9 @@ var state = map[string]string{
 	"gateway.json":      `{"gatewayId":"g1","credential":"c","name":"Living room"}`,
 	"allowlist.json":    `[]`,
 	"jellyfin.json":     `{}`,
-	"tags.json":         `{"0123456789abcdef0123456789abcdef":["funny"]}`,              // tags.File
-	"tags-missing.json": `{"0123456789abcdef0123456789abcdef":"2026-12-01T03:00:00Z"}`, // tags.MissingFile
+	"tags.json":         `{"0123456789abcdef0123456789abcdef":["funny"]}`,                                                             // tags.File
+	"tags-missing.json": `{"0123456789abcdef0123456789abcdef":"2026-12-01T03:00:00Z"}`,                                                // tags.MissingFile
+	"wishes.json":       `[{"id":"0123456789abcdef","text":"Alien","userId":"u1","createdAt":"2026-12-01T03:00:00Z","state":"open"}]`, // wishes.File
 	"page-token":        "tok",
 	"page-link":         "http://x/?t=tok",
 }

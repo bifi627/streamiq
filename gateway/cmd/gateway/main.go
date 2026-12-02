@@ -44,6 +44,7 @@ import (
 	"streamiq/gateway/internal/tags"
 	"streamiq/gateway/internal/tunnel"
 	"streamiq/gateway/internal/update"
+	"streamiq/gateway/internal/wishes"
 )
 
 // version is set at build time (-ldflags -X main.version=…; see Dockerfile).
@@ -310,6 +311,7 @@ func gatewayAPI(
 	reports *history.Reports,
 	setup *jellyfin.Setup,
 	tg *tags.Store,
+	wish *wishes.Store,
 ) *tunnel.Router {
 	rt := tunnel.NewRouter()
 	screen.Register(rt)
@@ -323,6 +325,7 @@ func gatewayAPI(
 	rt.Handle("POST "+history.ReportsPath, http.HandlerFunc(reports.ServeAdd))
 	rt.Handle("GET "+tags.TagsPath, http.HandlerFunc(tg.ServeList))
 	rt.Handle("PUT "+tags.TagsPath+"/{itemId}", http.HandlerFunc(tg.ServeSet))
+	wish.Register(rt)
 	rt.Handle("POST "+onboarding.NamePath, http.HandlerFunc(st.ServeName), tunnel.AdminOnly)
 	rt.Handle("POST "+onboarding.RelayPath, http.HandlerFunc(st.ServeRelay), tunnel.AdminOnly)
 	rt.Handle("POST "+update.Path, remote, tunnel.AdminOnly)
@@ -337,6 +340,21 @@ func gatewayAPI(
 	rt.Handle("POST "+jellyfin.LibrariesExtrasPath, http.HandlerFunc(setup.ServeExtras), tunnel.AdminOnly)
 	rt.Handle("POST "+jellyfin.LibrariesRescanPath, http.HandlerFunc(setup.ServeRescan), tunnel.AdminOnly)
 	return rt
+}
+
+// households loads what a household keeps on the gateway (tags, wishes) and starts their sweeps.
+func households(ctx context.Context, stateDir string, setup *jellyfin.Setup) (*tags.Store, *wishes.Store) {
+	tg, err := tags.Load(stateDir)
+	if err != nil {
+		log.Fatalf("gateway: %v", err)
+	}
+	go tg.Run(ctx, setup.Missing)
+	wish, err := wishes.Load(stateDir)
+	if err != nil {
+		log.Fatalf("gateway: %v", err)
+	}
+	go wish.Run(ctx)
+	return tg, wish
 }
 
 // histories are the gateway's own records in its state dir.
@@ -433,11 +451,7 @@ func enrollAndServe(ctx context.Context, stateDir, api, compose string, key *ecd
 			setup.EnsureViewer(viewerCtx, user)
 		}}
 	health, tunnels, views := histories(stateDir, st.GatewayID)
-	tg, err := tags.Load(stateDir)
-	if err != nil {
-		log.Fatalf("gateway: %v", err)
-	}
-	go tg.Run(ctx, setup.Missing)
+	tg, wish := households(ctx, stateDir, setup)
 	sess.Ended = func(r tunnel.Report, user string, start time.Time, kbps int) {
 		tunnels.Ended(r, user, start, kbps)
 		recent.Ended(r.Session)
@@ -459,7 +473,7 @@ func enrollAndServe(ctx context.Context, stateDir, api, compose string, key *ecd
 		Log: recent.Lines,
 	}
 	root.API = gatewayAPI(
-		st, remote, store, b.status(started, store, remote), health, tunnels, views, reports, setup, tg,
+		st, remote, store, b.status(started, store, remote), health, tunnels, views, reports, setup, tg, wish,
 	)
 	token, err := localpage.Token(stateDir, lan)
 	if err != nil {

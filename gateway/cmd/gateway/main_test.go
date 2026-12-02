@@ -18,6 +18,7 @@ import (
 	"streamiq/gateway/internal/tags"
 	"streamiq/gateway/internal/tunnel"
 	"streamiq/gateway/internal/update"
+	"streamiq/gateway/internal/wishes"
 )
 
 func TestLoadEnvFile(t *testing.T) {
@@ -128,6 +129,7 @@ func TestGatewayAPIRoutes(t *testing.T) {
 	}
 	store, _ := pairing.Open(dir)
 	tg, _ := tags.Load(dir)
+	wish, _ := wishes.Load(dir)
 	started := 0
 	remote := &update.Remote{
 		Version:   "1.4.0",
@@ -147,6 +149,7 @@ func TestGatewayAPIRoutes(t *testing.T) {
 		&history.Reports{Dir: filepath.Join(dir, history.Dir)},
 		&jellyfin.Setup{StateDir: dir}, // not set up by the gateway: a user's Jellyfin
 		tg,
+		wish,
 	)
 	for _, c := range []struct {
 		role, method, path, body string
@@ -168,6 +171,9 @@ func TestGatewayAPIRoutes(t *testing.T) {
 		{tunnel.Member, "GET", screen.ScreensPath, "", http.StatusOK},
 		{tunnel.Member, "GET", tags.TagsPath, "", http.StatusOK},
 		{tunnel.Member, "PUT", tags.TagsPath + "/0123456789abcdef0123456789abcdef", `{"tags":["a"]}`, http.StatusNoContent},
+		{tunnel.Member, "GET", wishes.WishesPath, "", http.StatusOK},
+		{tunnel.Member, "PUT", wishes.WishesPath + "/0123456789abcdef", `{"state":"done"}`, http.StatusForbidden},
+		{tunnel.Admin, "PUT", wishes.WishesPath + "/0123456789abcdef", `{"state":"done"}`, http.StatusNotFound},
 		{tunnel.Admin, "POST", onboarding.NamePath, `{"name":"Den"}`, http.StatusOK},
 		{tunnel.Admin, "POST", onboarding.RelayPath, `{"relay":false}`, http.StatusOK},
 		{tunnel.Admin, "POST", update.Path, "", http.StatusAccepted},

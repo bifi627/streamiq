@@ -521,6 +521,21 @@ tags; `[]` removes the item. Each tag is trimmed and 1–32 characters, at most 
 duplicates merged case-insensitively (the first spelling stays). Not a Jellyfin id, not JSON,
 no `tags` list or a broken rule → `400` and nothing changes. A gateway older than these
 answers `404` (the item page then shows no tags).
+**`GET /streamiq/wishes`** (#1134) → `200` `[{ "id", "text", "userId", "createdAt", "state",
+"closedAt"?, "note"? }]`: every wish on the gateway, newest first, to every session, admin or
+member (`state/wishes.json`). `userId` is the requester's `users.id`: the gateway keeps no names.
+`state` is `open`, `done` or `declined`; `closedAt` and `note` only on a closed wish. A wish
+closed for 30 days is removed by the gateway (at start, then daily).
+**`POST /streamiq/wishes`** (#1134) `{ "text": "Alien" }` → `201` the new wish: open, for the
+session's user. The text is trimmed and 1–200 characters (`400` otherwise, or not JSON); a
+gateway holds at most 500 wishes (`409`); no user on the session → `403`.
+**`PUT /streamiq/wishes/{id}`** (#1134, admin only: `403` for a member) `{ "state": "done",
+"note": "On the NAS" }` → `204`: closing sets `closedAt` (kept when it was closed already) and
+the note (trimmed, at most 200 characters); `open` reopens it and drops both. Another state or a
+longer note → `400`.
+**`DELETE /streamiq/wishes/{id}`** (#1134) → `204`: the requester withdraws their own open
+wish, an admin removes any; otherwise `403`. An unknown id → `404` (PUT too). A gateway older
+than these answers `404`.
 
 **`POST /streamiq/tunnels/throughput`** (#782) `{ "throughputKbps": 4200 }` → `204`: the
 gateway → client throughput the browser measured (the tunnel's last burst measurement,

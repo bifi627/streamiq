@@ -19,6 +19,7 @@ import {
   Done,
   Open,
   WISHES,
+  answerKey,
   answerLine,
   answered,
   dismiss,
@@ -90,18 +91,21 @@ export function WishFor({ term }: { term: string }) {
   const all = useWishes()
   const write = useWrite()
   const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
   if (!wishesOn(all.data) || tvOn()) return null
   const wish = async () => {
+    setBusy(true)
     try {
       await write('POST', WISHES, { text: term })
       void navigate({ to: '.', search: { wishes: true }, replace: true })
     } catch (e) {
       setMsg(toAppError(e).message)
     }
+    setBusy(false)
   }
   return (
     <div className="state-actions">
-      <button type="button" onClick={() => void wish()}>
+      <button type="button" disabled={busy} onClick={() => void wish()}>
         Wish for “{term}”
       </button>
       {msg && (
@@ -146,17 +150,21 @@ function AddWish() {
   const write = useWrite()
   const [input, setInput] = useState('')
   const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
   const add = async (e: FormEvent) => {
     e.preventDefault()
+    if (busy) return // a repeated Enter: the gateway keeps duplicates
     const v = wishText(input)
     if ('error' in v) return setMsg(v.error)
     setMsg('')
+    setBusy(true)
     try {
       await write('POST', WISHES, v)
       setInput('')
     } catch (err) {
       setMsg(toAppError(err).message)
     }
+    setBusy(false)
   }
   return (
     <form onSubmit={(e) => void add(e)}>
@@ -166,7 +174,9 @@ function AddWish() {
         value={input}
         onChange={(e) => setInput(e.target.value)}
       />
-      <button type="submit">Wish</button>
+      <button type="submit" disabled={busy}>
+        Wish
+      </button>
       {msg && (
         <p className="error" role="alert">
           {msg}
@@ -196,6 +206,7 @@ function WishRow({
     setMsg('')
     try {
       await write(method, wishUrl(wish.id), body)
+      setNote('')
     } catch (e) {
       setMsg(toAppError(e).message)
     }
@@ -276,10 +287,10 @@ export function WishNews() {
   })
   const lines = answered(all.data, me, dismissed)
   if (!lines.length) return null
-  const hide = (id: string) => {
+  const hide = (key: string) => {
     const s = store()
     setDismissed(
-      s ? dismiss(s, gatewayId, id, all.data ?? []) : [...dismissed, id],
+      s ? dismiss(s, gatewayId, key, all.data ?? []) : [...dismissed, key],
     )
   }
   return (
@@ -290,7 +301,7 @@ export function WishNews() {
             {answerLine(w)}
             {w.note && <span className="muted"> · {w.note}</span>}
           </span>
-          <button type="button" onClick={() => hide(w.id)}>
+          <button type="button" onClick={() => hide(answerKey(w))}>
             Dismiss
           </button>
         </li>

@@ -1934,7 +1934,7 @@ svg.photo-art {
   max-width: 32rem;
   margin-bottom: var(--sp-5);
 }
-/* Wishes (Wishes.tsx): the button's open count, the view's list, Home's lines. */
+/* Wishes (WishesView.tsx): the button's open count, the view's list, Home's lines. */
 .titlerow .wishes-btn {
   position: relative;
 }

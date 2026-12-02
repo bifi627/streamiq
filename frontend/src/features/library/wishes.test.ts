@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  answerKey,
   answerLine,
   answered,
   dismiss,
@@ -61,7 +62,7 @@ test('answered: my done or declined wishes, not dismissed', () => {
     wish('gone', { state: 'done' }),
   ]
   assert.deepEqual(
-    answered(ws, 'me', ['gone']).map((w) => w.id),
+    answered(ws, 'me', [answerKey(ws[4])]).map((w) => w.id),
     ['done', 'declined'],
   )
   assert.deepEqual(answered(undefined, 'me', []), [])
@@ -124,9 +125,21 @@ test('dismiss: per gateway, prunes ids the gateway dropped; bad storage reads as
   }
   m.set('streamiq.wishes.dismissed.g1', '["dropped"]')
   const ws = [wish('a'), wish('b')]
-  assert.deepEqual(dismiss(store, 'g1', 'a', ws), ['a'])
-  assert.deepEqual(dismiss(store, 'g1', 'b', ws), ['a', 'b'])
-  assert.deepEqual(dismissedIds(store, 'g1'), ['a', 'b'])
+  const [a, b] = ws.map(answerKey)
+  assert.deepEqual(dismiss(store, 'g1', a, ws), [a])
+  assert.deepEqual(dismiss(store, 'g1', b, ws), [a, b])
+  assert.deepEqual(dismissedIds(store, 'g1'), [a, b])
+  // reopened and answered again: a new answer, the old dismissal pruned
+  const again = [{ ...ws[0], closedAt: '2026-12-03T00:00:00Z' }, ws[1]]
+  assert.deepEqual(answered(again, 'me', [a, b]), [])
+  assert.deepEqual(
+    answered(
+      again.map((w) => ({ ...w, state: 'done' })),
+      'me',
+      [a, b],
+    ).map((w) => w.id),
+    ['a'],
+  )
   assert.deepEqual(dismissedIds(store, 'g2'), [])
   m.set('streamiq.wishes.dismissed.g2', 'not json')
   assert.deepEqual(dismissedIds(store, 'g2'), [])
@@ -136,7 +149,7 @@ test('dismiss: per gateway, prunes ids the gateway dropped; bad storage reads as
       throw new Error('quota')
     },
   }
-  assert.deepEqual(dismiss(full, 'g1', 'a', ws), ['a', 'b'])
+  assert.deepEqual(dismiss(full, 'g1', a, ws), [a, b])
 })
 
 test('wishUrl encodes the id', () => {

@@ -1,4 +1,4 @@
-// The Library home's wishes' decisions (Wishes.tsx): a wish is a title a member
+// The Library home's wishes' decisions (WishesView.tsx): a wish is a title a member
 // asks the household admin for, kept by the gateway (GET/POST /streamiq/wishes,
 // PUT (admin) / DELETE /streamiq/wishes/{id}).
 import {
@@ -35,6 +35,9 @@ export function openCount(all: Wish[] | undefined, admin: boolean) {
   return all.filter((w) => w.state === Open).length || null
 }
 
+/** A dismissal is of one answer: reopened and answered again, it shows anew. */
+export const answerKey = (w: Wish) => `${w.id} ${w.closedAt ?? ''}`
+
 /** Home's lines: the user's own answered wishes, not dismissed in this browser. */
 export const answered = (
   all: Wish[] | undefined,
@@ -42,7 +45,8 @@ export const answered = (
   dismissed: string[],
 ) =>
   (all ?? []).filter(
-    (w) => w.userId === me && w.state !== Open && !dismissed.includes(w.id),
+    (w) =>
+      w.userId === me && w.state !== Open && !dismissed.includes(answerKey(w)),
   )
 
 export const stateLabel = (state: string) =>
@@ -89,17 +93,17 @@ export function dismissedIds(
   }
 }
 
-/** Adds id, keeping only the ids the gateway still has (closed wishes drop
- * after 30 days), so the list doesn't grow forever. */
+/** Adds key (answerKey), keeping only the keys of answers the gateway still has
+ * (closed wishes drop after 30 days), so the list doesn't grow forever. */
 export function dismiss(
   store: Pick<Storage, 'getItem' | 'setItem'>,
   gatewayId: string,
-  id: string,
+  key: string,
   all: Wish[],
 ) {
-  const ids = all.map((w) => w.id)
-  const next = [...new Set([...dismissedIds(store, gatewayId), id])].filter(
-    (x) => ids.includes(x),
+  const keys = all.map(answerKey)
+  const next = [...new Set([...dismissedIds(store, gatewayId), key])].filter(
+    (x) => keys.includes(x),
   )
   try {
     store.setItem(dismissedKey(gatewayId), JSON.stringify(next))

@@ -1,5 +1,5 @@
 // Library home with its search field, tag filter and wishes: a term (?q=), a tag
-// (?tag=, TagFilter.tsx) or the wishes (?wishes, Wishes.tsx), so Back returns to
+// (?tag=, TagFilter.tsx) or the wishes (?wishes, WishesView.tsx), so Back returns to
 // it, shows in place of the shelves (Home.tsx). One at a time: any button clears all.
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'

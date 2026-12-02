@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -79,6 +80,23 @@ func TestRejectedTokensGet401AndNoUser(t *testing.T) {
 	}
 	if n := apitest.Scalar[int](t, `SELECT count(*) FROM users`); n != 0 {
 		t.Fatalf("rejected tokens added %d users", n)
+	}
+}
+
+// A deleted account's ID token stays valid for up to an hour in production (the
+// emulator's VerifyIDToken already checks the account, so this goes past it).
+func TestADeletedAccountIsNotAddedAgain(t *testing.T) {
+	apitest.Reset(t)
+	v, err := auth.NewVerifier(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = auth.New(v, apitest.DB).Provision(t.Context(), "gone-"+rand.Text())
+	if !errors.Is(err, auth.ErrBadToken) {
+		t.Fatalf("err %v, want ErrBadToken", err)
+	}
+	if n := apitest.Scalar[int](t, `SELECT count(*) FROM users`); n != 0 {
+		t.Fatalf("%d users added", n)
 	}
 }
 

@@ -8,6 +8,7 @@ import { TvToggle } from '../tv/TvMode'
 import { arrowFocus } from '../../shared/focus'
 import { AliasSetting } from '../../shared/Alias'
 import { DiagnosticsToggle } from '../diagnostics/Diagnostics'
+import { DeleteAccount } from './DeleteAccount'
 import {
   lastGateway,
   onLastGateway,
@@ -62,6 +63,7 @@ export function Settings() {
               Sign out
             </button>
           </li>
+          <DeleteAccountRow />
         </Category>
         <li>
           <Link to="/settings/playback" ref={focus}>
@@ -107,6 +109,18 @@ export function Settings() {
         </Category>
       </ul>
     </section>
+  )
+}
+
+function DeleteAccountRow() {
+  const [open, setOpen] = useState(false)
+  return (
+    <li className="no-tv">
+      <button type="button" onClick={() => setOpen(true)}>
+        Delete account
+      </button>
+      {open && <DeleteAccount onClose={() => setOpen(false)} />}
+    </li>
   )
 }
 

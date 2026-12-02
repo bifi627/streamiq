@@ -1,6 +1,7 @@
 // The households overview, the household details page and the no-household
 // screen, no gateway or Jellyfin: members and roles, remove and leave, rename
-// and delete (typed name; the admin and a member land elsewhere), invites, join,
+// and delete (typed name; the admin and a member land elsewhere), account
+// deletion (the only admin refused; signed out after), invites, join,
 // invite-first sign-up and life without a household, the join code (typed, and its
 // QR address on a TV), a second household of
 // one's own, the alias, Switch, and a membership lost while the app is open.
@@ -168,6 +169,50 @@ test('delete: typed name, the admin has none left, a member moves on @households
   ).toContainText(`You're no longer a member of ${label(A)}.`)
   await openHouseholds(b)
   await expect(active(b)).toContainText(label(B))
+})
+
+test('delete account: the only admin is refused; a member goes with their own household, signed out @households', async ({
+  browser,
+}) => {
+  const { A, B, a } = await adminWithMember(browser)
+  const deleteAccount = async (p: Page) => {
+    await p
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Settings' })
+      .click()
+    await openCategory(p, 'Account')
+    await p.getByRole('button', { name: 'Delete account' }).click()
+    return p.getByRole('dialog', { name: 'Delete account' })
+  }
+  const confirm = async (dialog: ReturnType<Page['getByRole']>) => {
+    const remove = dialog.getByRole('button', { name: 'Delete account' })
+    await expect(remove).toBeDisabled()
+    await dialog.getByLabel('Type delete to confirm').fill('delete')
+    await remove.click()
+  }
+  // A is the only admin of a household B is in: refused, nothing goes.
+  const da = await deleteAccount(a)
+  await expect(da).not.toContainText(label(A))
+  await confirm(da)
+  await expect(da.getByRole('alert')).toContainText("You're the only admin")
+  // B, acting in A's household, is the last member of B's own only.
+  const b = await signedInPage(browser, B, '/gateways', A.tenantId)
+  await expect(b.getByRole('heading', { name: 'Gateways' })).toBeVisible()
+  const db = await deleteAccount(b)
+  await expect(db.getByRole('listitem')).toHaveText([label(B)])
+  await confirm(db)
+  await expect(b.getByLabel('Email')).toBeVisible() // the sign-in page
+  expect(
+    await b.evaluate(
+      (k) => localStorage.getItem(k),
+      `streamiq.household.${B.uid}`,
+    ),
+  ).toBeNull()
+  await expect(B.api('/me')).rejects.toThrow('HTTP 401')
+  const me = await A.api('/me')
+  expect(me.memberships).toEqual([
+    expect.objectContaining({ id: A.tenantId, members: 1 }),
+  ])
 })
 
 test('invites: make, revoke, make another; a member sees none @households', async ({

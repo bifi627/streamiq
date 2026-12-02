@@ -68,11 +68,11 @@ func newClient(ctx context.Context, project string, opts []option.ClientOption) 
 	return app.Auth(ctx)
 }
 
-// Caller is who a request acts as. Tenant and Role are empty for a user in no
-// household, which only optional handlers get.
+// Caller is who a request acts as: User is the users.id, UID the Firebase UID. Tenant
+// and Role are empty for a user in no household, which only optional handlers get.
 type Caller struct {
-	User, Tenant, Role string
-	Households         []Household
+	User, UID, Tenant, Role string
+	Households              []Household
 }
 
 type Auth struct {
@@ -98,6 +98,10 @@ func (a *Auth) Handler(optional bool, h func(http.ResponseWriter, *http.Request,
 			return
 		}
 		c, err := a.caller(r.Context(), t.UID)
+		if errors.Is(err, ErrBadToken) {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
 		if err != nil {
 			http.Error(w, "", http.StatusInternalServerError)
 			return
@@ -116,7 +120,8 @@ func (a *Auth) Handler(optional bool, h func(http.ResponseWriter, *http.Request,
 	}
 }
 
-// ErrBadToken is Token's error for a token that fails verification; any other is ours.
+// ErrBadToken is the error for a token that fails verification or whose account Firebase
+// no longer has (provision); any other is ours.
 var ErrBadToken = errors.New("bad ID token")
 
 // Token is the Caller of an ID token that arrives in-band (the broker's first message),
@@ -135,7 +140,7 @@ func (a *Auth) caller(ctx context.Context, uid string) (Caller, error) {
 		return Caller{}, err
 	}
 	all, err := a.Households(ctx, user)
-	return Caller{User: user, Households: all}, err
+	return Caller{User: user, UID: uid, Households: all}, err
 }
 
 // Households is user's memberships as they are now, oldest first.
@@ -147,9 +152,28 @@ func (a *Auth) Households(ctx context.Context, user string) ([]Household, error)
 }
 
 // provision returns the users row of a Firebase UID, adding it on first sign-in
-// (sign_in, api/migrations/0006_rls_tenants_users.sql). No household comes with it.
+// (sign_in, api/migrations/0006_rls_tenants_users.sql). No household comes with it. A
+// deleted account's ID token stays valid up to an hour: only an account Firebase still
+// has gets a row, else it's ErrBadToken.
 func (a *Auth) provision(ctx context.Context, uid string) (id string, err error) {
+	err = a.db.NoTenant().QueryRow(ctx, `SELECT coalesce(user_of($1)::text, '')`, uid).Scan(&id)
+	if err != nil || id != "" {
+		return id, err
+	}
+	if _, err = a.verifier.GetUser(ctx, uid); fbauth.IsUserNotFound(err) {
+		return "", fmt.Errorf("%w: no Firebase account", ErrBadToken)
+	} else if err != nil {
+		return "", err
+	}
 	return id, a.db.NoTenant().QueryRow(ctx, `SELECT sign_in($1)`, uid).Scan(&id)
+}
+
+// DeleteFirebaseUser deletes uid's Firebase account; one already gone is no error.
+func (a *Auth) DeleteFirebaseUser(ctx context.Context, uid string) error {
+	if err := a.verifier.DeleteUser(ctx, uid); err != nil && !fbauth.IsUserNotFound(err) {
+		return err
+	}
+	return nil
 }
 
 // pick is the membership named (none named: the oldest); nil = not a member. A

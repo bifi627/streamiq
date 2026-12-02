@@ -64,6 +64,7 @@ func (s *Store) ServeList(w http.ResponseWriter, _ *http.Request) {
 	if out == nil {
 		out = []Wish{}
 	}
+	slices.Reverse(out) // the newer of two at the same time first
 	slices.SortStableFunc(out, func(a, b Wish) int { return b.CreatedAt.Compare(a.CreatedAt) })
 	tunnel.JSON(w, http.StatusOK, out)
 }
@@ -111,7 +112,8 @@ func (s *Store) ServeSet(w http.ResponseWriter, r *http.Request) {
 		note, ok = trimmed(b.Note, 0, MaxNote)
 	}
 	if !ok {
-		tunnel.Fail(w, http.StatusBadRequest, fmt.Errorf("wishes: a state open|done|declined and a note of at most %d characters", MaxNote))
+		err := fmt.Errorf("wishes: a state open|done|declined and a note of at most %d characters", MaxNote)
+		tunnel.Fail(w, http.StatusBadRequest, err)
 		return
 	}
 	now := time.Now().UTC()

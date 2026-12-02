@@ -342,6 +342,21 @@ func gatewayAPI(
 	return rt
 }
 
+// households loads what a household keeps on the gateway (tags, wishes) and starts their sweeps.
+func households(ctx context.Context, stateDir string, setup *jellyfin.Setup) (*tags.Store, *wishes.Store) {
+	tg, err := tags.Load(stateDir)
+	if err != nil {
+		log.Fatalf("gateway: %v", err)
+	}
+	go tg.Run(ctx, setup.Missing)
+	wish, err := wishes.Load(stateDir)
+	if err != nil {
+		log.Fatalf("gateway: %v", err)
+	}
+	go wish.Run(ctx)
+	return tg, wish
+}
+
 // histories are the gateway's own records in its state dir.
 func histories(stateDir, gatewayID string) (*history.Health, *history.Tunnels, *history.Views) {
 	dir := filepath.Join(stateDir, history.Dir)
@@ -436,16 +451,7 @@ func enrollAndServe(ctx context.Context, stateDir, api, compose string, key *ecd
 			setup.EnsureViewer(viewerCtx, user)
 		}}
 	health, tunnels, views := histories(stateDir, st.GatewayID)
-	tg, err := tags.Load(stateDir)
-	if err != nil {
-		log.Fatalf("gateway: %v", err)
-	}
-	go tg.Run(ctx, setup.Missing)
-	wish, err := wishes.Load(stateDir)
-	if err != nil {
-		log.Fatalf("gateway: %v", err)
-	}
-	go wish.Run(ctx)
+	tg, wish := households(ctx, stateDir, setup)
 	sess.Ended = func(r tunnel.Report, user string, start time.Time, kbps int) {
 		tunnels.Ended(r, user, start, kbps)
 		recent.Ended(r.Session)

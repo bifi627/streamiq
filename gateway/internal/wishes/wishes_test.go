@@ -66,7 +66,6 @@ func TestWishesAreListedNewestFirstToEveryMemberAndSurviveARestart(t *testing.T)
 		len(first.ID) != 16 {
 		t.Fatalf("created: %+v", first)
 	}
-	time.Sleep(time.Millisecond) // distinct createdAt
 	add(t, rt, other, "Season 3 of Severance")
 	for _, rt := range []*tunnel.Router{rt, load(t, dir)} { // the second: after a restart
 		got := list(t, rt, admin)

@@ -57,7 +57,6 @@ func main() {
 	}
 	a := auth.New(verifier, d)
 	mux := http.NewServeMux()
-	me.Routes(mux, a, d)
 	perMinute, err := strconv.Atoi(env("STREAMIQ_SIGNALING_PER_MINUTE", "120"))
 	if err != nil {
 		log.Fatalf("STREAMIQ_SIGNALING_PER_MINUTE: %v", err)
@@ -67,6 +66,7 @@ func main() {
 	ips := iplimit.New(perMinute, os.Getenv("STREAMIQ_CLIENT_IP_HEADER"))
 	b := broker.New(d, a, turn.FromEnv(), ips)
 	b.Routes(mux)
+	me.Routes(mux, a, d, b.Revoke)
 	gateways.Routes(mux, a, d, b.Revoke)
 	relayusage.Routes(mux, a, d)
 	if job := relayusage.FromEnv(d); job != nil {

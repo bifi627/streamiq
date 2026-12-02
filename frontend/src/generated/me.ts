@@ -4,10 +4,10 @@ import type * as auth from './auth'
 //////////
 // source: me.go
 /*
-Package me is GET /api/me: the signed-in user, the household this request acts in,
-and every household the user belongs to (oldest first). The first call for a new
-Firebase UID adds the user (auth); with no household yet, tenantId is null and
-memberships empty.
+Package me is the signed-in user's own account. GET /api/me: the user, the household
+this request acts in, and every household the user belongs to (oldest first). The
+first call for a new Firebase UID adds the user (auth); with no household yet,
+tenantId is null and memberships empty. DELETE /api/me deletes the account.
 */
 
 export interface Me {

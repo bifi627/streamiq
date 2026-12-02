@@ -79,7 +79,9 @@ to CORS) before the endpoint runs, the same answer in all three cases (an endpoi
 `404` never carries that header). `GET /api/me`
 returns `{userId, tenantId, memberships:[{id, name, role, members}]}` (oldest first; `tenantId`
 = the household this request acts in; `role` = `admin` | `member`; `members` = everyone in
-that household, the caller included).
+that household, the caller included). `DELETE /api/me` → `204` deletes the caller's
+account (Firebase too) and every household they were the last member of; `409` when
+they are the only admin of a household that has other members.
 The web app stores the household it acts in per device (`localStorage`
 `streamiq.household`, set on joining one) and sends it on every request; once `/me`
 is in, it sends that household even when it's the default. A `404` with

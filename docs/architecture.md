@@ -51,8 +51,9 @@ is not a status log: open work lives in `gh issue list`, history in git.
   the JSON ends in `Z`.
 - **Auth** (`api/internal/auth`): the Firebase Admin SDK verifies ID tokens, one call
   for the emulator and production; the emulator only with `STREAMIQ_ENV=development`.
-  First sign-in adds the `users` row (`sign_in`; `ON CONFLICT` settles concurrent ones); the
-  household rule is below. `auth.Profiles` reads aliases and emails from Firebase per
+  First sign-in adds the `users` row (`sign_in`; `ON CONFLICT` settles concurrent ones), only
+  for a UID Firebase still has (`user_of` misses → `GetUser`): a deleted account's ID token
+  stays valid up to an hour and must not come back as a new user. The household rule is below. `auth.Profiles` reads aliases and emails from Firebase per
   request (one call, at most 100 users), never stored.
 - Tests: `scripts/test-api.sh` starts one Postgres + emulator for the run; each package
   makes its own database (`apitest`), or starts its own pair when run alone. The
@@ -95,6 +96,13 @@ is not a status log: open work lives in `gh issue list`, history in git.
   tenants, so `delete_household(tenant, user)` (`SECURITY DEFINER`, admin check under the
   tenant row lock) deletes the row, everything tenant-owned cascades, and its gateways'
   sockets close as on a revoke. Members land in another household or none.
+- Account deletion (`DELETE /api/me`, `api/internal/me`, the word typed to confirm):
+  `delete_account(user)` (`0015_delete_account.sql`, same tenant row locks) refuses (`409`)
+  the only admin of a household with other members, else deletes the households the
+  user is the last member of (their gateways' sockets close), their pending invites and
+  the `users` row. The Firebase account is deleted inside that transaction, before its
+  commit: a failed commit leaves the row for a retry, never a Firebase account without one.
+  The browser then signs out. Data on the gateways stays (#1132).
 - Tests: the Go API's (above), real emulator tokens through the prod verify path.
 
 ## Gateway onboarding and pairing

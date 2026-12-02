@@ -1,7 +1,7 @@
-// Package me is GET /api/me: the signed-in user, the household this request acts in,
-// and every household the user belongs to (oldest first). The first call for a new
-// Firebase UID adds the user (auth); with no household yet, tenantId is null and
-// memberships empty.
+// Package me is the signed-in user's own account. GET /api/me: the user, the household
+// this request acts in, and every household the user belongs to (oldest first). The
+// first call for a new Firebase UID adds the user (auth); with no household yet,
+// tenantId is null and memberships empty. DELETE /api/me deletes the account.
 package me
 
 import (
@@ -26,9 +26,12 @@ type Membership struct {
 	Members int `json:"members"`
 }
 
-func Routes(mux *http.ServeMux, a *auth.Auth, d *db.DB) {
+func Routes(mux *http.ServeMux, a *auth.Auth, d *db.DB, closeSockets func(gatewayID string)) {
 	mux.HandleFunc("GET /api/me", a.Handler(true, func(w http.ResponseWriter, r *http.Request, c auth.Caller) {
 		get(w, r, c, d)
+	}))
+	mux.HandleFunc("DELETE /api/me", a.Handler(true, func(w http.ResponseWriter, r *http.Request, c auth.Caller) {
+		remove(w, r, c, a, d, closeSockets)
 	}))
 }
 

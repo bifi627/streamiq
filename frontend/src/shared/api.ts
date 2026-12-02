@@ -102,6 +102,9 @@ export const createHousehold = () =>
 // Admin only: the active household with its gateways, members and invites.
 export const deleteHousehold = () =>
   authed<null>('/households/current', { method: 'DELETE' })
+// The signed-in user's account, with every household they are the last member
+// of; a 409 when they are the only admin of one that has other members.
+export const deleteAccount = () => authed<null>('/me', { method: 'DELETE' })
 // Admin only; the stored (trimmed) name comes back. loaded keeps it too,
 // for a later "no longer a member of …" notice.
 export const renameHousehold = (name: string) =>

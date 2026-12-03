@@ -38,6 +38,14 @@
       }
     },
     {
+      "files": ["src/**/*.tsx"],
+      "rules": { "streamiq/no-inline-ui-text": "error" }
+    },
+    {
+      "files": ["src/features/diagnostics/**"],
+      "rules": { "streamiq/no-inline-ui-text": "off" }
+    },
+    {
       "files": ["**/*.test.ts", "**/*.test.tsx"],
       "rules": {
         "max-lines-per-function": "off",

@@ -142,6 +142,7 @@ function Shell() {
       {!bare && (
         <header className="top">
           <Link to="/" className="wordmark" aria-label={t('shell.home')}>
+            {/* oxlint-disable-next-line streamiq/no-inline-ui-text -- the logo: a brand name, the same in every language */}
             Stream<span>IQ</span>
           </Link>
           <Nav tabs={tabs(tv, homeless, photos)} library={library} />

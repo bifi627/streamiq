@@ -246,6 +246,53 @@ const noLowValueComments = {
   },
 }
 
+const LETTER = /\p{L}/u
+const TEXT_ATTRIBUTES = new Set(['title', 'aria-label', 'placeholder', 'alt'])
+// commands and file names stay verbatim
+const VERBATIM = new Set(['code', 'kbd'])
+
+const insideVerbatim = (node) => {
+  for (let n = node.parent; n; n = n.parent)
+    if (n.type === 'JSXElement' && VERBATIM.has(n.openingElement.name.name))
+      return true
+  return false
+}
+
+const attributeText = (value) => {
+  const v = value?.type === 'JSXExpressionContainer' ? value.expression : value
+  if (v?.type === 'Literal') return v.value
+  if (v?.type === 'TemplateLiteral' && !v.expressions.length)
+    return v.quasis[0].value.cooked
+  return undefined
+}
+
+const noInlineUiText = {
+  meta: { type: 'problem' },
+  create(context) {
+    const report = (node) =>
+      context.report({
+        node,
+        message:
+          'UI text goes through t() / tn() (shared/i18n.ts) so it reaches German too.',
+      })
+    return {
+      JSXText(node) {
+        if (LETTER.test(node.value) && !insideVerbatim(node)) report(node)
+      },
+      JSXAttribute(node) {
+        const text = attributeText(node.value)
+        if (
+          TEXT_ATTRIBUTES.has(node.name.name) &&
+          typeof text === 'string' &&
+          LETTER.test(text) &&
+          !insideVerbatim(node)
+        )
+          report(node)
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: 'streamiq' },
   rules: {
@@ -254,5 +301,6 @@ export default {
     'no-literal-email': noLiteralEmail,
     'no-hardcoded-locale': noHardcodedLocale,
     'no-low-value-comments': noLowValueComments,
+    'no-inline-ui-text': noInlineUiText,
   },
 }

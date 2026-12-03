@@ -34,6 +34,7 @@ export function PickAlias({ user, done }: { user: User; done: () => void }) {
     <main className="signin" onKeyDown={arrowFocus}>
       <header>
         <h1 className="wordmark">
+          {/* oxlint-disable-next-line streamiq/no-inline-ui-text -- the logo: a brand name, the same in every language */}
           Stream<span>IQ</span>
         </h1>
         <p className="tagline">{t('alias.question')}</p>

@@ -81,3 +81,27 @@ run('no-low-value-comments', {
     { code: 'f()\n// 1\n// 2\n// 3\n// 4\n// 5\n// 6\n// 7\nf()', errors: 1 },
   ],
 })
+
+const tsx = (code) => ({ code, filename: 'a.tsx' })
+run('no-inline-ui-text', {
+  valid: [
+    tsx("<p>{t('library.empty')}</p>"),
+    tsx('<span> · </span>'),
+    tsx('<span>× 2</span>'),
+    tsx('<p>{n}</p>'),
+    tsx("<p>{t('run')} <code>gateway enroll</code></p>"),
+    tsx('<code><b>gateway.env</b></code>'),
+    tsx('<kbd>Esc</kbd>'),
+    tsx("<img alt={t('a')} title={label} />"),
+    tsx('<img alt="" />'),
+    tsx('<div className="grid" data-x="y" />'),
+  ],
+  invalid: [
+    { ...tsx('<p>Hello</p>'), errors: 1 },
+    { ...tsx('<p>{n} items</p>'), errors: 1 },
+    { ...tsx('<button title="Close" />'), errors: 1 },
+    { ...tsx('<button aria-label="Close" />'), errors: 1 },
+    { ...tsx("<input placeholder={'Search'} />"), errors: 1 },
+    { ...tsx('<img alt={`Poster`} />'), errors: 1 },
+  ],
+})

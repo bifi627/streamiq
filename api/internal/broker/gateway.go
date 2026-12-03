@@ -96,7 +96,8 @@ func (b *Broker) serveGateway(ctx context.Context, me *link, hash string) {
 		case (t == "answer" || t == "ice" || t == "error") && accepted:
 			b.relayToBrowser(me, t, m)
 		case t == "erased" && accepted && id(m, "user") != "":
-			b.tenant(ctx, me.tenant, `DELETE FROM erasures WHERE gateway_id = $1 AND user_id = $2`, me.gateID, id(m, "user"))
+			b.tenant(ctx, me.tenant, `DELETE FROM erasures WHERE gateway_id = $1 AND user_id = $2`,
+				me.gateID, id(m, "user"))
 		}
 	}
 }

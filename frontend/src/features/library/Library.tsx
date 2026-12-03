@@ -230,7 +230,7 @@ function EpisodesPlaceholder() {
 const seasonName = (s: Item) =>
   s.Name ||
   (s.IndexNumber != null
-    ? t('library.season', { n: s.IndexNumber })
+    ? t('library.season', { n: String(s.IndexNumber) })
     : t('library.seasonBare'))
 
 // Series / movie / other video page: the hero card plays (first focus on

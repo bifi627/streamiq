@@ -34,7 +34,7 @@ export const resultLine = (i: Item) =>
     ? [
         i.SeriesName,
         i.ParentIndexNumber != null &&
-          t('library.season', { n: i.ParentIndexNumber }),
+          t('library.season', { n: String(i.ParentIndexNumber) }),
       ]
         .filter(Boolean)
         .join(' · ')

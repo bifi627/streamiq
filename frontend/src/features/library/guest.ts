@@ -7,7 +7,11 @@ export function guestNotice(
   admin: boolean,
 ): string | null {
   if (s?.viewer?.shared !== true) return null
-  const why = REASONS[s.viewer.reason ?? ''] // unknown code (newer gateway): no reason
+  const code = s.viewer.reason ?? ''
+  // An unknown code (newer gateway, or `constructor`): no reason. No Object.hasOwn: Chrome 87 (TV).
+  const why = Object.prototype.hasOwnProperty.call(REASONS, code)
+    ? REASONS[code]
+    : undefined
   return [
     why ? t('guest.profileWhy', { why: t(why) }) : t('guest.profile'),
     t(admin ? 'guest.admin' : 'guest.member'),

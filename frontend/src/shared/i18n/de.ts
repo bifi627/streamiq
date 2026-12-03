@@ -409,7 +409,7 @@ export const de: Messages = {
     'Das Gerät ist ausgelastet: die Wiedergabe kann ruckeln. Eine GPU oder eine niedrigere Qualität hilft.',
   'gateways.lowDisk':
     'Wenig Speicherplatz: Transkodierungen können fehlschlagen.',
-  'gateways.detailsPair': 'koppel diesen Browser, um sie zu sehen',
+  'gateways.detailsPair': 'kopple diesen Browser, um sie zu sehen',
   'gateways.detailsTooOld': 'Gateway zu alt, um sie zu melden: aktualisiere es',
   'gateways.detailsUnavailable': 'nicht verfügbar ({error})',
   'gateways.relayOff': 'Nur direkte Verbindungen (Relay aus)',
@@ -426,7 +426,7 @@ export const de: Messages = {
   'gateways.historyOffline':
     'Der Zustandsverlauf liegt auf dem Gateway: es ist offline, daher kann er nicht angezeigt werden.',
   'gateways.historyPair':
-    'Der Zustandsverlauf liegt auf dem Gateway: koppel diesen Browser, um ihn zu sehen.',
+    'Der Zustandsverlauf liegt auf dem Gateway: kopple diesen Browser, um ihn zu sehen.',
   'gateways.historyTooOld':
     'Dieses Gateway ist zu alt für einen Zustandsverlauf: aktualisiere es.',
   'gateways.jellyfinDown': 'Jellyfin ausgefallen',
@@ -453,7 +453,7 @@ export const de: Messages = {
   'gateways.noLibraries':
     'Noch keine Bibliotheken. Füge eine in Jellyfin hinzu: Dashboard → Bibliotheken.',
   'gateways.librariesHint':
-    'Online-Abfragen holen Titel, Poster und Beschreibungen aus dem Internet; aus, nutzt Jellyfin nur, was in deinen Ordnern liegt. Vorschaubilder beim Spulen, Kapitelbilder und die Lautheitsanalyse kosten CPU und Speicherplatz, und StreamIQ zeigt sie nicht an.',
+    'Online-Abfragen holen Titel, Poster und Beschreibungen aus dem Internet; ausgeschaltet nutzt Jellyfin nur, was in deinen Ordnern liegt. Vorschaubilder beim Spulen, Kapitelbilder und die Lautheitsanalyse kosten CPU und Speicherplatz, und StreamIQ zeigt sie nicht an.',
   'gateways.jailHint':
     'Die Offline-Sperre ist an: Jellyfin hat kein Internet, daher schlagen Online-Abfragen fehl, bis du {cmd} auf dem Gateway ausführst.',
   'gateways.rescan': 'Neu scannen',
@@ -482,11 +482,11 @@ export const de: Messages = {
   'gateways.removeClient':
     '„{name}“ entfernen? Seine Streams stoppen, und es muss neu gekoppelt werden.',
   'gateways.clientsOffline': 'Gateway offline: die Liste kommt von ihm.',
-  'gateways.clientsRemoved': 'Dieser Browser wurde entfernt: koppel ihn neu.',
+  'gateways.clientsRemoved': 'Dieser Browser wurde entfernt: kopple ihn neu.',
   'gateways.loadingLower': 'wird geladen…',
   'gateways.notRenamed':
     'Nicht umbenannt: aktualisiere das Gateway, oder öffne die Liste neu, falls dieses Gerät entfernt wurde.',
-  'gateways.pairToSee': 'Koppel diesen Browser, um sie zu sehen.',
+  'gateways.pairToSee': 'Kopple diesen Browser, um sie zu sehen.',
   'gateways.probed': 'geprüft {at}',
   'gateways.compatible': 'Kompatibilitätsmodus',
   'gateways.notProbed': 'Noch nicht geprüft',

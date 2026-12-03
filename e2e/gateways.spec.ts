@@ -895,6 +895,8 @@ test('German (#1143): the gateway list, a web gateway page and pairing read Germ
 }) => {
   const { user, gateway, gatewayCtx } = paired
   const b = await second(browser, user)
+  // signed in before the reload, or it lands on the sign-in page
+  await expect(card(b).getByRole('button', { name: 'Pair' })).toBeVisible()
   await b.evaluate(() =>
     localStorage.setItem('streamiq.settings.language', 'de'),
   )
@@ -909,7 +911,7 @@ test('German (#1143): the gateway list, a web gateway page and pairing read Germ
   ).toBeVisible()
   const health = await tile(b, 'Zustand')
   await expect(
-    health.getByText('Der Zustandsverlauf liegt auf dem Gateway: koppel', {
+    health.getByText('Der Zustandsverlauf liegt auf dem Gateway: kopple', {
       exact: false,
     }),
   ).toBeVisible()

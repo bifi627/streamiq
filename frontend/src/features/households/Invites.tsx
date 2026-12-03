@@ -14,7 +14,7 @@ import type {
   Invite,
   Preview,
 } from '../../generated/invites'
-import { locale } from '../../shared/i18n'
+import { locale, t } from '../../shared/i18n'
 
 // The token lives in the link's fragment (/join#<token>): never sent to a server
 // as a URL, so it can't land in access logs. The API gets it in a POST body.
@@ -74,7 +74,7 @@ export function Invites() {
     copyText(url).then((ok) => ok && setCopied(true))
   const share = (url: string) =>
     navigator
-      .share({ title: 'Join my StreamIQ household', url })
+      .share({ title: t('invite.shareTitle'), url })
       .catch((e) => event(`invite: share closed or failed: ${e}`))
 
   return (
@@ -86,24 +86,25 @@ export function Invites() {
           className="primary"
           onClick={() => creating.mutate()}
         >
-          Invite someone
+          {t('invite.create')}
         </button>
       </p>
       {err && <ErrorView error={err} />}
       {link && (
         <div className="pair-box invite-link">
           <p>
-            Send this link to the person you invite. It works once and expires{' '}
-            {new Date(link.expiresAt).toLocaleString(locale)}.
+            {t('invite.sendLink', {
+              date: new Date(link.expiresAt).toLocaleString(locale),
+            })}
           </p>
           <pre>{link.url}</pre>
           <div className="actions">
             <button type="button" onClick={() => copy(link.url)}>
-              {copied ? 'Copied' : 'Copy link'}
+              {copied ? t('invite.copied') : t('invite.copy')}
             </button>
             {'share' in navigator && (
               <button type="button" onClick={() => share(link.url)}>
-                Share…
+                {t('invite.share')}
               </button>
             )}
           </div>
@@ -114,27 +115,24 @@ export function Invites() {
           {invites.map((i) => (
             <li key={i.id}>
               <span className="who">
-                <b>Pending invite</b>
+                <b>{t('invite.pending')}</b>
                 <span className="meta muted">
-                  Created {new Date(i.createdAt).toLocaleString(locale)} ·
-                  expires {new Date(i.expiresAt).toLocaleString(locale)}
+                  {t('invite.dates', {
+                    created: new Date(i.createdAt).toLocaleString(locale),
+                    expires: new Date(i.expiresAt).toLocaleString(locale),
+                  })}
                 </span>
               </span>
               <span className="row-actions">
                 <button type="button" onClick={() => revoking.mutate(i.id)}>
-                  Revoke
+                  {t('invite.revoke')}
                 </button>
               </span>
             </li>
           ))}
         </ul>
       ) : (
-        loaded &&
-        !link && (
-          <p className="meta muted">
-            No open invites. An invite link works once and for 7 days.
-          </p>
-        )
+        loaded && !link && <p className="meta muted">{t('invite.none')}</p>
       )}
     </>
   )
@@ -192,13 +190,15 @@ export function Join() {
       {err ? (
         <ErrorView error={err} />
       ) : !preview ? (
-        <p className="muted">Checking the invite…</p>
+        <p className="muted">{t('invite.checking')}</p>
       ) : (
         <>
-          <h1>Join {preview.name ?? 'a household'}</h1>
-          <p className="muted">
-            You're invited as a member: you can watch on its gateways.
-          </p>
+          <h1>
+            {preview.name
+              ? t('invite.joinName', { name: preview.name })
+              : t('invite.joinUnnamed')}
+          </h1>
+          <p className="muted">{t('invite.asMember')}</p>
           <div className="actions">
             <button
               type="button"
@@ -207,13 +207,13 @@ export function Join() {
               disabled={busy}
               onClick={join}
             >
-              Join
+              {t('invite.join')}
             </button>
             <button
               type="button"
               onClick={() => navigate({ to: '/', replace: true })}
             >
-              Not now
+              {t('invite.notNow')}
             </button>
           </div>
         </>

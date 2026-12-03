@@ -6,7 +6,6 @@ import { renameHousehold } from '../../shared/api'
 import { describe, toAppError } from '../../shared/errors'
 import { ErrorView } from '../../shared/ErrorView'
 import { arrowFocus } from '../../shared/focus'
-import { STORED } from '../../shared/EditableName'
 import { EditableTitle } from '../../shared/EditableTitle'
 import { Menu } from '../../shared/Menu'
 import { Tile } from '../../shared/Tile'
@@ -23,6 +22,7 @@ import { AddByCode, JoinCodeBox } from './JoinByCode'
 import { Members } from './Members'
 import { PageBar } from '../../shared/PageBar'
 import { Activity } from '../activity/Activity'
+import { t, tNodes } from '../../shared/i18n'
 
 // /settings/household: the active household (each page load acts in one):
 // Members, (admin) Invites and Activity tiles; Rename and Delete in the title
@@ -46,7 +46,7 @@ export function Household() {
     } catch (e) {
       const x = toAppError(e)
       return x.context.status === 400
-        ? 'Use 1–100 characters, no control characters.'
+        ? t('error.nameInvalid')
         : describe(x).message
     }
   }
@@ -54,11 +54,11 @@ export function Household() {
     <section className="household" onKeyDown={arrowFocus}>
       <Title rename={rename} />
       <div className="tiles">
-        <Tile title="Members" open>
+        <Tile title={t('household.membersTitle')} open>
           <Members />
         </Tile>
         {current?.role === 'admin' && (
-          <Tile title="Invites">
+          <Tile title={t('household.invites')}>
             <Invites />
             <AddByCode />
           </Tile>
@@ -75,7 +75,12 @@ function ActivityTile() {
   const deep = useLocation().hash === 'activity'
   const [seen, setSeen] = useState(deep)
   return (
-    <Tile title="Activity" open={deep} wide onOpen={(o) => o && setSeen(true)}>
+    <Tile
+      title={t('activity.title')}
+      open={deep}
+      wide
+      onOpen={(o) => o && setSeen(true)}
+    >
       {seen && <Activity />}
     </Tile>
   )
@@ -107,8 +112,8 @@ function Title({
               title={householdLabel(current)}
               editing={renaming && admin}
               name={current.name ?? ''}
-              label="Household name"
-              hint={STORED}
+              label={t('household.name')}
+              hint={t('name.stored')}
               rename={rename}
               onClose={() => {
                 setRenaming(false)
@@ -116,16 +121,19 @@ function Title({
               }}
             />
           ) : (
-            'Household'
+            t('nav.household')
           )
         }
         actions={
           admin && (
             <Menu
-              label="Household actions"
+              label={t('household.actions')}
               actions={[
-                { label: 'Rename', run: () => setRenaming(true) },
-                { label: 'Delete', run: () => setDeleting(true) },
+                { label: t('name.rename'), run: () => setRenaming(true) },
+                {
+                  label: t('household.deleteAction'),
+                  run: () => setDeleting(true),
+                },
               ]}
               button={menu}
             />
@@ -157,18 +165,17 @@ export function NoHousehold({ tv }: { tv: boolean }) {
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <path d="M3 11l9-7 9 7M5 10v10h14V10" />
       </svg>
-      <h1>You're not in a household yet</h1>
+      <h1>{t('household.noneTitle')}</h1>
       <p className="muted">
-        A household shares its gateways with its members.{' '}
-        {tv
-          ? 'Join one with this join code.'
-          : 'Create your own to add your home PC or NAS, or join one with an invite link.'}
+        {t('household.noneText')}{' '}
+        {tv ? t('household.noneTv') : t('household.noneWeb')}
       </p>
       <JoinCodeBox />
       {tv ? (
         <p className="muted">
-          To start a household of your own, open{' '}
-          <b>{location.origin}/settings/households</b> on your phone or PC.
+          {tNodes('household.noneTvStart', {
+            url: <b key="url">{location.origin}/settings/households</b>,
+          })}
         </p>
       ) : (
         <>
@@ -180,7 +187,7 @@ export function NoHousehold({ tv }: { tv: boolean }) {
               disabled={busy}
               onClick={create}
             >
-              Create a household
+              {t('household.createOne')}
             </button>
           </div>
           <form
@@ -192,19 +199,19 @@ export function NoHousehold({ tv }: { tv: boolean }) {
           >
             <input
               autoFocus // not on Create: one stray OK would make a household
-              aria-label="Invite link"
-              placeholder="Paste an invite link"
+              aria-label={t('household.inviteLink')}
+              placeholder={t('household.pasteInvite')}
               value={link}
               onChange={(e) => setLink(e.target.value)}
             />
             <button type="submit" disabled={!token}>
-              Open
+              {t('household.open')}
             </button>
           </form>
         </>
       )}
       <button type="button" className="link" onClick={() => signOut(auth)}>
-        Sign out
+        {t('settings.signOut')}
       </button>
     </section>
   )

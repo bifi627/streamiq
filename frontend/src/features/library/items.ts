@@ -264,3 +264,13 @@ export function watchedBar(i: Item) {
 /** An episode as the player names it: "S1 · E2 Name". */
 export const episodeLine = (i: Item) =>
   `S${i.ParentIndexNumber ?? '?'} · E${i.IndexNumber ?? '?'} ${i.Name}`
+
+const TYPES: Record<string, string> = {
+  Movie: t('library.typeMovie'),
+  Series: t('library.typeSeries'),
+  Episode: t('library.typeEpisode'),
+  Video: t('library.typeVideo'),
+}
+
+/** Jellyfin's item Type in words; one we don't name shows as it is. */
+export const typeName = (type: string) => TYPES[type] ?? type

@@ -16,6 +16,7 @@ import {
   RENEW_MS,
   renewIn,
 } from './joinCode'
+import { t, tNodes } from '../../shared/i18n'
 
 // The code lives in the link's fragment, as an invite's token: never in a server log.
 const linkFor = (code: string) => `${location.origin}/join-code#${code}`
@@ -43,23 +44,21 @@ export function JoinCodeBox() {
   }, [joined])
   const qr = useQrSvg(
     code.data ? linkFor(code.data.code) : '',
-    'QR code of the join code',
+    t('join.qrLabel'),
   )
   if (code.isError)
     return <ErrorView error={code.error} onRetry={() => void code.refetch()} />
   if (!code.data) return null
   return (
     <div className="pair-box join-code">
-      <p>Show this to an admin of the household you want to join:</p>
+      <p>{t('join.showAdmin')}</p>
       {qr && (
         <div className="handoff-qr" dangerouslySetInnerHTML={{ __html: qr }} />
       )}
-      <p className="pair-code" aria-label="Join code">
+      <p className="pair-code" aria-label={t('join.code')}>
         {formatCode(code.data.code)}
       </p>
-      <p className="meta muted">
-        They scan it, or type it under Add by code on their Household page.
-      </p>
+      <p className="meta muted">{t('join.theyScan')}</p>
     </div>
   )
 }
@@ -77,13 +76,13 @@ export function AddByCode() {
       }}
     >
       <input
-        aria-label="Join code"
-        placeholder="Add by code, e.g. ABCD-EFGH"
+        aria-label={t('join.code')}
+        placeholder={t('join.placeholder')}
         value={code}
         onChange={(e) => setCode(e.target.value)}
       />
       <button type="submit" disabled={!code.trim()}>
-        Add by code
+        {t('join.addByCode')}
       </button>
     </form>
   )
@@ -115,27 +114,26 @@ export function JoinCodePage() {
     }
   }
 
-  const who = preview?.name ?? 'this account'
-  const where = current ? householdLabel(current) : 'this household'
+  const who = preview?.name ?? t('join.thisAccount')
+  const where = current ? householdLabel(current) : t('join.thisHousehold')
   return (
     <section className="card join" onKeyDown={arrowFocus}>
-      <h1>Add by join code</h1>
+      <h1>{t('join.title')}</h1>
       {err ? (
         <p role="alert">{codeMessage(err)}</p>
       ) : !preview ? (
-        <p className="muted">Checking the code…</p>
+        <p className="muted">{t('join.checking')}</p>
       ) : preview.member ? (
-        <p>
-          {who} is already a member of {where}.
-        </p>
+        <p>{t('join.isMember', { who, where })}</p>
       ) : state === 'added' ? (
-        <p>
-          Added {who} to {where}. Their device opens the household by itself.
-        </p>
+        <p>{t('join.added', { who, where })}</p>
       ) : (
         <>
           <p>
-            Add <b>{who}</b> to <b>{where}</b> as a member?
+            {tNodes('join.ask', {
+              who: <b key="who">{who}</b>,
+              where: <b key="where">{where}</b>,
+            })}
           </p>
           <div className="actions">
             <button
@@ -145,12 +143,12 @@ export function JoinCodePage() {
               disabled={state === 'busy'}
               onClick={add}
             >
-              Add
+              {t('join.add')}
             </button>
           </div>
         </>
       )}
-      <Link to="/settings/household">Back to the household</Link>
+      <Link to="/settings/household">{t('join.back')}</Link>
     </section>
   )
 }

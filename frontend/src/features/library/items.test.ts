@@ -5,6 +5,7 @@ import {
   audioTracks,
   clock,
   covers,
+  typeName,
   folderUp,
   inProgress,
   pageItem,
@@ -264,4 +265,9 @@ test('watchedBar: position of runtime; a watched item full, also without a runti
   })
   const noRuntime = { ...i, RunTimeTicks: undefined, UserData: played }
   assert.deepEqual(watchedBar(noRuntime), { value: 1, max: 1 })
+})
+
+test('typeName names the types we know, the rest as Jellyfin sends them', () => {
+  assert.equal(typeName('Movie'), 'Movie')
+  assert.equal(typeName('BoxSet'), 'BoxSet')
 })

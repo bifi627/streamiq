@@ -4,6 +4,7 @@ import { describe, toAppError } from '../../shared/errors'
 import { Dialog } from '../../shared/Dialog'
 import { householdLabel, switchHousehold } from './household'
 import { confirmed, confirmName } from './confirmName'
+import { t } from '../../shared/i18n'
 
 // ⋮ → Delete: the admin types the household's name (confirmName) to confirm, then lands in their oldest other household or on the no-household
 // screen. Other members' tabs follow on their next request (lostHousehold).
@@ -31,15 +32,11 @@ export function DeleteHousehold({
     }
   }
   return (
-    <Dialog title="Delete household" onClose={onClose}>
+    <Dialog title={t('household.delete')} onClose={onClose}>
       <form onSubmit={submit}>
-        <p>
-          This deletes {label} for every member: its gateways, members and
-          invites. It can't be undone. The gateways have to be added again to
-          another household.
-        </p>
+        <p>{t('household.deleteText', { name: label })}</p>
         <label>
-          Type {confirmName(household)} to confirm
+          {t('household.deleteType', { name: confirmName(household) })}
           <input
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
@@ -57,7 +54,7 @@ export function DeleteHousehold({
           className="primary wide"
           disabled={busy || !confirmed(typed, household)}
         >
-          Delete household
+          {t('household.delete')}
         </button>
       </form>
     </Dialog>

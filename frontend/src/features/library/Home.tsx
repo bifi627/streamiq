@@ -34,6 +34,7 @@ import {
   playable,
   TICKS_PER_SECOND,
   timeLeft,
+  typeName,
   watchedBar,
   years,
   type Item,
@@ -47,7 +48,7 @@ function meta(i: Item) {
   const what =
     i.Type === 'Episode'
       ? `S${i.ParentIndexNumber ?? '?'} · E${i.IndexNumber ?? '?'} ${i.Name}`
-      : (i.ProductionYear ?? i.Type)
+      : (i.ProductionYear ?? typeName(i.Type))
   return [what, left].filter(Boolean).join(' · ')
 }
 

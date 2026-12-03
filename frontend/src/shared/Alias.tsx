@@ -3,7 +3,8 @@ import { signOut, updateProfile, type User } from '@firebase/auth'
 import { auth } from './firebase'
 import { describe, toAppError } from './errors'
 import { arrowFocus } from './focus'
-import { EditableName, STORED } from './EditableName'
+import { EditableName } from './EditableName'
+import { t } from './i18n'
 
 // The alias other household members see instead of your email: the
 // Firebase displayName, set here, never stored by us (no PII in our DB).
@@ -35,15 +36,12 @@ export function PickAlias({ user, done }: { user: User; done: () => void }) {
         <h1 className="wordmark">
           Stream<span>IQ</span>
         </h1>
-        <p className="tagline">What should others call you?</p>
-        <p className="muted">
-          Members of your households see this name, not your email address. Keep
-          this one or type another. You can change it in Settings.
-        </p>
+        <p className="tagline">{t('alias.question')}</p>
+        <p className="muted">{t('alias.explain')}</p>
       </header>
       <form onSubmit={submit}>
         <label>
-          Your name
+          {t('alias.yourName')}
           <input
             value={name}
             onChange={(e) => {
@@ -58,7 +56,7 @@ export function PickAlias({ user, done }: { user: User; done: () => void }) {
           />
         </label>
         <p id={hintId} className="hint muted">
-          {STORED}
+          {t('name.stored')}
         </p>
         {err && (
           <p className="error" role="alert">
@@ -66,13 +64,13 @@ export function PickAlias({ user, done }: { user: User; done: () => void }) {
           </p>
         )}
         <button type="submit" className="primary wide">
-          Continue
+          {t('alias.continue')}
         </button>
       </form>
       <p className="switch muted">
-        Wrong account?{' '}
+        {t('alias.wrongAccount')}{' '}
         <button type="button" className="link" onClick={() => signOut(auth)}>
-          Sign out
+          {t('settings.signOut')}
         </button>
       </p>
     </main>
@@ -85,8 +83,8 @@ export function AliasSetting({ user }: { user: User }) {
   return (
     <EditableName
       name={name}
-      label="Your name"
-      hint={STORED}
+      label={t('alias.yourName')}
+      hint={t('name.stored')}
       rename={async (n) => {
         const e = await save(user, n)
         if (!e) setName(n)
@@ -94,7 +92,7 @@ export function AliasSetting({ user }: { user: User }) {
       }}
     >
       <span className="setting">
-        Your name <span className="muted">{name}</span>
+        {t('alias.yourName')} <span className="muted">{name}</span>
       </span>
     </EditableName>
   )

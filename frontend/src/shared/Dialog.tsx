@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { arrowFocus } from './focus'
+import { t } from './i18n'
 
 // A modal on the native <dialog>: focus trap, Esc and the backdrop come with
 // showModal. Centered on a desktop, a full-screen sheet on a phone (CSS).
@@ -40,7 +41,7 @@ export function Dialog({
       <div className="dialog-head">
         <h2>{title}</h2>
         <button type="button" onClick={() => ref.current?.close()}>
-          Close
+          {t('photos.close')}
         </button>
       </div>
       {children}

@@ -1,7 +1,8 @@
-import { locale } from '../../shared/i18n.ts'
+import { locale, t, tn } from '../../shared/i18n.ts'
 type Named = { userId: string; name: string | null; email?: string }
 
-const base = (m: Named) => m.name?.trim() || m.email || 'unknown user'
+const base = (m: Named) =>
+  m.name?.trim() || m.email || t('household.unknownUser')
 
 // Aliases are free text and can't be made unique (they live in Firebase), so
 // members who show the same name get the shortest userId suffix (≥ 4 hex chars;
@@ -45,17 +46,16 @@ export const roleView = (role: 'admin' | 'member') =>
   role === 'admin'
     ? {
         chip: 'chip admin',
-        label: 'Admin',
-        flip: 'Make member',
+        label: t('household.admin'),
+        flip: t('household.makeMember'),
         to: 'member' as const,
       }
     : {
         chip: 'chip',
-        label: 'Member',
-        flip: 'Make admin',
+        label: t('household.member'),
+        flip: t('household.makeAdmin'),
         to: 'admin' as const,
       }
 
 /** A household's member count: "1 member", "3 members". */
-export const membersLabel = (n: number) =>
-  `${n.toLocaleString(locale)} ${n === 1 ? 'member' : 'members'}`
+export const membersLabel = (n: number) => tn('household.members', n)

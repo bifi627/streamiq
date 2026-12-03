@@ -2,7 +2,7 @@ import { memberLabel, shownTunnels, type SummaryRow } from './household'
 import { bytes } from './tunnels'
 
 import type { Member } from '../../generated/members'
-import { locale } from '../../shared/i18n'
+import { locale, t } from '../../shared/i18n'
 
 export function MemberSelect(p: {
   value: string
@@ -13,12 +13,12 @@ export function MemberSelect(p: {
 }) {
   return (
     <select
-      aria-label="Member"
+      aria-label={t('household.member')}
       value={p.value}
       onChange={(e) => p.onChange(e.target.value)}
     >
-      <option value="">Everyone</option>
-      <option value={p.me}>Me</option>
+      <option value="">{t('activity.everyone')}</option>
+      <option value={p.me}>{t('activity.me')}</option>
       {p.others.map((m) => (
         <option key={m.userId} value={m.userId}>
           {p.names?.get(m.userId)}
@@ -37,13 +37,13 @@ export function HouseholdSummary(p: {
   if (!p.rows.length) return null
   return (
     <div className="table-scroll">
-      <table aria-label="Members' activity">
+      <table aria-label={t('activity.membersActivity')}>
         <thead>
           <tr>
-            <th>Member</th>
-            <th>Tunnels</th>
-            <th>Failures</th>
-            <th>Relayed data</th>
+            <th>{t('household.member')}</th>
+            <th>{t('activity.tunnels')}</th>
+            <th>{t('activity.failures')}</th>
+            <th>{t('activity.relayedData')}</th>
           </tr>
         </thead>
         <tbody>

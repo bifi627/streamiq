@@ -10,14 +10,16 @@ import {
   type Action,
   type Kind,
 } from './errors'
+import { t } from './i18n'
 
-const label: Record<Action, string> = {
-  retry: 'Retry',
-  pair: 'Pair this browser',
-  gateways: 'Gateways',
-  'sign-in': 'Sign in again',
-  reload: 'Reload',
-}
+const label = (a: Action) =>
+  ({
+    retry: t('error.retry'),
+    pair: t('error.pair'),
+    gateways: t('nav.gateways'),
+    'sign-in': t('error.signInAgain'),
+    reload: t('error.reload'),
+  })[a]
 
 // 24×24 stroke icons (State's).
 const ICON = {
@@ -128,7 +130,7 @@ export function ErrorView({
               autoFocus={focus}
               onClick={onClick[button]}
             >
-              {label[button]}
+              {label(button)}
             </button>
           )}
           {links.map((a, n) => (
@@ -138,7 +140,7 @@ export function ErrorView({
               to="/gateways"
               autoFocus={focus && !button && n === 0}
             >
-              {label[a]}
+              {label(a)}
             </Link>
           ))}
         </p>
@@ -169,7 +171,7 @@ export function UncaughtErrors() {
     <div className="uncaught">
       <ErrorView error={error} />
       <button type="button" onClick={() => setError(null)}>
-        Dismiss
+        {t('error.dismiss')}
       </button>
     </div>
   )

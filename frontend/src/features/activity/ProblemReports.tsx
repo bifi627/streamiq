@@ -13,6 +13,7 @@ import {
   reportWhen,
   withReports,
 } from './reports'
+import { t } from '../../shared/i18n'
 
 // Activity's problem reports, per gateway that has any: a member's own, an admin's
 // the household's. A row opens the report, fetched then: the list carries no bodies.
@@ -33,9 +34,15 @@ export function ProblemReports({
     <section
       key={g.id}
       className="reports"
-      aria-label={`Problem reports, ${g.name}`}
+      aria-label={t('activity.reportsLabel', {
+        name: g.name ?? t('activity.unnamedGateway'),
+      })}
     >
-      <h3>Problem reports · {g.name}</h3>
+      <h3>
+        {t('activity.reportsTitle', {
+          name: g.name ?? t('activity.unnamedGateway'),
+        })}
+      </h3>
       {g.reports.map((r) => (
         <Row key={r.id} report={r} gateway={g} admin={admin} names={names} />
       ))}
@@ -50,7 +57,7 @@ function Row({
   names,
 }: {
   report: Report
-  gateway: { id: string; name: string }
+  gateway: { id: string; name: string | null }
   admin: boolean
   names: Map<string, string> | undefined
 }) {
@@ -61,7 +68,7 @@ function Row({
         {[
           reportWhen(r),
           admin && memberLabel(r.userId, names),
-          r.device || 'Unnamed device',
+          r.device || t('activity.unnamedDevice'),
           kind(r),
           reportSize(r),
         ]
@@ -79,7 +86,7 @@ function Loaded({
   admin,
 }: {
   id: string
-  gateway: { id: string; name: string }
+  gateway: { id: string; name: string | null }
   admin: boolean
 }) {
   const q = useQuery({
@@ -89,17 +96,23 @@ function Loaded({
     refetchOnWindowFocus: false,
     staleTime: Infinity, // a stored report never changes
   })
-  if (q.isPending) return <p role="status">Loading…</p>
+  if (q.isPending) return <p role="status">{t('photos.loading')}</p>
   if (q.isError)
     return (
       <p className="error" role="alert">
-        Couldn't load this report: {String(q.error)}
+        {t('activity.reportFailed', { error: String(q.error) })}
       </p>
     )
   return <Opened report={q.data} gateway={gateway.name} />
 }
 
-function Opened({ report, gateway }: { report: Report; gateway: string }) {
+function Opened({
+  report,
+  gateway,
+}: {
+  report: Report
+  gateway: string | null
+}) {
   const [copied, setCopied] = useState('')
   return (
     <>
@@ -109,17 +122,17 @@ function Opened({ report, gateway }: { report: Report; gateway: string }) {
         onClick={async () =>
           setCopied(
             (await copyText(copyable(report, gateway)))
-              ? 'Copied.'
-              : 'Copy blocked: select the text below instead.',
+              ? t('activity.copied')
+              : t('activity.copyBlocked'),
           )
         }
       >
-        Copy
+        {t('gateways.copy')}
       </button>
       {copied && <p role="status">{copied}</p>}
       <pre className="report">{report.text}</pre>
       {gatewayLog(report) && (
-        <pre className="report" aria-label="Gateway log">
+        <pre className="report" aria-label={t('activity.gatewayLog')}>
           {gatewayLog(report)}
         </pre>
       )}

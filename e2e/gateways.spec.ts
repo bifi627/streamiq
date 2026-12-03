@@ -5,7 +5,7 @@
 // relay switch (and Untrusted network against it), Status paired and unpaired, the shell's
 // connection badge (checked, live, offline, names only when there's more than one), paired clients, the member view, the health history, Activity
 // read from the gateway (an admin's household, a member's own), Reject on the
-// local gateway page, Approve from the web gateway page, It doesn't on the code, a refused broker socket and TV mode.
+// local gateway page, Approve from the web gateway page, It doesn't on the code, a refused broker socket, TV mode and German.
 // Onboarding through the UI is smoke.spec's, restart, backup, a new certificate,
 // the removes that end sessions and an evicted key lifecycle.spec's; the offline
 // dot (90 s), rejection edge cases and a member's own client list are the Go API
@@ -510,7 +510,7 @@ test('member view: the same card, no Add gateway, no menu on the page, no transc
   const member = await signUp(uniqueEmail('gw-member'))
   await join(user, member)
   const m = await signedInPage(browser, member, '/gateways', user.tenantId)
-  const online = card(m).getByRole('img', { name: 'Online' })
+  const online = card(m).getByRole('img', { name: 'Online', exact: true })
   await expect(card(m).getByRole('link', { name: g.name })).toBeVisible()
   await expect(online).toBeVisible() // card loaded
   // The role is in (/me): the households overview shows it. Before that
@@ -887,4 +887,53 @@ test('an admin approves a pairing request from the web gateway page (#956) @gate
   await expect(request).toHaveCount(0)
   await b.getByRole('button', { name: 'It matches' }).click()
   await tunnelOk(b)
+})
+
+test('German (#1143): the gateway list, a web gateway page and pairing read German @gateways', async ({
+  browser,
+  paired,
+}) => {
+  const { user, gateway, gatewayCtx } = paired
+  const b = await second(browser, user)
+  await b.evaluate(() =>
+    localStorage.setItem('streamiq.settings.language', 'de'),
+  )
+  await b.reload()
+  await expect(card(b).getByRole('button', { name: 'Koppeln' })).toBeVisible()
+  await expect(
+    b.getByRole('img', { name: 'Online', exact: true }),
+  ).toBeVisible()
+  await openGateway(b)
+  await expect(
+    detail(b).getByRole('button', { name: 'Diesen Browser koppeln' }),
+  ).toBeVisible()
+  const health = await tile(b, 'Zustand')
+  await expect(
+    health.getByText('Der Zustandsverlauf liegt auf dem Gateway: koppel', {
+      exact: false,
+    }),
+  ).toBeVisible()
+  await expect(detail(b).locator('summary')).toContainText([
+    'Status',
+    'Zustand',
+    'Gekoppelte Geräte',
+  ])
+
+  await detail(b)
+    .getByRole('button', { name: 'Diesen Browser koppeln' })
+    .click()
+  await expect(b.getByRole('dialog')).toContainText('Warte auf Bestätigung')
+  // The local gateway page stays English: German names its Approve button.
+  await expect(b.getByRole('dialog')).toContainText('„Approve“')
+  const code = must(
+    await b.getByLabel('Vergleichscode').textContent(),
+    'comparison code',
+  )
+  const local = await gatewayTab(gatewayCtx, gateway.pageUrl)
+  const request = local.locator('form[action="/decide"]')
+  await expect(request).toContainText(code)
+  await request.getByRole('button', { name: 'Approve' }).click()
+  await b.getByRole('button', { name: 'Stimmt überein' }).click()
+  await expect(b.getByText('Gekoppelt · Tunnel OK')).toBeVisible()
+  await expect(b.getByText('Diesen Browser benennen')).toBeVisible()
 })

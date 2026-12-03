@@ -11,6 +11,7 @@ import { RouteBadge } from '../player/Privacy'
 import { ErrorView } from '../../shared/ErrorView'
 import { toAppError, type AppError } from '../../shared/errors'
 import { setLastGateway } from '../../shared/settings'
+import { t } from '../../shared/i18n'
 
 type Test = 'testing' | { route: Route } | { err: AppError } | null
 
@@ -57,19 +58,21 @@ export function OverviewCard({ g, active }: { g: Gateway; active: boolean }) {
           {gatewayName(g)}
         </Link>
       </div>
-      {g.version && <span className="meta muted">Version {g.version}</span>}
+      {g.version && (
+        <span className="meta muted">
+          {t('gateways.version', { version: g.version })}
+        </span>
+      )}
       {g.upgradeRequired && (
-        <p className="notice">
-          Update required: rerun the install command on the gateway.
-        </p>
+        <p className="notice">{t('gateways.updateRequired')}</p>
       )}
       <div className="actions">
         {active ? (
-          <span className="chip active-chip">Active</span>
+          <span className="chip active-chip">{t('gateways.active')}</span>
         ) : (
           pinned !== false && (
             <button type="button" onClick={() => setLastGateway(g.id)}>
-              Switch
+              {t('gateways.switch')}
             </button>
           )
         )}
@@ -80,7 +83,7 @@ export function OverviewCard({ g, active }: { g: Gateway; active: boolean }) {
             disabled={!g.online} // pairing needs the gateway
             onClick={() => setPairing(true)}
           >
-            Pair
+            {t('gateways.pair')}
           </button>
         ) : (
           <button
@@ -88,7 +91,7 @@ export function OverviewCard({ g, active }: { g: Gateway; active: boolean }) {
             aria-disabled={test === 'testing'}
             onClick={runTest}
           >
-            Test
+            {t('gateways.test')}
           </button>
         )}
       </div>
@@ -113,7 +116,7 @@ function TestResult({ test, retry }: { test: Test; retry: () => void }) {
     return (
       <p className="pair-state" role="status">
         <span className="dot" />
-        Testing the connection…
+        {t('gateways.testing')}
       </p>
     )
   if ('err' in test)

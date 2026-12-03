@@ -12,10 +12,13 @@ import { event } from '../../shared/diag'
 import { RouteBadge } from '../player/Privacy'
 import { useOnLan, usePairInfo } from '../library/queries'
 import { probe, type Gateway } from './api'
+import { t } from '../../shared/i18n'
 import { forcedOf } from '../pairing/connect'
 import {
   badgeNames,
   connKey,
+  DOT_TEXT,
+  dotNote,
   connPart,
   isRoute,
   routeOf,
@@ -61,9 +64,9 @@ export function GatewayBadge({
     staleTime: Infinity,
     gcTime: Infinity,
   }).data
-  const note = { failed: 'status unavailable', offline: 'offline' }[dot]
+  const note = dotNote(dot)
   const n = badgeNames(
-    gateway?.name ?? 'Gateway',
+    gateway?.name ?? t('gateways.gateway'),
     gateways,
     household,
     households,
@@ -77,7 +80,7 @@ export function GatewayBadge({
       <span
         className={`dot ${dot}`}
         role="img"
-        aria-label={dot === 'failed' ? 'status unavailable' : dot}
+        aria-label={DOT_TEXT[dot] ?? dot}
       />
       {!isRoute(part) && lead}
       {note && (
@@ -128,11 +131,15 @@ function Part({
   if (part === 'checking' || part === 'reconnecting')
     return (
       <span className="muted" role="status">
-        {part === 'checking' ? 'Checking…' : 'Reconnecting…'}
+        {part === 'checking'
+          ? t('gateways.checking')
+          : t('gateways.reconnecting')}
       </span>
     )
-  if (part === 'failed') return <Link to="/diagnostics">Can't connect</Link>
-  if (part === 'unpaired') return <Link to="/gateways">Not paired</Link>
+  if (part === 'failed')
+    return <Link to="/diagnostics">{t('gateways.cantConnect')}</Link>
+  if (part === 'unpaired')
+    return <Link to="/gateways">{t('gateways.notPaired')}</Link>
   return null
 }
 

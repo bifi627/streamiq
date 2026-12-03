@@ -22,6 +22,7 @@ import { Libraries } from './Libraries'
 import { Menu, type Action } from '../../shared/Menu'
 import { canManage, gatewayName, shownError, type ActErr } from './list'
 import { event } from '../../shared/diag'
+import { t } from '../../shared/i18n'
 
 // `/gateways/$id`: one gateway's page: the update banner, Pair, pairing requests, and the Status,
 // Health and Paired clients tiles; Rename and Remove in the title row's menu.
@@ -66,13 +67,16 @@ export function GatewayDetail({ id }: { id: string }) {
   return (
     <section className="gateways" onKeyDown={arrowFocus}>
       {!g && (
-        <PageBar title="Gateway" onBack={() => navigate({ to: '/gateways' })} />
+        <PageBar
+          title={t('gateways.gateway')}
+          onBack={() => navigate({ to: '/gateways' })}
+        />
       )}
       {err && <ErrorView error={err} />}
       {q.data && !g && (
-        <State icon="gateway" title="This gateway isn't in the household.">
+        <State icon="gateway" title={t('gateways.notInHousehold')}>
           <p className="state-actions">
-            <Link to="/gateways">Go to your gateways</Link>
+            <Link to="/gateways">{t('shell.toGateways')}</Link>
           </p>
         </State>
       )}
@@ -121,16 +125,14 @@ function GatewayPage({
     setUnpaired(true)
   }
   function remove() {
-    if (
-      confirm(
-        `Remove "${gatewayName(g)}"? It disconnects now and must be installed again to come back.`,
-      )
-    )
+    if (confirm(t('gateways.removeConfirm', { name: gatewayName(g) })))
       onRemove()
   }
   const actions: Action[] = [
-    ...(manage ? [{ label: 'Rename', run: () => setRenaming(true) }] : []),
-    ...(admin ? [{ label: 'Remove', run: remove }] : []),
+    ...(manage
+      ? [{ label: t('gateways.rename'), run: () => setRenaming(true) }]
+      : []),
+    ...(admin ? [{ label: t('gateways.remove'), run: remove }] : []),
   ]
   return (
     <div className="gateway-page" data-gateway={g.id}>
@@ -141,7 +143,7 @@ function GatewayPage({
             title={gatewayName(g)}
             editing={renaming}
             name={gatewayName(g)}
-            label="Gateway name"
+            label={t('gateways.name')}
             hint={STORED}
             rename={onRename}
             onClose={() => {
@@ -152,14 +154,16 @@ function GatewayPage({
         }
         actions={
           actions.length > 0 && (
-            <Menu label="Gateway actions" actions={actions} button={menu} />
+            <Menu
+              label={t('gateways.actions')}
+              actions={actions}
+              button={menu}
+            />
           )
         }
       />
       {g.upgradeRequired ? (
-        <p className="notice">
-          Update required: rerun the install command on the gateway.
-        </p>
+        <p className="notice">{t('gateways.updateRequired')}</p>
       ) : (
         <UpdateNotice g={g} canUpdate={manage} />
       )}
@@ -170,7 +174,7 @@ function GatewayPage({
             className="primary"
             onClick={() => setPairing(true)}
           >
-            Pair this browser
+            {t('gateways.pairBrowser')}
           </button>
         </p>
       )}

@@ -1,5 +1,6 @@
 import { describe, type AppError } from '../../shared/errors.ts'
 import type { Library } from '../../generated/jellyfin.ts'
+import { t } from '../../shared/i18n.ts'
 
 // Each list read signs Jellyfin's admin in and out on the gateway: not faster.
 export const LIBRARIES_POLL = 3_000
@@ -24,11 +25,11 @@ export const nextLibrariesAsk = (
 // didn't set up; a 'http' 502 carries Jellyfin's own message (api.ts).
 export const librariesMessage = (e: AppError) =>
   e.context.status === 404
-    ? 'Update the gateway to manage libraries here.'
+    ? t('gateways.librariesUpdate')
     : e.context.status === 409
-      ? "Libraries are managed in your Jellyfin's Dashboard."
+      ? t('gateways.librariesManaged')
       : e.kind === 'http' && e.context.status === 502
-        ? `Jellyfin: ${e.message}`
+        ? t('gateways.jellyfinSays', { message: e.message })
         : describe(e).message
 
 export type Rescan = { id: string; at: number }
@@ -46,7 +47,7 @@ export const libraryStatus = (
   queued: boolean,
 ) =>
   l.scanning
-    ? 'Scanning'
+    ? t('gateways.scanning')
     : action === 'rescan' || queued
-      ? 'Rescan queued…'
+      ? t('gateways.rescanQueued')
       : null

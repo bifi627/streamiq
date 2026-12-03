@@ -11,6 +11,7 @@ import {
   requesterLine,
   requestsView,
 } from './requests'
+import { t } from '../../shared/i18n'
 
 // Pending pairing requests on the web gateway page (admin, paired browser):
 // Approve/Reject go over this browser's tunnel to the gateway, as on the local
@@ -46,21 +47,19 @@ export function PairingRequests({ g }: { g: Gateway }) {
   }
 
   return (
-    <section className="pairing-requests" aria-label="Pairing requests">
-      <h2>Pairing requests</h2>
+    <section className="pairing-requests" aria-label={t('gateways.requests')}>
+      <h2>{t('gateways.requests')}</h2>
       {line && <p role="status">{line}</p>}
       {'msg' in view ? (
         <p role="status">{view.msg}</p>
       ) : (
         view.map((r) => (
           <div key={r.id} className="pair-box">
-            <output className="pair-code" aria-label="Comparison code">
+            <output className="pair-code" aria-label={t('pairing.code')}>
               {r.code}
             </output>
-            <p>{requesterLine(r, names)} wants to pair.</p>
-            <p>
-              Compare this code with theirs: approve only if it is the same.
-            </p>
+            <p>{t('gateways.wantsToPair', { who: requesterLine(r, names) })}</p>
+            <p>{t('gateways.compareCode')}</p>
             <p className="actions">
               <button
                 type="button"
@@ -68,14 +67,14 @@ export function PairingRequests({ g }: { g: Gateway }) {
                 disabled={busy}
                 onClick={() => decide(r.id, true)}
               >
-                Approve
+                {t('gateways.approve')}
               </button>{' '}
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => decide(r.id, false)}
               >
-                Reject
+                {t('gateways.reject')}
               </button>
             </p>
           </div>

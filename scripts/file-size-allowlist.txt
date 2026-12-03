@@ -1,2 +1,4 @@
 # Source files allowed over 500 code lines (scripts/check-file-size.sh, #600).
 # One file per line: <path>  # <the issue that splits it, or the reason it stays>
+frontend/src/shared/i18n/en.ts  # one message map per language, data (#110)
+frontend/src/shared/i18n/de.ts  # one message map per language, data (#110)

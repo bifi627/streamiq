@@ -8,6 +8,7 @@ import {
   plural,
   resolveLang,
   t,
+  tNodes,
 } from './i18n.ts'
 
 test('resolveLang: the stored choice, else German for a de browser, else English', () => {
@@ -56,4 +57,20 @@ test('plural: the Intl.PluralRules form, other as fallback, {n} formatted', () =
   assert.equal(plural('en', forms, 0), '0 files')
   assert.equal(plural('de', forms, 1200), '1.200 files')
   assert.equal(plural('en', { other: '{n} x' }, 1), '1 x')
+})
+
+test('tNodes: nodes take their placeholders, vars fill the rest', () => {
+  assert.deepEqual(tNodes('gateways.jailHint', { cmd: 'CMD' }), [
+    'The offline jail is on: Jellyfin has no internet, so online lookups fail until you run ',
+    'CMD',
+    ' on the gateway.',
+  ])
+  assert.deepEqual(
+    tNodes('update.notHappened', { log: 'LOG' }, { to: '2', version: '1' }),
+    [
+      "The update to v2 hasn't happened: the gateway still runs v1. It failed or is still backing up: see ",
+      'LOG',
+      ' next to the gateway, at home.',
+    ],
+  )
 })

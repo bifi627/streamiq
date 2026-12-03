@@ -15,7 +15,7 @@
 // and its keeping of the tags of items Jellyfin leaves out (the gateway's sweep: Go tests).
 // Wishes: the view, wishing from an empty search, the admin's answers and count, the
 // member's view and Home line, TV mode read-only (an old gateway hiding them: unit tests).
-// German (#1141): Home, a title page and the Photos tab read German.
+// German: Home, a title page and the Photos tab read German.
 import type { Page, WebSocket } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import {

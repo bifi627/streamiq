@@ -42,6 +42,13 @@ frame on connect and every 30 s:
 ```
 Liveness plus what the gateway owns and the API mirrors (#140, #310, #785); a gateway sends one
 early, right after its name or relay setting changes, not just every 30 s.
+**Erase (#1132).** API → gateway, after each accepted heartbeat (so on connect too), one
+`{"type":"erase","user":"<users.id>"}` per account deleted while the gateway was in its
+household, until the gateway answers `{"type":"erased","user":"<users.id>"}` once it has
+ended that user's open sessions (their tunnel lines written) and that user's watch history, problem reports, wishes and own Jellyfin viewer are gone and their
+`userId` is blanked on its tunnel lines. Only that gateway's own erasures are deleted by
+its answer. An older gateway ignores `erase` (the API keeps asking); the protocol number
+stays (nothing breaks either way round).
 An older gateway also sends `telemetry` and, at `full`, `health` (#422): the API ignores
 both (#783). The box's health stays in the gateway's own history (`GET /streamiq/health`).
 The API also sets `last_seen_at = now`, `lan_url` (http/https only,
@@ -81,7 +88,9 @@ returns `{userId, tenantId, memberships:[{id, name, role, members}]}` (oldest fi
 = the household this request acts in; `role` = `admin` | `member`; `members` = everyone in
 that household, the caller included). `DELETE /api/me` → `204` deletes the caller's
 account (Firebase too) and every household they were the last member of; `409` when
-they are the only admin of a household that has other members.
+they are the only admin of a household that has other members. Every gateway of a
+household they stay in until the end then gets `{"type":"erase","user":"<users.id>"}`
+on `/api/gateways/ws` (below).
 The web app stores the household it acts in per device (`localStorage`
 `streamiq.household`, set on joining one) and sends it on every request; once `/me`
 is in, it sends that household even when it's the default. A `404` with

@@ -206,6 +206,13 @@ func (s *Store) change(f func([]Wish) ([]Wish, error)) error {
 	return nil
 }
 
+// Erase drops a deleted account's wishes.
+func (s *Store) Erase(user string) error {
+	return s.change(func(ws []Wish) ([]Wish, error) {
+		return slices.DeleteFunc(ws, func(w Wish) bool { return w.UserID == user }), nil
+	})
+}
+
 // sweepEvery: at start, then daily (the tags sweep's schedule).
 const sweepEvery = 24 * time.Hour
 

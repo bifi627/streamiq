@@ -15,6 +15,7 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -1118,5 +1119,26 @@ func TestRelayed(t *testing.T) {
 	if !relayed(pair(webrtc.ICECandidateTypeRelay), none) || !relayed(pair(webrtc.ICECandidateTypePrflx), sawRelay) ||
 		relayed(pair(webrtc.ICECandidateTypePrflx), none) || relayed(pair(webrtc.ICECandidateTypeHost), sawRelay) {
 		t.Fatal("relayed")
+	}
+}
+
+// DropUser ends that user's sessions only, each tunnel line written by its return.
+func TestDropUserEndsTheUsersSessions(t *testing.T) {
+	gateway, _ := newGateway(t)
+	var mu sync.Mutex
+	var ended []string
+	gateway.Ended = func(_ tunnel.Report, user string, _ time.Time, _ int) {
+		mu.Lock()
+		defer mu.Unlock()
+		ended = append(ended, user)
+	}
+	for _, id := range []string{"x1", "x2"} {
+		unpaired(t, gateway, id) // open, not authenticated
+	}
+	gateway.DropUser("user-x1")
+	mu.Lock()
+	defer mu.Unlock()
+	if !slices.Equal(ended, []string{"user-x1"}) || gateway.Active() != 1 {
+		t.Fatalf("ended %v, %d left open", ended, gateway.Active())
 	}
 }

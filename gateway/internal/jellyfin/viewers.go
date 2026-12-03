@@ -240,6 +240,51 @@ func (s *Setup) newViewer(ctx context.Context, c Creds, user string) (v Viewer, 
 	return v, false, err
 }
 
+// DeleteViewer deletes a deleted account's own viewer from Jellyfin, its resume and
+// played state with it, then from the stored ones. Found by name, so one whose token was
+// dropped goes too. Signs in through signedIn: never while Jellyfin refuses the gateway's
+// admin (an error, so the broker asks again).
+func (s *Setup) DeleteViewer(ctx context.Context, user string) error {
+	user = strings.ToLower(user)
+	if !userID.MatchString(user) {
+		return fmt.Errorf("bad user id %q", user)
+	}
+	s.mu.Lock()
+	own := s.creds.Password != "" // none: the gateway never made a viewer of its own
+	s.mu.Unlock()
+	if own {
+		err := s.signedIn(ctx, false, func(admin string) error { return s.deleteUser(ctx, admin, "streamiq-"+user) })
+		if err != nil {
+			return err
+		}
+	}
+	s.vmu.Lock()
+	defer s.vmu.Unlock()
+	s.mu.Lock()
+	c := s.creds
+	s.mu.Unlock()
+	if _, ok := c.Users[user]; !ok {
+		return nil
+	}
+	c.Users = maps.Clone(c.Users)
+	delete(c.Users, user)
+	return s.save(c)
+}
+
+// deleteUser deletes the Jellyfin user name, if there is one.
+func (s *Setup) deleteUser(ctx context.Context, admin, name string) error {
+	var users []struct{ Name, Id string }
+	if err := s.call(ctx, "GET", "/Users", admin, "", &users); err != nil {
+		return err
+	}
+	for _, u := range users {
+		if strings.EqualFold(u.Name, name) {
+			return s.call(ctx, "DELETE", "/Users/"+u.Id, admin, "", nil)
+		}
+	}
+	return nil
+}
+
 // ViewerFor is a user's own viewer token and Jellyfin user id; "" if they have
 // none (yet), so the tunnel uses the shared viewer.
 func (s *Setup) ViewerFor(user string) (token, id string) {

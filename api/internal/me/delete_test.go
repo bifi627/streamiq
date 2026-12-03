@@ -112,6 +112,12 @@ func TestDeletingAnAccountTakesItsLastHouseholdsAndLeavesTheRest(t *testing.T) {
 	if n, m := rows(t, h.cabin), rows(t, h.flat); n != cabin-2 || m != flat {
 		t.Fatalf("cabin %d rows (was %d), flat %d (was %d)", n, cabin, m, flat)
 	}
+	// The cabin's gateway is to erase her data; her home's went with it, bob's has none of hers.
+	erasing := apitest.Scalar[[]string](t, `SELECT coalesce(array_agg(g.tenant_id::text), '{}')
+		FROM erasures e JOIN gateways g ON g.id = e.gateway_id WHERE e.user_id = $1`, h.aliceUser)
+	if !slices.Equal(erasing, []string{h.cabin}) {
+		t.Fatalf("erasures in households %v, want the cabin %s", erasing, h.cabin)
+	}
 	if n := apitest.Scalar[int](t, `SELECT count(*) FROM users WHERE id = $1`, h.aliceUser); n != 0 {
 		t.Fatal("her users row is still there")
 	}

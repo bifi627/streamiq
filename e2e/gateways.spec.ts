@@ -812,7 +812,7 @@ test('overview: Add gateway opens the install commands in a dialog; a click on t
   await page.getByRole('button', { name: 'Add gateway' }).click()
   const dialog = page.getByRole('dialog', { name: 'Add a gateway' })
   await expect(dialog.locator('pre').first()).toContainText('STREAMIQ_API_URL=')
-  // A gateway binary already there (downloaded by hand, or removed): gateway enroll (#1150).
+  // A gateway binary already there (downloaded by hand, or removed): gateway enroll.
   await expect(dialog.locator('pre').nth(2)).toContainText(
     / enroll --api http\S+ \S+$/,
   )

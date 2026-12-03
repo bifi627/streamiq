@@ -139,7 +139,7 @@ const de: Messages = {
   'nav.household': 'Haushalt',
   'nav.settings': 'Einstellungen',
 
-  'shell.home': 'StreamIQ Startseite',
+  'shell.home': 'StreamIQ-Startseite',
   'shell.useAsScreen': 'Als Bildschirm nutzen',
   'shell.ok': 'OK',
   'shell.notFound': 'Seite nicht gefunden.',
@@ -174,7 +174,7 @@ const de: Messages = {
   'auth.network':
     'Der Anmeldedienst ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.',
   'auth.otherCredential':
-    'Diese E-Mail-Adresse meldet sich schon anders an. Melde dich mit E-Mail und Passwort an.',
+    'Mit dieser E-Mail-Adresse meldest du dich schon anders an. Nutze E-Mail und Passwort.',
   'auth.popupBlocked':
     'Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite und versuche es erneut.',
   'auth.failed': 'Anmeldung fehlgeschlagen. Versuche es erneut.',
@@ -212,7 +212,7 @@ const de: Messages = {
   'settings.gatewayOffline': '{name} (offline)',
   'settings.none': 'Keine Auswahl',
 
-  'playback.deviceOnly': 'Diese gelten nur für dieses Gerät.',
+  'playback.deviceOnly': 'Diese Einstellungen gelten nur für dieses Gerät.',
   'playback.autoplay': 'Automatisch weiter',
   'playback.autoplayHint':
     'Am Ende einer Folge startet die nächste nach einem Countdown von {seconds} s, den du abbrechen kannst.',

@@ -16,7 +16,7 @@ import {
   profileLine,
   removeOutcome,
 } from './list'
-import { locale } from '../../shared/i18n'
+import { locale, t } from '../../shared/i18n'
 
 // The gateway's paired clients (a member sees only its own) over the shared tunnel
 // session, loaded each time the section opens. Removing one ends its sessions;
@@ -82,8 +82,8 @@ export function PairedClients({
     if (
       !confirm(
         c.self
-          ? 'Remove this browser? It must pair again to use this gateway.'
-          : `Remove "${c.name}"? Its streams stop and it must pair again.`,
+          ? t('gateways.removeSelf')
+          : t('gateways.removeClient', { name: c.name }),
       )
     )
       return
@@ -104,26 +104,32 @@ export function PairedClients({
   }
 
   return (
-    <Tile title="Paired clients" onOpen={setOpen} summaryRef={summary}>
+    <Tile
+      title={t('gateways.pairedClients')}
+      onOpen={setOpen}
+      summaryRef={summary}
+    >
       {note && <p role="status">{note}</p>}
-      {shown?.length === 0 && <p>No paired clients.</p>}
+      {shown?.length === 0 && <p>{t('gateways.noClients')}</p>}
       {!!shown?.length && (
         <ul className="clients">
           {shown.map((c) => (
             <li key={c.keyFp}>
               <EditableName
                 name={c.name}
-                label="Client name"
+                label={t('gateways.clientName')}
                 rename={(n) => rename(c, n)}
               >
                 <span>
                   {c.name}
-                  {c.self && <b> (this browser)</b>} · paired{' '}
-                  {new Date(c.addedAt).toLocaleDateString(locale)}
+                  {c.self && <b>{t('gateways.thisBrowser')}</b>}
+                  {t('gateways.pairedOn', {
+                    date: new Date(c.addedAt).toLocaleDateString(locale),
+                  })}
                 </span>
               </EditableName>
               <button type="button" className="link" onClick={() => remove(c)}>
-                Remove
+                {t('gateways.remove')}
               </button>
               <small className="profile">{profileLine(c.profile)}</small>
             </li>

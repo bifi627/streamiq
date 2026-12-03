@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { setGatewayRelay, type Gateway } from './api'
 import { relayMessage, toAppError } from '../../shared/errors'
+import { t } from '../../shared/i18n'
 
 // The gateway's relay switch: an admin's, over the tunnel (manage), with what off
 // costs; everyone else sees the setting.
@@ -12,9 +13,7 @@ export function RelaySetting({ g, manage }: { g: Gateway; manage: boolean }) {
   if (!manage)
     return (
       <p className="meta muted no-tv">
-        {g.relayOff
-          ? 'Direct connections only (relay off)'
-          : 'Relay (TURN) allowed when a direct connection fails'}
+        {g.relayOff ? t('gateways.relayOff') : t('gateways.relayOn')}
       </p>
     )
   async function toggle(on: boolean) {
@@ -43,13 +42,9 @@ export function RelaySetting({ g, manage }: { g: Gateway; manage: boolean }) {
           aria-busy={busy}
           onChange={(e) => toggle(e.target.checked)}
         />{' '}
-        Allow the relay (TURN)
+        {t('gateways.allowRelay')}
       </label>
-      <p className="hint muted">
-        Off: direct connections only, the stream never passes through the relay.
-        Clients behind carrier NAT (most cellular) or a strict NAT can't
-        connect.
-      </p>
+      <p className="hint muted">{t('gateways.relayHint')}</p>
       {error && (
         <p className="notice" role="alert">
           {error}

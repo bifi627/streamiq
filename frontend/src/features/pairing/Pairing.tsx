@@ -19,6 +19,7 @@ import {
 import { event } from '../../shared/diag'
 import { useQueryClient } from '@tanstack/react-query'
 import { connKey } from '../gateways/connection'
+import { t, tNodes } from '../../shared/i18n'
 
 // Pair this browser with an online gateway (flow 2), or open a pinned connection
 // and tunnel one request through it ("Test connection": a cheap diagnostic).
@@ -121,7 +122,7 @@ export function Pairing({
       aria-disabled={busy}
       onClick={() => run(false)}
     >
-      Test connection
+      {t('pairing.testConnection')}
     </button>
   )
 
@@ -137,7 +138,7 @@ export function Pairing({
             aria-disabled={busy}
             onClick={() => run(true)}
           >
-            Pair this browser
+            {t('gateways.pairBrowser')}
           </button>
         )}
         {test}
@@ -145,7 +146,7 @@ export function Pairing({
       {s.step === 'connecting' && (
         <p className="pair-state" role="status">
           <span className="dot" />
-          {s.pair ? 'Connecting to start pairing…' : 'Testing the connection…'}
+          {s.pair ? t('pairing.connecting') : t('gateways.testing')}
         </p>
       )}
       {s.step === 'code' && (
@@ -187,42 +188,40 @@ function PairCode({
   lanUrl: string | null
   onAnswer: (matches: boolean) => void
 }) {
+  const name = t('pairing.localPage')
   const gatewayPage = !lanUrl ? (
-    'local gateway page'
+    name
   ) : tvOn() ? (
-    `local gateway page (${lanUrl})`
+    `${name} (${lanUrl})`
   ) : (
-    <a href={lanUrl} target="_blank" rel="noreferrer">
-      local gateway page
+    <a key="page" href={lanUrl} target="_blank" rel="noreferrer">
+      {name}
     </a>
   )
   return (
     <div className="pair-box" role="status">
       <p className="pair-state">
         <span className="dot waiting" />
-        Waiting for approval
+        {t('pairing.waiting')}
       </p>
-      <output className="pair-code" aria-label="Comparison code">
+      <output className="pair-code" aria-label={t('pairing.code')}>
         {code}
       </output>
-      <p>
-        Open the {gatewayPage} on your home network and approve the request
-        showing this code, or ask a household admin to approve it on this
-        gateway's page in the web app.
-      </p>
+      {/* German names the local page's "Approve" button: English there. */}
+      <p>{tNodes('pairing.openPage', { page: gatewayPage })}</p>
       {!matched && (
         <>
-          <p>Does the gateway show this code?</p>
+          <p>{t('pairing.doesItShow')}</p>
           <div className="actions">
             <button
               type="button"
               className="primary"
               onClick={() => onAnswer(true)}
             >
-              It matches
+              {t('pairing.matches')}
             </button>
             <button type="button" onClick={() => onAnswer(false)}>
-              It doesn't
+              {t('pairing.doesnt')}
             </button>
           </div>
         </>
@@ -237,15 +236,15 @@ function TunnelOk({ s }: { s: Extract<State, { step: 'done' }> }) {
     <div className="pair-box ok" role="status">
       <p className="pair-state">
         <span className="dot online" />
-        {s.paired ? 'Paired · tunnel OK' : 'Tunnel OK'}
+        {s.paired ? t('pairing.pairedOk') : t('pairing.tunnelOk')}
       </p>
       <dl className="facts">
-        <dt>Route</dt>
+        <dt>{t('pairing.route')}</dt>
         <dd>{routeLine(s.path)}</dd>
-        <dt>{s.info.ProductName ?? 'Media server'}</dt>
-        <dd>{s.info.ServerName ?? 'unnamed'}</dd>
-        <dt>Version</dt>
-        <dd>{s.info.Version ?? 'unknown'}</dd>
+        <dt>{s.info.ProductName ?? t('pairing.mediaServer')}</dt>
+        <dd>{s.info.ServerName ?? t('pairing.unnamed')}</dd>
+        <dt>{t('pairing.version')}</dt>
+        <dd>{s.info.Version ?? t('pairing.unknown')}</dd>
       </dl>
     </div>
   )
@@ -300,7 +299,7 @@ function NamePrompt({
       }}
     >
       <label>
-        Name this browser
+        {t('pairing.nameIt')}
         <input
           value={draft}
           onChange={(e) => {
@@ -310,15 +309,15 @@ function NamePrompt({
           maxLength={100}
           required
           pattern=".*\S.*"
-          placeholder="e.g. Living room TV"
+          placeholder={t('pairing.namePlaceholder')}
         />
       </label>
       <div className="actions">
         <button type="submit" className="primary">
-          Save
+          {t('pairing.save')}
         </button>
         <button type="button" onClick={done}>
-          Skip
+          {t('pairing.skip')}
         </button>
       </div>
       {error && (

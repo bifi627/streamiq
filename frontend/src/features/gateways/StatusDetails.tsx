@@ -10,11 +10,12 @@ import { detailsMessage } from './list'
 import { loadHints, loadLine } from './host'
 import { RelaySetting } from './RelaySetting'
 import { Tile } from '../../shared/Tile'
-import { locale } from '../../shared/i18n'
+import { locale, t } from '../../shared/i18n'
 
 const tokenText = {
-  ok: 'token set',
-  missing: 'token missing: open the local gateway page and Connect Jellyfin',
+  ok: t('gateways.tokenOk'),
+  // "Connect Jellyfin" names the local gateway page's button: English there.
+  missing: t('gateways.tokenMissing'),
 }
 
 // Liveness from the heartbeat (works unpaired); the details from the gateway API
@@ -22,29 +23,37 @@ const tokenText = {
 export function StatusDetails({ g, manage }: { g: Gateway; manage: boolean }) {
   const [open, setOpen] = useState(false)
   return (
-    <Tile title="Status" onOpen={setOpen}>
+    <Tile title={t('gateways.status')} onOpen={setOpen}>
       <ul>
         <li>
-          ID <code>{g.id}</code>
+          {t('gateways.id')} <code>{g.id}</code>
         </li>
         <li>
-          StreamIQ:{' '}
-          {g.online && g.lastSeenAt
-            ? `connected, last heartbeat ${new Date(g.lastSeenAt).toLocaleTimeString(locale)}`
-            : 'not connected'}
+          {t('gateways.streamiq', {
+            state:
+              g.online && g.lastSeenAt
+                ? t('gateways.connected', {
+                    time: new Date(g.lastSeenAt).toLocaleTimeString(locale),
+                  })
+                : t('gateways.notConnected'),
+          })}
         </li>
-        <li>Version {g.version ?? 'unknown'}</li>
+        <li>
+          {t('gateways.version', {
+            version: g.version ?? t('gateways.unknown'),
+          })}
+        </li>
         {g.lanUrl && (
           <li>
             <a href={g.lanUrl} target="_blank" rel="noreferrer">
-              Local gateway page
+              {t('gateways.localPage')}
             </a>{' '}
-            (on your home network)
+            {t('gateways.onHomeNetwork')}
           </li>
         )}
         {open && <Details g={g} />}
       </ul>
-      <h3>Connection</h3>
+      <h3>{t('gateways.connection')}</h3>
       <RelaySetting g={g} manage={manage} />
     </Tile>
   )
@@ -53,7 +62,7 @@ export function StatusDetails({ g, manage }: { g: Gateway; manage: boolean }) {
 const transcodingText: Record<string, string> = {
   nvenc: 'GPU (nvenc)',
   none: 'CPU',
-  unmanaged: 'not managed by StreamIQ',
+  unmanaged: t('gateways.unmanaged'),
 }
 
 // The gateway's shared tunnel session while online, released once the
@@ -63,19 +72,25 @@ function Details({ g }: { g: Gateway }) {
   const q = useGatewayStatus(g.id, g.online)
   // An error hides the last reading: one that can't be refreshed would pass for live.
   const s = q.isError ? null : q.data
-  const msg = q.isError ? detailsMessage(toAppError(q.error)) : 'checking…'
+  const msg = q.isError
+    ? detailsMessage(toAppError(q.error))
+    : t('gateways.checkingLower')
 
   if (!g.online) {
     const c = readCache(g.id)
-    if (!c) return <li>Details: gateway offline, none seen yet</li>
+    if (!c) return <li>{t('gateways.detailsNone')}</li>
     return (
       <>
-        <li>Gateway offline. As of {new Date(c.at).toLocaleString(locale)}:</li>
+        <li>
+          {t('gateways.offlineAsOf', {
+            at: new Date(c.at).toLocaleString(locale),
+          })}
+        </li>
         <StatusLines s={c.s} />
       </>
     )
   }
-  return s ? <StatusLines s={s} /> : <li>Details: {msg}</li>
+  return s ? <StatusLines s={s} /> : <li>{t('gateways.details', { msg })}</li>
 }
 
 // oxlint-disable-next-line complexity -- render branching
@@ -88,32 +103,41 @@ function StatusLines({ s }: { s: GatewayStatus }) {
           {s.os && `${s.os}/${s.arch ?? '?'}`}
           {s.os && s.startedAt && ' · '}
           {s.startedAt &&
-            `running since ${new Date(s.startedAt).toLocaleString(locale)}`}
+            t('gateways.runningSince', {
+              at: new Date(s.startedAt).toLocaleString(locale),
+            })}
         </li>
       )}
       <li>
-        Jellyfin:{' '}
-        {!jf
-          ? 'unknown'
-          : !jf.reachable
-            ? 'not reachable'
-            : `reachable, version ${jf.version ?? '?'}`}
-        {jf?.untested && <b> · not tested with this gateway</b>}
+        {t('gateways.jellyfin', {
+          state: !jf
+            ? t('gateways.unknown')
+            : !jf.reachable
+              ? t('gateways.notReachable')
+              : t('gateways.reachable', { version: jf.version ?? '?' }),
+        })}
+        {jf?.untested && <b> · {t('gateways.untested')}</b>}
         {jf?.token && ` · ${tokenText[jf.token]}`}
       </li>
       {jf?.offline && (
         <li>
           {jf.offline === 'enforced'
-            ? 'Offline: enforced'
-            : 'Online lookups allowed'}
+            ? t('gateways.offlineEnforced')
+            : t('gateways.lookupsAllowed')}
         </li>
       )}
       <li>
-        Paired browsers: {(s.pairedClients ?? '?').toLocaleString(locale)} ·
-        open sessions: {(s.activeSessions ?? '?').toLocaleString(locale)}
+        {t('gateways.sessions', {
+          clients: s.pairedClients ?? '?',
+          sessions: s.activeSessions ?? '?',
+        })}
       </li>
       {s.transcoding && (
-        <li>Transcoding: {transcodingText[s.transcoding] ?? s.transcoding}</li>
+        <li>
+          {t('gateways.transcoding', {
+            how: transcodingText[s.transcoding] ?? s.transcoding,
+          })}
+        </li>
       )}
       <Load s={s} />
     </>

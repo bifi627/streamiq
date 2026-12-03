@@ -7,7 +7,7 @@
 import { autoAudio, deviceProfile } from '../player/profile.ts'
 import type { Item } from '../library/items.ts'
 import type { Client } from '../../generated/pairing.ts'
-import { locale } from '../../shared/i18n.ts'
+import { t, tn } from '../../shared/i18n.ts'
 
 type Stream = NonNullable<Item['MediaStreams']>[number]
 type Profile = ReturnType<typeof deviceProfile>
@@ -36,7 +36,7 @@ const DETAIL: Record<string, (s: Stream) => string> = {
   VideoRangeType: (s) => s.VideoRangeType ?? 'HDR',
   VideoBitDepth: (s) => `${s.BitDepth}-bit`,
   VideoProfile: (s) => s.Profile ?? '',
-  VideoLevel: (s) => `level ${s.Level}`,
+  VideoLevel: (s) => t('transcodes.level', { level: s.Level ?? '?' }),
   Width: (s) => `${s.Width}×${s.Height}`,
   Height: (s) => `${s.Width}×${s.Height}`,
 }
@@ -44,9 +44,10 @@ const DETAIL: Record<string, (s: Stream) => string> = {
 /** "video: HEVC 10-bit" when p transcodes v, else null. bitrate = the source's. */
 export function videoReason(p: Profile, v: Stream, bitrate?: number) {
   const codec = (v.Codec ?? '?').toLowerCase()
-  const name = `video: ${codec.toUpperCase()}`
+  const name = codec.toUpperCase()
+  const video = (detail: string) => t('transcodes.video', { detail })
   if (!p.TranscodingProfiles[0].VideoCodec.split(',').includes(codec))
-    return name
+    return video(name)
   const conds: Cond[] =
     p.CodecProfiles.find((c) => c.Codec === codec)?.Conditions ?? []
   const failed = [
@@ -55,8 +56,8 @@ export function videoReason(p: Profile, v: Stream, bitrate?: number) {
     ),
   ]
   if (bitrate && bitrate > p.MaxStreamingBitrate)
-    failed.push(`over ${p.MaxStreamingBitrate / 1e6} Mbps`)
-  return failed.length ? `${name} ${failed.join(' ')}` : null
+    failed.push(t('transcodes.over', { mbps: p.MaxStreamingBitrate / 1e6 }))
+  return failed.length ? video(`${name} ${failed.join(' ')}`) : null
 }
 
 const channels = (n?: number) =>
@@ -92,7 +93,9 @@ export function audioReason(
   if (!d) return null
   const pick = compatible ? undefined : autoAudio(streams, def, codecs, max > 2)
   if (fits(d) || fits(audio.find((s) => s.Index === pick))) return null
-  return `audio: ${(d.Codec ?? '?').toUpperCase()} ${channels(d.Channels)}`
+  return t('transcodes.audio', {
+    detail: `${(d.Codec ?? '?').toUpperCase()} ${channels(d.Channels)}`,
+  })
 }
 
 /** What client c would transcode of item i: its reasons, none = plays as is. */
@@ -168,7 +171,8 @@ export function report(items: Item[], clients: Profiled[]): Row[] {
       if (any) row.episodes.n++
     }
   }
-  const video = (r: Row) => r.reasons.some((x) => x.text.startsWith('video'))
+  const videoFirst = t('transcodes.video', { detail: '' })
+  const video = (r: Row) => r.reasons.some((x) => x.text.startsWith(videoFirst))
   return [...rows.values()]
     .filter((r) => r.found.size)
     .map(({ id, name, episodes, found }) => ({
@@ -177,7 +181,12 @@ export function report(items: Item[], clients: Profiled[]): Row[] {
       ...(episodes ? { episodes } : {}),
       reasons: [...found]
         .map(([text, cs]) => ({ text, clients: [...cs].sort() }))
-        .sort((a, b) => b.text.localeCompare(a.text)), // "video" before "audio"
+        .sort(
+          (a, b) =>
+            Number(b.text.startsWith(videoFirst)) -
+              Number(a.text.startsWith(videoFirst)) ||
+            b.text.localeCompare(a.text),
+        ),
     }))
     .sort(
       (a, b) =>
@@ -193,15 +202,14 @@ export function reportNote(o: {
   error: string | null
   loaded: boolean
 }) {
-  if (o.admin === undefined) return 'loading…'
-  if (!o.admin) return 'Only admins can see this.'
+  if (o.admin === undefined) return t('gateways.loadingLower')
+  if (!o.admin) return t('transcodes.adminsOnly')
   if (o.error) return o.error
-  if (!o.loaded) return 'loading…'
-  if (!o.probed)
-    return 'No paired client has played anything yet, so none has a profile to check against.'
+  if (!o.loaded) return t('gateways.loadingLower')
+  if (!o.probed) return t('transcodes.noProfiles')
   return null
 }
 
 /** "12 of 24 episodes" */
 export const episodesLine = (e: { n: number; of: number }) =>
-  `${e.n.toLocaleString(locale)} of ${e.of.toLocaleString(locale)} episodes`
+  tn('transcodes.episodes', e.of, { k: e.n })

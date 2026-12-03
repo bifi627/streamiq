@@ -7,6 +7,8 @@ import {
   report,
   reportNote,
 } from './transcodeReport.ts'
+import { message, plural } from '../../shared/i18n.ts'
+import { de } from '../../shared/i18n/de.ts'
 import type { Item } from '../library/items.ts'
 import type { Client, Probe } from '../../generated/pairing.ts'
 
@@ -276,4 +278,21 @@ test('the note: members, errors, loading, nobody probed', () => {
   assert.equal(reportNote({ ...ok, loaded: false }), 'loading…')
   assert.match(reportNote({ ...ok, probed: 0 }) ?? '', /^No paired client/)
   assert.equal(reportNote(ok), null)
+})
+
+test('reasons in German: the sentence translated, codec, profile, level and size as they come', () => {
+  assert.equal(
+    message('de', 'transcodes.video', {
+      detail: `HEVC Main 10 ${message('de', 'transcodes.level', { level: 153 })} 3840×2160 ${message('de', 'transcodes.over', { mbps: 20 })}`,
+    }),
+    'Video: HEVC Main 10 Level 153 3840×2160 über 20 Mbps',
+  )
+  assert.equal(
+    message('de', 'transcodes.audio', { detail: 'DTS 5.1' }),
+    'Audio: DTS 5.1',
+  )
+  assert.equal(
+    plural('de', de['transcodes.episodes'], 24, { k: 12 }),
+    '12 von 24 Folgen',
+  )
 })

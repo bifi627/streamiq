@@ -13,7 +13,7 @@ import { lastGateway, onLastGateway } from '../../shared/settings'
 import { libraryTarget } from '../../shell'
 import { activeFirst, shownError, type ActErr } from './list'
 import { OverviewCard } from './OverviewCard'
-import { locale } from '../../shared/i18n'
+import { locale, t, tNodes } from '../../shared/i18n'
 
 // `/`: straight into the active gateway's library, the list without a
 // gateway. History replace both ways, so Back doesn't bounce.
@@ -71,7 +71,7 @@ export function Gateways() {
   return (
     <section className="gateways" onKeyDown={arrowFocus}>
       <PageBar
-        title="Gateways"
+        title={t('nav.gateways')}
         actions={
           // No gateways: the empty state carries it instead.
           admin &&
@@ -79,8 +79,8 @@ export function Gateways() {
             <button
               type="button"
               className="icon-btn no-tv"
-              aria-label="Add gateway"
-              title="Add gateway"
+              aria-label={t('gateways.add')}
+              title={t('gateways.add')}
               onClick={addGateway}
             >
               <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -92,13 +92,13 @@ export function Gateways() {
       />
       {err && <ErrorView error={err} />}
       {install && (
-        <Dialog title="Add a gateway" onClose={() => setInstall(null)}>
+        <Dialog title={t('gateways.addTitle')} onClose={() => setInstall(null)}>
           {/* Keyed by the command (it holds the token): a new token resets Copied. */}
           <InstallCard key={install.installCommand} install={install} />
         </Dialog>
       )}
       {!gateways && !err && (
-        <ul className="cards" role="status" aria-label="Loading">
+        <ul className="cards" role="status" aria-label={t('gateways.loading')}>
           {[0, 1].map((n) => (
             <li key={n} className="card">
               <div className="ph ph-h2" />
@@ -111,13 +111,13 @@ export function Gateways() {
       {gateways?.length === 0 && (
         <State
           icon="gateway"
-          title="No gateways yet."
-          text={role === 'member' && 'Ask a household admin to add one.'}
+          title={t('gateways.none')}
+          text={role === 'member' && t('gateways.askAdmin')}
         >
           {admin && (
             <p className="state-actions no-tv">
               <button type="button" className="primary" onClick={addGateway}>
-                Add gateway
+                {t('gateways.add')}
               </button>
             </p>
           )}
@@ -144,8 +144,9 @@ function InstallCard({ install }: { install: Install }) {
   return (
     <div className="install no-tv">
       <p className="muted">
-        Run one of these on your NAS or PC. The token works once and expires at{' '}
-        {new Date(install.expiresAt).toLocaleTimeString(locale)}.
+        {t('gateways.installIntro', {
+          time: new Date(install.expiresAt).toLocaleTimeString(locale),
+        })}
       </p>
       {[
         ['bash', install.installCommand],
@@ -158,12 +159,14 @@ function InstallCard({ install }: { install: Install }) {
               {cmd.includes('go run') && (
                 <span className="meta muted">
                   {' '}
-                  (from <code>gateway/</code>)
+                  {tNodes('gateways.fromDir', {
+                    dir: <code key="dir">gateway/</code>,
+                  })}
                 </span>
               )}
             </b>
             <button type="button" onClick={() => copy(label, cmd)}>
-              {copied === label ? 'Copied' : 'Copy'}
+              {copied === label ? t('gateways.copied') : t('gateways.copy')}
             </button>
           </div>
           <pre>{cmd}</pre>

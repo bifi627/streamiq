@@ -1,5 +1,6 @@
 import { describe, type AppError } from '../../shared/errors.ts'
 import type { PairingRequest } from '../../generated/pairing.ts'
+import { t } from '../../shared/i18n.ts'
 
 // ms, false = stop: each retry would open a new tunnel (as nextAsk).
 export const nextRequestsAsk = (failed: boolean): number | false =>
@@ -32,6 +33,4 @@ export const requesterLine = (
 }
 
 export const decideMessage = (e: AppError) =>
-  e.context.status === 404
-    ? 'This request has ended: it expired or was answered elsewhere.'
-    : describe(e).message
+  e.context.status === 404 ? t('gateways.requestEnded') : describe(e).message

@@ -6,21 +6,19 @@ import {
   RefusedUnsupported,
   RefusedUpToDate,
 } from '../../generated/update.ts'
+import { t } from '../../shared/i18n.ts'
 
 const refusals = new Map([
-  [RefusedUnsupported, 'remote update works on Windows only so far'],
-  [RefusedDevBuild, 'it is a dev build'],
-  [RefusedRunning, 'an update is already running'],
-  [RefusedUpToDate, 'it is already up to date'],
-  [
-    RefusedNoTask,
-    'no logon task, so nothing would start the gateway again after the update',
-  ],
+  [RefusedUnsupported, t('update.unsupported')],
+  [RefusedDevBuild, t('update.devBuild')],
+  [RefusedRunning, t('update.running')],
+  [RefusedUpToDate, t('update.upToDate')],
+  [RefusedNoTask, t('update.noTask')],
 ])
 
 /** The text for the gateway's update refusal code (`remoteUpdate`, the 409). */
 export const refusedText = (code: string) =>
-  refusals.get(code) ?? "the gateway can't update itself now"
+  refusals.get(code) ?? t('update.cant')
 
 // A remote update the gateway card started: the target it named and
 // the version the gateway ran before.
@@ -88,7 +86,7 @@ export function startOutcome(
   if (r instanceof AppError) return { msg: describe(r).message }
   if ('reason' in r)
     return tracking
-      ? { msg: `Refused: ${refusedText(r.reason)}.` }
+      ? { msg: t('update.refused', { reason: refusedText(r.reason) }) }
       : { remote: r.reason }
   return { started: { to: r.version, from } }
 }

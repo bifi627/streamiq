@@ -1,6 +1,7 @@
 // The library home's rows (Home.tsx): when it shows and what each row holds.
 import { AppError, toAppError } from '../../shared/errors.ts'
 import type { Item } from './items.ts'
+import { t } from '../../shared/i18n.ts'
 
 // Each row loads on its own: one that fails shows its error, the others stay.
 export type Shelf = Item[] | AppError
@@ -37,11 +38,11 @@ export const ok = (r: Shelf) => (r instanceof AppError ? [] : r)
 /** The rows top to bottom, Resume being the spot. */
 export const order = ['resume', 'next', 'favorites', 'recent', 'views'] as const
 export const titles = {
-  resume: 'Continue watching',
-  next: 'Next up',
-  favorites: 'Favorites',
-  recent: 'Recently added',
-  views: 'Library',
+  resume: t('library.continueWatching'),
+  next: t('library.nextUp'),
+  favorites: t('library.favorites'),
+  recent: t('library.recentlyAdded'),
+  views: t('nav.library'),
 }
 // Resume and Next up answer after a warm home shows: one that joins then
 // would pull focus from where the user already moved it.

@@ -40,6 +40,7 @@ import {
 } from './items'
 import * as jf from './jellyfin'
 import { videoLibraries } from '../photos/gallery'
+import { t } from '../../shared/i18n'
 const title = (i: Item) => i.SeriesName ?? i.Name
 function meta(i: Item) {
   const left = timeLeft(i)
@@ -95,10 +96,10 @@ export function Shelves() {
 
   if (!lists) return <HomePlaceholder />
   const { spot, more, first, empty } = homeView(lists, warm)
-  if (empty) return <State icon="empty" title="Nothing here." />
+  if (empty) return <State icon="empty" title={t('library.nothingHere')} />
   return (
     <div className="home">
-      <Row title="Continue watching" error={lists.resume}>
+      <Row title={titles.resume} error={lists.resume}>
         {[]}
       </Row>
       {spot && (
@@ -106,7 +107,7 @@ export function Shelves() {
           <article className="spot">
             <Artwork art={backdrop(spot)} width={1280} className="spot-art" />
             <div className="spot-body">
-              <p className="kicker">Continue watching</p>
+              <p className="kicker">{titles.resume}</p>
               <h2 className="spot-title">{title(spot)}</h2>
               <p className="spot-meta">{meta(spot)}</p>
               <p className="spot-actions">
@@ -119,11 +120,11 @@ export function Shelves() {
                   <svg aria-hidden="true" viewBox="0 0 24 24">
                     <path d="M7 4v16l13-8z" />
                   </svg>
-                  Resume
+                  {t('library.resume')}
                 </button>
                 {spot.SeriesId && (
                   <button type="button" onClick={() => episodes(spot)}>
-                    Episodes
+                    {t('library.episodes')}
                   </button>
                 )}
               </p>
@@ -173,7 +174,7 @@ export function Shelves() {
 /** The home's shape while its rows load: the spot and one row of covers. */
 function HomePlaceholder() {
   return (
-    <div className="home" role="status" aria-label="Loading">
+    <div className="home" role="status" aria-label={t('library.loading')}>
       <div className="ph ph-spot" />
       <section className="shelf">
         <div className="ph ph-h2" />
@@ -283,8 +284,13 @@ export function Watched({ item }: { item: Item }) {
     <progress
       max={max}
       value={value}
-      aria-label={`${[item.SeriesName, item.Name].filter(Boolean).join(', ')} watched`}
-      aria-valuetext={`${clock(value)} of ${clock(dur)}`}
+      aria-label={t('library.watchedOf', {
+        title: [item.SeriesName, item.Name].filter(Boolean).join(', '),
+      })}
+      aria-valuetext={t('library.timeOf', {
+        at: clock(value),
+        total: clock(dur),
+      })}
     />
   )
 }

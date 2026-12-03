@@ -1,6 +1,7 @@
 import { useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router'
 import { arrowFocus } from '../../shared/focus'
 import { useQrSvg } from './qr'
+import { t } from '../../shared/i18n'
 
 /** TV mode's stand-in for a route a TV can't use (tvRoute.ts). */
 export function Handoff({ url }: { url: string }) {
@@ -10,8 +11,8 @@ export function Handoff({ url }: { url: string }) {
   const qr = useQrSvg(url)
   return (
     <section className="card join handoff" onKeyDown={arrowFocus}>
-      <h1>Do this on your phone or PC</h1>
-      <p className="muted">This page isn't available on a TV. Open:</p>
+      <h1>{t('tv.handoffTitle')}</h1>
+      <p className="muted">{t('tv.handoffText')}</p>
       {qr && (
         <div className="handoff-qr" dangerouslySetInnerHTML={{ __html: qr }} />
       )}
@@ -27,7 +28,7 @@ export function Handoff({ url }: { url: string }) {
               : navigate({ to: '/', replace: true })
           }
         >
-          Back
+          {t('tv.back')}
         </button>
       </div>
     </section>

@@ -1,6 +1,6 @@
 // Jellyfin item shape (the fields the UI reads) + pure helpers (no DOM, so
 // node --test can import this file).
-import { locale } from '../../shared/i18n.ts'
+import { locale, t, tn } from '../../shared/i18n.ts'
 export type Item = {
   Id: string
   Name: string
@@ -111,7 +111,7 @@ export function audioTracks(streams: Stream[] = []) {
       value: String(s.Index),
       label:
         [lang(s.Language), s.Title].filter(Boolean).join(' · ') ||
-        `Track ${i + 1}`,
+        t('library.track', { n: i + 1 }),
       hint: [s.Codec?.toUpperCase(), layout(s.Channels)]
         .filter(Boolean)
         .join(' '),
@@ -122,14 +122,14 @@ export function audioTracks(streams: Stream[] = []) {
  * subtitles need burn-in: out of scope), labelled like the audio menu. */
 export function subtitleTracks(streams: Stream[] = []) {
   return [
-    { value: '-1', label: 'Off' },
+    { value: '-1', label: t('library.subtitlesOff') },
     ...streams
       .filter((s) => s.Type === 'Subtitle' && s.IsTextSubtitleStream)
       .map((s, i) => ({
         value: String(s.Index),
         label:
           [lang(s.Language), s.Title].filter(Boolean).join(' · ') ||
-          `Track ${i + 1}`,
+          t('library.track', { n: i + 1 }),
         hint: (s.Codec === 'subrip' ? 'srt' : (s.Codec ?? '')).toUpperCase(),
       })),
   ]
@@ -162,7 +162,11 @@ export const runtime = (i: Item) =>
 /** "12 min left" (at least 1), or '' without a runtime. */
 export const timeLeft = (i: Item) =>
   i.RunTimeTicks
-    ? `${minutes.format(Math.max(1, Math.round(toMinutes(i.RunTimeTicks - position(i)))))} left`
+    ? t('library.timeLeft', {
+        time: minutes.format(
+          Math.max(1, Math.round(toMinutes(i.RunTimeTicks - position(i)))),
+        ),
+      })
     : ''
 
 /** Started and not watched to the end. */
@@ -170,7 +174,7 @@ export const inProgress = (i: Item) => !i.UserData?.Played && position(i) > 0
 
 /** An episode row's state: 'Watched', the time left once started, else ''. */
 export const progress = (i: Item) =>
-  i.UserData?.Played ? 'Watched' : inProgress(i) ? timeLeft(i) : ''
+  i.UserData?.Played ? t('library.watched') : inProgress(i) ? timeLeft(i) : ''
 
 /** What the item page shows: the item, or for a season its series on that
  * season's tab; null while the series loads. */
@@ -217,7 +221,7 @@ export const folderUp = (i: Item) =>
 export function titleInfo(item: Item, seasons?: number) {
   const length =
     item.Type === 'Series'
-      ? seasons && `${seasons} ${seasons === 1 ? 'season' : 'seasons'}`
+      ? seasons && tn('library.seasons', seasons)
       : runtime(item)
   return [item.ProductionYear, length, item.Genres?.[0]]
     .filter(Boolean)
@@ -229,7 +233,7 @@ export function titleInfo(item: Item, seasons?: number) {
 export function playLabel(next: Item) {
   const resumes =
     !next.UserData?.Played && (next.UserData?.PlaybackPositionTicks ?? 0) > 0
-  const verb = resumes ? 'Resume' : 'Play'
+  const verb = t(resumes ? 'library.resume' : 'library.play')
   return next.Type === 'Episode'
     ? `${verb} · S${next.ParentIndexNumber ?? '?'} · E${next.IndexNumber ?? '?'}`
     : verb
@@ -241,7 +245,8 @@ export function years(i: Item) {
   const from = i.ProductionYear
   if (!from) return ''
   if (i.Type !== 'Series') return `${from}`
-  if (i.Status === 'Continuing') return `${from} – Present`
+  if (i.Status === 'Continuing')
+    return t('library.yearsOngoing', { from: String(from) })
   const until = i.EndDate && new Date(i.EndDate).getUTCFullYear()
   return until && until !== from ? `${from} – ${until}` : `${from}`
 }

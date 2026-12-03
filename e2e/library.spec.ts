@@ -15,6 +15,7 @@
 // and its keeping of the tags of items Jellyfin leaves out (the gateway's sweep: Go tests).
 // Wishes: the view, wishing from an empty search, the admin's answers and count, the
 // member's view and Home line, TV mode read-only (an old gateway hiding them: unit tests).
+// German: Home, a title page and the Photos tab read German.
 import type { Page, WebSocket } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import {
@@ -1034,4 +1035,29 @@ test('wishes: wish from an empty search or the field, the admin answers (note, d
   await expect(row('E2E Second Wish')).toBeVisible()
   await expect(field).toHaveCount(0)
   await expect(list.getByRole('button')).toHaveCount(0)
+})
+
+test('German (#1141): Home, a title page and the Photos tab @library', async ({
+  paired,
+}) => {
+  const { page } = paired
+  await open(page)
+  await page.evaluate(() =>
+    localStorage.setItem('streamiq.settings.language', 'de'),
+  )
+  await page.reload()
+  await expect(
+    page.getByRole('heading', { name: 'Neu hinzugefügt' }),
+  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Suchen' })).toBeVisible()
+  await page.getByRole('button', { name: 'StreamIQ Test Series' }).click()
+  await expect(page.getByRole('tablist', { name: 'Staffeln' })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: /^Abspielen · S1 · E1/ }),
+  ).toBeVisible()
+  await page
+    .getByRole('navigation', { name: 'Hauptmenü' })
+    .getByRole('link', { name: 'Fotos' })
+    .click()
+  await expect(page.locator('.titlerow-title')).toHaveText('Fotos')
 })

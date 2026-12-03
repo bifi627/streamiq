@@ -2,6 +2,7 @@
 // everyone streaming from it (GET/PUT /streamiq/tags). In code `customTags`
 // where Jellyfin's image `tag` is near (art.ts).
 import { MaxLen, MaxPerItem, TagsPath, type Tag } from '../../generated/tags.ts'
+import { t } from '../../shared/i18n.ts'
 
 export type { Tag }
 export const TAGS = TagsPath
@@ -39,9 +40,9 @@ export function addTag(
   const typed = input.trim()
   if (!typed || has(have, typed)) return { tags: have }
   if ([...typed].length > MaxLen)
-    return { error: `A tag is at most ${MaxLen} characters.` }
+    return { error: t('tags.tooLong', { n: MaxLen }) }
   if (have.length >= MaxPerItem)
-    return { error: `At most ${MaxPerItem} tags per title.` }
+    return { error: t('tags.tooMany', { n: MaxPerItem }) }
   const name = existing.find((n) => has([n], typed)) ?? typed
   return { tags: [...have, name] }
 }

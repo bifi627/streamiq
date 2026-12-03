@@ -16,6 +16,7 @@ import { TagList, TagResults, TagsButton } from './TagFilter'
 import { WishFor, WishNews, WishesButton, WishesView } from './WishesView'
 import { panelOf, press, shownTag } from './tagpick'
 import { fieldText, qSearch, resultLine, searchTerm, sections } from './search'
+import { t } from '../../shared/i18n'
 
 export function LibraryHome({
   q,
@@ -50,15 +51,15 @@ export function LibraryHome({
   return (
     <>
       <PageBar
-        title="Library"
+        title={t('nav.library')}
         actions={
           <>
             <RemoteButton />
             <button
               type="button"
               className="icon-btn"
-              aria-label="Watch history"
-              title="Watch history"
+              aria-label={t('library.watchHistory')}
+              title={t('library.watchHistory')}
               onClick={() =>
                 navigate({ to: '/g/$gatewayId/history', params: { gatewayId } })
               }
@@ -71,8 +72,8 @@ export function LibraryHome({
             <button
               type="button"
               className="icon-btn"
-              aria-label="Search"
-              title="Search"
+              aria-label={t('library.search')}
+              title={t('library.search')}
               aria-expanded={open}
               onClick={() => toggle('search')}
             >
@@ -131,8 +132,8 @@ function SearchField({ q, autoFocus }: { q: string; autoFocus: boolean }) {
     <input
       type="search"
       className="search"
-      placeholder="Search movies and shows"
-      aria-label="Search"
+      placeholder={t('library.searchPlaceholder')}
+      aria-label={t('library.search')}
       enterKeyHint="search"
       autoFocus={autoFocus}
       value={text}
@@ -155,7 +156,11 @@ function Results({ term }: { term: string }) {
   if (q.error) return <ErrorView error={toAppError(q.error)} />
   if (!q.data)
     return (
-      <ul className="poster-grid" role="status" aria-label="Loading">
+      <ul
+        className="poster-grid"
+        role="status"
+        aria-label={t('library.loading')}
+      >
         {[0, 1, 2, 3].map((n) => (
           <li key={n}>
             <div className="ph poster" />
@@ -166,12 +171,12 @@ function Results({ term }: { term: string }) {
     )
   if (!q.data.Items.length)
     return (
-      <State icon="empty" title={`Nothing found for “${term}”.`}>
+      <State icon="empty" title={t('library.nothingFound', { term })}>
         <WishFor term={term} />
       </State>
     )
   return (
-    <section ref={box} className="home" aria-label="Search results">
+    <section ref={box} className="home" aria-label={t('library.searchResults')}>
       {sections(q.data.Items).map((s) => (
         <details key={s.title} className="result-section" open>
           <summary>

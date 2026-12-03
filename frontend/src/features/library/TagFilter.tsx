@@ -10,6 +10,7 @@ import type { Item } from './items'
 import * as jf from './jellyfin'
 import { TAGS, type Tag } from './tags'
 import { tagLine, tagNames, tagResults, tagSearch, taggedIds } from './tagpick'
+import { t } from '../../shared/i18n'
 
 export function TagsButton({
   open,
@@ -24,8 +25,8 @@ export function TagsButton({
     <button
       type="button"
       className="icon-btn"
-      aria-label="Tags"
-      title="Tags"
+      aria-label={t('tags.tags')}
+      title={t('tags.tags')}
       aria-expanded={open}
       onClick={onToggle}
     >
@@ -50,7 +51,7 @@ export function TagList({
   const all = useTunnelQuery<Tag[]>(TAGS)
   if (!tagNames(all.data).length) return null // as the button: the last tag gone
   return (
-    <ul className="tag-filter" aria-label="Tags">
+    <ul className="tag-filter" aria-label={t('tags.tags')}>
       {tagNames(all.data).map((n, i) => (
         <li key={n}>
           <button
@@ -92,11 +93,21 @@ export function TagResults({ tag }: { tag: string }) {
   const error = all.error ?? q.error
   if (error) return <ErrorView error={toAppError(error)} />
   if (ids?.length === 0 || q.data?.Items.length === 0)
-    return <State icon="empty" title={`Nothing tagged “${tag}”.`} />
+    return <State icon="empty" title={t('tags.nothingTagged', { tag })} />
   if (!q.data)
-    return <div className="ph poster" role="status" aria-label="Loading" />
+    return (
+      <div
+        className="ph poster"
+        role="status"
+        aria-label={t('library.loading')}
+      />
+    )
   return (
-    <ul ref={box} className="poster-grid" aria-label={`Tagged ${tag}`}>
+    <ul
+      ref={box}
+      className="poster-grid"
+      aria-label={t('tags.tagged', { tag })}
+    >
       {tagResults(q.data.Items).map((i) => (
         <PosterTile key={i.Id} item={i} line={tagLine(i)} onOpen={open} />
       ))}

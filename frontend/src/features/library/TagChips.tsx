@@ -18,6 +18,7 @@ import {
   type Change,
   type Tag,
 } from './tags'
+import { t } from '../../shared/i18n'
 
 export function Tags({ item }: { item: Item }) {
   const { gatewayId, pc } = useTunnel()
@@ -87,21 +88,21 @@ export function Tags({ item }: { item: Item }) {
             <path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z" />
             <circle cx="7.5" cy="7.5" r="1.5" />
           </svg>
-          Tags
+          {t('tags.tags')}
         </button>
       )}
       {!!have.length && (
-        <ul aria-label="Tags">
-          {have.map((t) => (
-            <li key={t} className="chip">
-              {t}
+        <ul aria-label={t('tags.tags')}>
+          {have.map((tag) => (
+            <li key={tag} className="chip">
+              {tag}
               {edit && (
                 <button
                   type="button"
-                  aria-label={`Remove tag ${t}`}
+                  aria-label={t('tags.remove', { name: tag })}
                   aria-disabled={busy}
                   onClick={() =>
-                    !busy && save((h) => ({ tags: removeTag(h, t) }))
+                    !busy && save((h) => ({ tags: removeTag(h, tag) }))
                   }
                 >
                   ×
@@ -115,8 +116,8 @@ export function Tags({ item }: { item: Item }) {
         <form onSubmit={add}>
           <input
             autoFocus
-            aria-label="Add a tag"
-            placeholder="Add a tag"
+            aria-label={t('tags.add')}
+            placeholder={t('tags.add')}
             list="tag-suggestions"
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -126,7 +127,7 @@ export function Tags({ item }: { item: Item }) {
               <option key={n} value={n} />
             ))}
           </datalist>
-          <button type="submit">Add</button>
+          <button type="submit">{t('tags.addButton')}</button>
         </form>
       )}
       {msg && (

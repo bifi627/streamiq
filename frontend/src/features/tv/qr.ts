@@ -1,10 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
+import { t } from '../../shared/i18n'
 
 /** uqr's SVG of url, loaded on demand so the main bundle doesn't carry it; null until then or if loading fails. */
-export const useQrSvg = (
-  url: string,
-  label = "QR code of this page's address",
-) =>
+export const useQrSvg = (url: string, label = t('tv.qr')) =>
   useQuery({
     queryKey: ['qr', url, label],
     queryFn: async () => {

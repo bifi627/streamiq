@@ -57,6 +57,7 @@ import { Favorite } from './Favorite'
 import { Tags } from './TagChips'
 import { itemViews, viewCount, type View } from './views'
 import { tvOn } from '../../shared/settings'
+import { t } from '../../shared/i18n'
 export { LibraryHome } from './LibraryHome'
 
 // Layout route: the gateway's shared tunnel, held while navigating inside
@@ -118,7 +119,7 @@ export function GatewayLibrary({ gatewayId }: { gatewayId: string }) {
           }
         />
       )}
-      {!session && !err && <p>Connecting…</p>}
+      {!session && !err && <p>{t('library.connecting')}</p>}
       {session && (
         <Tunnel.Provider
           value={{ gatewayId, pc: session.pc, speed: session.speed() }}
@@ -142,7 +143,7 @@ export function ItemPage({ itemId, play }: { itemId: string; play?: string }) {
   if (error && !shown) return <ErrorView error={toAppError(error)} focus />
   if (!shown)
     return (
-      <div className="title" role="status" aria-label="Loading">
+      <div className="title" role="status" aria-label={t('library.loading')}>
         <div className="title-top">
           <div className="ph hero" />
           <div className="title-info">
@@ -202,7 +203,7 @@ function TitleInfo({
           aria-expanded={more}
           onClick={() => setMore(!more)}
         >
-          {more ? 'Less' : 'More'}
+          {t(more ? 'library.less' : 'library.more')}
         </button>
       )}
       {hasMore && (
@@ -218,7 +219,7 @@ function TitleInfo({
 
 function EpisodesPlaceholder() {
   return (
-    <div className="episodes" role="status" aria-label="Loading">
+    <div className="episodes" role="status" aria-label={t('library.loading')}>
       {[0, 1, 2].map((n) => (
         <div key={n} className="ph ph-ep" />
       ))}
@@ -227,7 +228,10 @@ function EpisodesPlaceholder() {
 }
 
 const seasonName = (s: Item) =>
-  s.Name || (s.IndexNumber != null ? `Season ${s.IndexNumber}` : 'Season')
+  s.Name ||
+  (s.IndexNumber != null
+    ? t('library.season', { n: String(s.IndexNumber) })
+    : t('library.seasonBare'))
 
 // Series / movie / other video page: the hero card plays (first focus on
 // load: one OK press plays; its Play / Resume on every size), the info column
@@ -326,7 +330,11 @@ function Title({
           {err && <ErrorView error={err} />}
           {!lists && !err && <EpisodesPlaceholder />}
           {lists && lists.seasons.length > 0 && (
-            <div role="tablist" aria-label="Seasons" className="seasons">
+            <div
+              role="tablist"
+              aria-label={t('library.seasonsLabel')}
+              className="seasons"
+            >
               {lists.seasons.map((s) => (
                 <button
                   key={s.Id}
@@ -344,7 +352,7 @@ function Title({
             </div>
           )}
           {lists && !episodes.length && (
-            <State icon="empty" title="Nothing here." />
+            <State icon="empty" title={t('library.nothingHere')} />
           )}
           {lists && !!episodes.length && (
             <ul
@@ -477,7 +485,11 @@ function Listing({ item, onOpen }: { item: Item; onOpen: (i: Item) => void }) {
   if (q.error && !view) return <ErrorView error={toAppError(q.error)} focus />
   if (!view)
     return (
-      <ul className="poster-grid" role="status" aria-label="Loading">
+      <ul
+        className="poster-grid"
+        role="status"
+        aria-label={t('library.loading')}
+      >
         {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
           <li key={n}>
             <div className="ph poster" />
@@ -487,7 +499,8 @@ function Listing({ item, onOpen }: { item: Item; onOpen: (i: Item) => void }) {
       </ul>
     )
   const { items, tail } = view
-  if (!items.length) return <State icon="empty" title="Nothing here." />
+  if (!items.length)
+    return <State icon="empty" title={t('library.nothingHere')} />
   // cancelRefetch false: a second call while a page loads is a no-op
   const more = () => void q.fetchNextPage({ cancelRefetch: false })
   return (
@@ -499,7 +512,11 @@ function Listing({ item, onOpen }: { item: Item; onOpen: (i: Item) => void }) {
       </ul>
       {tail === 'retry' && <ErrorView error={q.error} onRetry={more} />}
       {tail === 'loading' && (
-        <div className="ph ph-line" role="status" aria-label="Loading" />
+        <div
+          className="ph ph-line"
+          role="status"
+          aria-label={t('library.loading')}
+        />
       )}
       {tail === 'more' && <OnScreen key={items.length} onShow={more} />}
     </>

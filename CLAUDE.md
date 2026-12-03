@@ -247,8 +247,8 @@ Railway dev instance); unset → compose Postgres. Copy `.env.example` only to o
 - Data-channel payloads are **chunked (~16–64KB) with backpressure** (`bufferedAmount` both
   ends): never whole segments as one message.
 - **UI in English and German** (#110): user-visible strings go through `t()` / `tn()` in
-  `frontend/src/shared/i18n.ts` (one map per language, German typed to the English keys; no i18n
-  library); diagnostics, logs and API/gateway error text stay English. Areas still inline until
+  `frontend/src/shared/i18n.ts` (one map per language in `shared/i18n/en.ts` + `de.ts`, German
+  typed to the English keys; no i18n library); diagnostics, logs and API/gateway error text stay English. Areas still inline until
   their #110 sub-issue. Dates, times and numbers go through `Intl` / `toLocale*()` with that
   file's `locale` (the resolved language), never `undefined` or a literal (oxlint
   `streamiq/no-hardcoded-locale`).

@@ -210,7 +210,7 @@ func RunControl(
 	cancelDial()
 	if res != nil && res.StatusCode == http.StatusUnauthorized {
 		// Removed in the web app (or enrolled against another API). Keeps retrying,
-		// harmlessly, until someone re-enrolls; the state dir's cert (pins) survives.
+		// harmlessly, until someone re-enrolls (gateway enroll).
 		return fmt.Errorf("credential revoked or unknown: this gateway was removed in the web app. " +
 			"To add it again: stop it, then run gateway enroll with a new token (web app → Add gateway)")
 	}

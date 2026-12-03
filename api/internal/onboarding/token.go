@@ -53,7 +53,7 @@ func createToken(w http.ResponseWriter, r *http.Request, c auth.Caller, d *db.DB
 func (in Install) commands(t *EnrollmentToken, api string) {
 	vars := "STREAMIQ_API_URL=" + api + " STREAMIQ_ENROLL_TOKEN=" + t.Token
 	psVars := "$env:STREAMIQ_API_URL='" + api + "'; $env:STREAMIQ_ENROLL_TOKEN='" + t.Token + "';"
-	enroll := " enroll --api " + api + " " + t.Token
+	enroll := " enroll --api " + api + " -- " + t.Token // -- : a base64url token may start with -
 	if in.Dev {
 		t.InstallCommand, t.InstallCommandPowershell = vars+" go run ./cmd/gateway", psVars+" go run ./cmd/gateway"
 		t.EnrollCommand, t.EnrollCommandPowershell = "go run ./cmd/gateway"+enroll, "go run ./cmd/gateway"+enroll

@@ -74,7 +74,7 @@ func TestEnrollReplacesOnlyOnSuccess(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(map[string]string{"gatewayId": "new", "credential": "cred-new"})
 	}))
 	defer srv.Close()
-	t.Setenv("STREAMIQ_NAME", "")
+	t.Setenv("STREAMIQ_NAME", "first name") // the installer's: the stored rename wins
 	dir := t.TempDir()
 	if err := writeAtomic(filepath.Join(dir, "gateway.json"), "old", "cred-old", "Living room", true); err != nil {
 		t.Fatal(err)

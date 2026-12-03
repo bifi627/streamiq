@@ -23,9 +23,10 @@ func enrollCmd(ctx context.Context, exe string) *cobra.Command {
 		Short: "Add this gateway with an enrollment token",
 		Long: `Add this gateway with an enrollment token (web app → Add gateway): a binary
 downloaded by hand, or a gateway removed in the web app. Replaces the stored
-credential only once the token is accepted; paired browsers stay paired. --api is
-saved to gateway.env next to the binary. Refuses while the gateway runs.`,
-		Example: "  gateway enroll --api https://streamiq.example 3f9c…",
+credential only once the token is accepted. It is a new gateway to the web app:
+each browser compares a pairing code again. --api is saved to gateway.env next to
+the binary. Refuses while the gateway runs.`,
+		Example: "  gateway enroll --api https://streamiq.example -- 3f9c…",
 	}
 	api := c.Flags().String("api", "", "the StreamIQ URL (default: STREAMIQ_API_URL)")
 	c.RunE = func(_ *cobra.Command, a []string) error { return enroll(ctx, exe, *api, a[0]) }

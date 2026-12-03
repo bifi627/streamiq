@@ -47,8 +47,9 @@ Pick one:
    - Linux / macOS: `curl -fsSL …/install.sh | STREAMIQ_API_URL=… STREAMIQ_ENROLL_TOKEN=… sh`
    - Windows (PowerShell): `$env:STREAMIQ_API_URL='…'; $env:STREAMIQ_ENROLL_TOKEN='…'; irm …/install.ps1 | iex`
 
-   Already have the gateway binary (downloaded from GitHub Releases by hand)? Use the
-   card's second command in its folder instead: `./gateway enroll --api … <token>`
+   Already have the gateway binary (downloaded from GitHub Releases by hand)? Rename
+   it to `gateway` (Linux/macOS: also `chmod +x gateway`) or `gateway.exe`, and use the
+   card's second command in its folder instead: `./gateway enroll --api … -- <token>`
    (Windows: `.\gateway.exe enroll …`). It saves the URL to `gateway.env` next to the
    binary; then start it (`gateway service install` on Windows, or `gateway run`).
 3. Open the local gateway page it prints (`http://localhost:8097`). On Windows, allow
@@ -344,9 +345,9 @@ it disconnects, any open streams through it stop, and it logs
 `credential revoked or unknown` while it keeps retrying. To add the same box
 again, stop the gateway (Windows: `gateway service uninstall`), run the
 `gateway enroll` command from **Add gateway** in the install dir, and start it
-again. The old credential is replaced only once the new token is accepted; the
-identity key in the state directory is kept, so paired browsers don't need to
-pair again.
+again. The old credential is replaced only once the new token is accepted. The
+web app sees a new gateway, so each browser shows a pairing code again: approve
+it on the local gateway page.
 
 ### If the gateway or a backup of its state may have leaked
 

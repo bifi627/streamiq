@@ -23,7 +23,7 @@ pairs, SHA-256 over the DER bytes: a DTLS certificate, or a key's SPKI).
 **`POST /api/gateways/enrollment-tokens`** (Firebase Bearer, household admin; a
 member gets `403`) →
 `{ token, expiresAt, installCommand, installCommandPowershell, enrollCommand, enrollCommandPowershell }`
-(the installer, or `gateway enroll --api … <token>` for a binary already there). Token is
+(the installer, or `gateway enroll --api … -- <token>` for a binary already there). Token is
 random 128 bit, single-use, 15 min; the API stores only its SHA-256.
 
 **`POST /api/gateways/enroll`** (no auth — the token is the auth)

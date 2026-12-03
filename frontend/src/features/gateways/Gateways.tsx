@@ -151,7 +151,7 @@ function InstallCard({ install }: { install: Install }) {
     },
     {
       title:
-        'Gateway already on this machine (downloaded by hand, or removed here): in its folder',
+        'Gateway already on this machine (removed here, or downloaded by hand: rename it to gateway / gateway.exe first): in its folder',
       cmds: [
         ['bash', install.enrollCommand],
         ['PowerShell', install.enrollCommandPowershell],

@@ -151,17 +151,17 @@ func TestTheInstallCommandsCarryTheTokenAndTheAPIURL(t *testing.T) {
 		{"dev, the request's URL", onboarding.Install{Dev: true}, nil, func(s *server) string { return s.url },
 			"STREAMIQ_API_URL={api} STREAMIQ_ENROLL_TOKEN={tok} go run ./cmd/gateway",
 			"$env:STREAMIQ_API_URL='{api}'; $env:STREAMIQ_ENROLL_TOKEN='{tok}'; go run ./cmd/gateway",
-			"go run ./cmd/gateway enroll --api {api} {tok}", "go run ./cmd/gateway enroll --api {api} {tok}"},
+			"go run ./cmd/gateway enroll --api {api} -- {tok}", "go run ./cmd/gateway enroll --api {api} -- {tok}"},
 		{"release, the public URL", onboarding.Install{PublicURL: "https://streamiq.example/"}, nil,
 			func(*server) string { return "https://streamiq.example" },
 			"curl -fsSL " + rel + "/install.sh | STREAMIQ_API_URL={api} STREAMIQ_ENROLL_TOKEN={tok} sh",
 			"$env:STREAMIQ_API_URL='{api}'; $env:STREAMIQ_ENROLL_TOKEN='{tok}'; irm " + rel + "/install.ps1 | iex",
-			"./gateway enroll --api {api} {tok}", `.\gateway.exe enroll --api {api} {tok}`},
+			"./gateway enroll --api {api} -- {tok}", `.\gateway.exe enroll --api {api} -- {tok}`},
 		{"behind a TLS proxy", onboarding.Install{Dev: true}, http.Header{"X-Forwarded-Proto": {"https"}},
 			func(s *server) string { return "https://" + strings.TrimPrefix(s.url, "http://") },
 			"STREAMIQ_API_URL={api} STREAMIQ_ENROLL_TOKEN={tok} go run ./cmd/gateway",
 			"$env:STREAMIQ_API_URL='{api}'; $env:STREAMIQ_ENROLL_TOKEN='{tok}'; go run ./cmd/gateway",
-			"go run ./cmd/gateway enroll --api {api} {tok}", "go run ./cmd/gateway enroll --api {api} {tok}"},
+			"go run ./cmd/gateway enroll --api {api} -- {tok}", "go run ./cmd/gateway enroll --api {api} -- {tok}"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			s := newServer(t, c.in, iplimit.New(1000, ""))

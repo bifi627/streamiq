@@ -147,14 +147,15 @@ func LoadOrEnroll(ctx context.Context, dir, api, token string) (*State, error) {
 
 // Enroll spends the enrollment token and stores the new credential, replacing
 // gateway.json only once the API accepted the token: a bad token keeps the old one.
-// The relay setting stays; the name: STREAMIQ_NAME, else the stored one, else the hostname.
+// The relay setting stays; the name: the stored one (a rename in the web app), else
+// STREAMIQ_NAME, else the hostname.
 func Enroll(ctx context.Context, dir, api, token string) (*State, error) {
 	path := filepath.Join(dir, "gateway.json")
 	var old State
 	if b, err := os.ReadFile(path); err == nil {
 		_ = json.Unmarshal(b, &old)
 	}
-	name := cmp.Or(os.Getenv("STREAMIQ_NAME"), old.Name) // install command may set it
+	name := cmp.Or(old.Name, os.Getenv("STREAMIQ_NAME")) // install command may set it
 	if name == "" {
 		name, _ = os.Hostname()
 	}
@@ -163,7 +164,10 @@ func Enroll(ctx context.Context, dir, api, token string) (*State, error) {
 		return nil, err
 	}
 	body, _ := json.Marshal(map[string]string{"token": token, "name": name})
-	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, api+"/api/gateways/enroll", bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, api+"/api/gateways/enroll", bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("enroll: %w", err)
+	}
 	req.Header.Set("Content-Type", "application/json")
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {

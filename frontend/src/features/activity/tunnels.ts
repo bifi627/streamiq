@@ -1,5 +1,5 @@
 import type { Tunnel } from '../../generated/history'
-import { locale } from '../../shared/i18n.ts'
+import { locale, t as msg } from '../../shared/i18n.ts'
 
 // A gateway's history line plus the gateway it came from. The generated type says
 // null; the gateway leaves userId out instead (household scope only).
@@ -10,26 +10,32 @@ export type TunnelRow = Omit<Tunnel, 'userId'> & {
 }
 
 const USES: Record<string, string> = {
-  playback: 'Playback',
-  browsing: 'Browsing',
-  diagnostics: 'Diagnostics',
-  management: 'Management',
+  playback: msg('activity.usePlayback'),
+  browsing: msg('activity.useBrowsing'),
+  diagnostics: msg('activity.useDiagnostics'),
+  management: msg('activity.useManagement'),
 }
 
 /** Unknown words (a newer gateway's) show as they are. */
 export const use = (t: TunnelRow) => (t.use ? (USES[t.use] ?? t.use) : '—')
 
 const REASONS: Record<string, string> = {
-  'ice failed': "Couldn't connect: the network blocked it",
-  unpaired: "This browser isn't paired",
-  'ended before auth': 'Closed before it connected',
-  'gateway busy': 'The gateway was busy',
-  'not authenticated within 30s': 'Closed: no sign-in in time',
+  'ice failed': msg('activity.failIce'),
+  unpaired: msg('activity.failUnpaired'),
+  'ended before auth': msg('activity.failBeforeAuth'),
+  'gateway busy': msg('activity.failBusy'),
+  'not authenticated within 30s': msg('activity.failAuthTimeout'),
 }
 
 export function route(t: TunnelRow): string {
-  if (t.failure) return `Failed: ${REASONS[t.failure] ?? t.failure}`
-  return (t.relay ? 'Relayed' : 'Direct') + (t.ipv6 ? ' · IPv6' : '')
+  if (t.failure)
+    return msg('activity.failed', {
+      why: REASONS[t.failure] ?? t.failure,
+    })
+  return (
+    (t.relay ? msg('activity.relayed') : msg('activity.direct')) +
+    (t.ipv6 ? ' · IPv6' : '')
+  )
 }
 
 const unit = (u: string, max = 0) =>
@@ -91,7 +97,8 @@ export const when = (t: TunnelRow) =>
     timeStyle: 'short',
   })
 
-export const gatewayLabel = (t: TunnelRow) => t.gatewayName ?? 'Unnamed gateway'
+export const gatewayLabel = (t: TunnelRow) =>
+  t.gatewayName ?? msg('activity.unnamedGateway')
 
 /** The filter's choices: each gateway in the rows once, in first-seen order. */
 export function gatewaysIn(rows: TunnelRow[]): { id: string; name: string }[] {

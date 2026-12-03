@@ -5,11 +5,12 @@ import { clearArtThen } from '../../shared/leave'
 import { noop } from '../../shared/noop'
 import { switchTarget } from './switchTarget'
 import { householdLabel } from '../../shared/api'
+import { t } from '../../shared/i18n'
 export { householdLabel }
 
 /** A household in a switcher: its name and the user's role there. */
 export const membershipLabel = (m: Me['memberships'][number]) =>
-  `${householdLabel(m)} (${m.role})`
+  `${householdLabel(m)} (${m.role === 'admin' ? t('household.roleAdmin') : t('household.roleMember')})`
 
 // The one /me of this page load (Shell fetches it) and the household it acts in.
 // null until /me is in.

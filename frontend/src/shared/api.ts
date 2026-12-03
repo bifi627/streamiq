@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { auth } from './firebase'
 import { clearArtThen } from './leave'
 import { AppError, httpError } from './errors'
@@ -40,7 +41,7 @@ let loaded: Me | null = null
 // Unnamed households (no rename yet) are told apart by the end of their id (the
 // start is a UUIDv7 timestamp, alike for households made close together).
 export const householdLabel = (m: { id: string; name: string | null }) =>
-  m.name ?? `Household …${m.id.slice(-6)}`
+  m.name ?? t('household.unnamed', { tag: m.id.slice(-6) })
 
 // Shell shows it once after the reload (per tab).
 const noticeKey = 'streamiq.notice'
@@ -62,7 +63,7 @@ function lostHousehold(id: string): Promise<never> {
   try {
     sessionStorage.setItem(
       noticeKey,
-      `You're no longer a member of ${householdLabel(m)}.`,
+      t('household.lost', { name: householdLabel(m) }),
     )
   } catch {
     /* no notice: the reload still lands on the default household */

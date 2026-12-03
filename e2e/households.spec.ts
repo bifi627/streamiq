@@ -4,7 +4,7 @@
 // deletion (the only admin refused; signed out after), invites, join,
 // invite-first sign-up and life without a household, the join code (typed, and its
 // QR address on a TV), a second household of
-// one's own, the alias, Switch, and a membership lost while the app is open.
+// one's own, the alias, Switch, a membership lost while the app is open, and German.
 // Permission and edge cases (member refused, last admin, single-use, expired)
 // are the Go API tests (members, invites, household, join codes).
 import type { Browser, Page } from '@playwright/test'
@@ -561,4 +561,45 @@ test('lost membership: removed while open, next action shows the notice @househo
   await openHouseholds(b)
   await expect(active(b)).toContainText(label(B))
   await expect(cards(b)).toHaveCount(1) // after /me
+})
+
+test('German (#1144): the household page, Activity, Back, Close and an error view @households', async ({
+  browser,
+}) => {
+  const { A, a } = await adminWithMember(browser)
+  await a.evaluate(() =>
+    localStorage.setItem('streamiq.settings.language', 'de'),
+  )
+  await a.reload()
+  await expect(
+    a.getByRole('heading', { name: `Haushalt …${A.tenantId.slice(-6)}` }),
+  ).toBeVisible()
+  const bob = tile(a, 'Mitglieder')
+    .getByRole('listitem')
+    .filter({ hasText: 'Bob' })
+  await expect(bob).toContainText('Mitglied')
+  await expect(
+    bob.getByRole('button', { name: 'Zum Admin machen' }),
+  ).toBeVisible()
+  await tile(a, 'Einladungen').locator('summary').click()
+  await expect(
+    a.getByRole('button', { name: 'Jemanden einladen' }),
+  ).toBeVisible()
+  await tile(a, 'Aktivität').locator('summary').click()
+  await expect(
+    a.getByText('Keine Tunnel in den letzten 30 Tagen.'),
+  ).toBeVisible()
+  await a.getByRole('button', { name: 'Aktionen für den Haushalt' }).click()
+  await a.getByRole('menuitem', { name: 'Löschen' }).click()
+  const dialog = a.getByRole('dialog', { name: 'Haushalt löschen' })
+  await dialog.getByRole('button', { name: 'Schließen' }).click()
+  await expect(dialog).toHaveCount(0)
+  await a.getByRole('button', { name: 'Zurück' }).click()
+  await expect(a).toHaveURL(/\/settings\/households$/)
+  await expect(active(a)).toContainText('Admin · 2 Mitglieder')
+
+  await a.goto(appUrl('/join#nope'))
+  await expect(
+    a.getByText(/Dieser Einladungslink gilt nicht mehr/),
+  ).toBeVisible()
 })

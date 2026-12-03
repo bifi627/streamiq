@@ -1,5 +1,6 @@
 import type { Summary as SummaryRow } from '../../generated/history'
 import type { TunnelRow } from './tunnels'
+import { t } from '../../shared/i18n.ts'
 
 export type { SummaryRow }
 
@@ -8,9 +9,9 @@ export function memberLabel(
   userId: string | null | undefined,
   names: Map<string, string> | undefined,
 ): string {
-  if (!userId) return 'Deleted account'
+  if (!userId) return t('activity.deletedAccount')
   if (!names) return '…'
-  return names.get(userId) ?? 'Former member'
+  return names.get(userId) ?? t('activity.formerMember')
 }
 
 /** The rows of one user; '' = everyone. */

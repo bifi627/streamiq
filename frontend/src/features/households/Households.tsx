@@ -13,6 +13,7 @@ import {
   useHousehold,
 } from './household'
 import type { Membership } from '../../generated/me'
+import { t } from '../../shared/i18n'
 
 // /settings/households: a card per household the user is in, the active one
 // first (its details behind the chevron), Switch on the others; + makes one.
@@ -24,20 +25,18 @@ export function Households() {
   return (
     <section className="households" onKeyDown={arrowFocus}>
       <PageBar
-        title="Households"
+        title={t('settings.households')}
         onBack={back}
         actions={
           <button
             type="button"
             className="icon-btn"
-            aria-label="Create household"
-            title="Create household"
+            aria-label={t('household.create')}
+            title={t('household.create')}
             disabled={busy}
             onClick={() =>
               // Asked first: one stray OK on a TV would make a household.
-              confirm(
-                'Create a new household? You become its admin and switch to it.',
-              ) && create()
+              confirm(t('household.createConfirm')) && create()
             }
           >
             <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -79,12 +78,12 @@ function Card({ m, active }: { m: Membership; active: boolean }) {
       <div className="actions">
         {active ? (
           <>
-            <span className="chip active-chip">Active</span>
+            <span className="chip active-chip">{t('household.active')}</span>
             <Chevron />
           </>
         ) : (
           <button type="button" onClick={() => switchHere(m.id)}>
-            Switch
+            {t('household.switch')}
           </button>
         )}
       </div>

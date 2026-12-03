@@ -1,6 +1,7 @@
 import type { Gateway } from '../../generated/gateways'
 import type { Summary, Tunnel } from '../../generated/history'
 import type { TunnelRow } from './tunnels'
+import { t } from '../../shared/i18n.ts'
 
 /** One gateway's history; without tunnels it wasn't available. */
 export type Fetched = {
@@ -26,7 +27,10 @@ export function merge(fetched: Fetched[]): History {
   const unavailable: History['unavailable'] = []
   for (const { gateway: g, tunnels, summary } of fetched) {
     if (!tunnels) {
-      unavailable.push({ id: g.id, name: g.name ?? 'Unnamed gateway' })
+      unavailable.push({
+        id: g.id,
+        name: g.name ?? t('activity.unnamedGateway'),
+      })
       continue
     }
     for (const t of tunnels)

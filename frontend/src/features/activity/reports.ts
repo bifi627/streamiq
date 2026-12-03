@@ -1,6 +1,6 @@
 import type { Report } from '../../generated/history'
 import { logLine, zone } from './logLine.ts'
-import { locale } from '../../shared/i18n.ts'
+import { locale, t, tn } from '../../shared/i18n.ts'
 
 // Activity's problem reports: each gateway's, as it keeps them (newest 20, 30 days).
 
@@ -19,10 +19,7 @@ export const reportPath = (admin: boolean, id: string) =>
 export function reportSize(r: Report) {
   const kb = Math.max(1, Math.round((r.textBytes ?? 0) / 1024))
   const n = r.logLines ?? 0
-  return [
-    `${kb.toLocaleString(locale)} KB`,
-    n && `${n.toLocaleString(locale)} log line${n === 1 ? '' : 's'}`,
-  ]
+  return [`${kb.toLocaleString(locale)} KB`, n && tn('activity.logLines', n)]
     .filter(Boolean)
     .join(' · ')
 }
@@ -38,10 +35,12 @@ export const reportWhen = (r: Report) =>
   })
 
 const KINDS: Record<string, string> = {
-  playback: 'Playback',
-  diagnostics: 'Diagnostics',
+  playback: t('activity.usePlayback'),
+  diagnostics: t('activity.useDiagnostics'),
 }
 export const kind = (r: Report) => KINDS[r.kind] ?? r.kind
+
+// Below: the report's own text, English like the rest of it (logs, diagnostics).
 
 const ROUTES: Record<string, string> = {
   relay: 'relayed',

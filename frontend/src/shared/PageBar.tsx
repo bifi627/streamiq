@@ -1,6 +1,7 @@
 import { useContext, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { SlotsContext } from './slots'
+import { t } from './i18n'
 
 // The shell's title row: back (left), title (center), actions (right). A page
 // renders this anywhere; the parts land in the shell's row through portals, so
@@ -38,8 +39,8 @@ function BackButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       className="back"
-      aria-label="Back"
-      title="Back"
+      aria-label={t('tv.back')}
+      title={t('tv.back')}
       onClick={onClick}
     >
       <svg aria-hidden="true" viewBox="0 0 24 24">

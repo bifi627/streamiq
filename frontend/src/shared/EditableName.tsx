@@ -1,9 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { isBack } from '../features/library/items'
-
-// The hint on inputs whose text leaves the user's hardware: our DB or Firebase.
-// Not on what only the gateway keeps (client names): that's their box.
-export const STORED = 'Saved by StreamIQ.'
+import { t } from './i18n'
 
 // The name, plus an inline Rename (a paired client's, the alias): NameForm
 // in its place while editing. arrowFocus reaches the controls. children
@@ -42,7 +39,7 @@ export function EditableName({
             className="link no-tv"
             onClick={() => setEditing(true)}
           >
-            Rename
+            {t('name.rename')}
           </button>
         )}
       </div>
@@ -110,19 +107,19 @@ export function NameForm({
       <button
         type="submit"
         className={icons ? 'primary icon-btn' : 'primary'}
-        aria-label="Save"
-        title="Save"
+        aria-label={t('name.save')}
+        title={t('name.save')}
       >
-        {icons ? <Icon d="M5 12l5 5 9-10" /> : 'Save'}
+        {icons ? <Icon d="M5 12l5 5 9-10" /> : t('name.save')}
       </button>
       <button
         type="button"
         className={icons ? 'icon-btn' : undefined}
-        aria-label="Cancel"
-        title="Cancel"
+        aria-label={t('name.cancel')}
+        title={t('name.cancel')}
         onClick={onClose}
       >
-        {icons ? <Icon d="M6 6l12 12M18 6L6 18" /> : 'Cancel'}
+        {icons ? <Icon d="M6 6l12 12M18 6L6 18" /> : t('name.cancel')}
       </button>
       {hint && (
         <p id={hintId} className="hint muted">

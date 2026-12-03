@@ -9,7 +9,6 @@ import { ErrorView, State } from '../../shared/ErrorView'
 import { PageBar } from '../../shared/PageBar'
 import { useHousehold } from '../households/household'
 import { arrowFocus } from '../../shared/focus'
-import { STORED } from '../../shared/EditableName'
 import { EditableTitle } from '../../shared/EditableTitle'
 import { UpdateNotice } from './UpdateNotice'
 import { StatusDetails } from './StatusDetails'
@@ -144,7 +143,7 @@ function GatewayPage({
             editing={renaming}
             name={gatewayName(g)}
             label={t('gateways.name')}
-            hint={STORED}
+            hint={t('name.stored')}
             rename={onRename}
             onClose={() => {
               setRenaming(false)

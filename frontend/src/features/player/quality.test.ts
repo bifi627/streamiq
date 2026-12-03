@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { qualityOptions } from './quality.ts'
-import { locale } from '../../shared/i18n.ts'
+import { locale, message } from '../../shared/i18n.ts'
 
 const fourK = { size: { width: 3840, height: 2160 }, bitrate: 40e6 }
 const opt = (o: ReturnType<typeof qualityOptions>, v: string) =>
@@ -87,4 +87,11 @@ test('compatible mode disables Source and Raw only', () => {
     )
   }
   assert.equal(opt(o, '1080p').disabled, undefined)
+})
+
+test('Source is "Original" in German; Auto and Raw keep their names', () => {
+  const o = qualityOptions(fourK, 'Auto', { auto: 'Auto' }, true, false)
+  assert.equal(opt(o, 'Source').label, 'Source')
+  assert.equal(opt(o, 'Raw').label, 'Raw')
+  assert.equal(message('de', 'player.source'), 'Original')
 })

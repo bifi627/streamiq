@@ -13,6 +13,8 @@ import {
   toAppError,
   type Kind,
 } from './errors.ts'
+import { message } from './i18n.ts'
+import { GatewayOffline } from '../generated/protocol.ts'
 
 test('broker socket: closed before open is unreachable, after is a drop', () => {
   assert.equal(brokerClosed(false).kind, 'broker-unreachable')
@@ -153,4 +155,14 @@ test('the texts that say what to do next (#356)', () => {
   }
   for (const [k, text] of Object.entries(texts) as [Kind, string][])
     assert.equal(describe(new AppError(k, 'd')).message, text, k)
+})
+
+test('describe() speaks the map; the AppError message stays the English detail', () => {
+  const e = brokerError(GatewayOffline)
+  assert.equal(describe(e).message, message('en', 'error.gatewayOffline'))
+  assert.equal(
+    message('de', 'error.gatewayOffline'),
+    'Das Gateway ist offline.',
+  )
+  assert.equal(e.message, GatewayOffline)
 })

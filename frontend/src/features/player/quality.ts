@@ -25,9 +25,13 @@ const mbpsText = (mbps: number) =>
 
 const join = (parts: unknown[]) => parts.filter(Boolean).join(', ')
 
+/** A quality's shown name: Source is "Original" in German. */
+export const qualityName = (o: Quality) =>
+  o === 'Source' ? t('player.source') : o
+
 function label(o: Quality, link: Link) {
-  if (o !== 'Auto' || !(link.mbps || link.saver)) return o
-  const pick = link.auto === 'Auto' ? '' : ` · ${link.auto}`
+  if (o !== 'Auto' || !(link.mbps || link.saver)) return qualityName(o)
+  const pick = link.auto === 'Auto' ? '' : ` · ${qualityName(link.auto)}`
   const why = join([
     link.saver && t('player.dataSaver'),
     link.mbps && t('player.yourConnection', { mbps: mbpsText(link.mbps) }),

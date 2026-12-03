@@ -3,6 +3,7 @@ import { authed } from '../../shared/api'
 import { relayLabel } from './relay'
 import { bytes } from './tunnels'
 import type { Usage } from '../../generated/relayusage'
+import { t } from '../../shared/i18n'
 
 // Admin only: from the API, so it shows while the gateways are offline.
 export function RelayUsage() {
@@ -10,18 +11,18 @@ export function RelayUsage() {
     queryKey: ['relay-usage'],
     queryFn: () => authed<Usage[]>('/relay-usage'),
   })
-  if (q.error) return <p className="muted">Relayed data: unavailable</p>
+  if (q.error) return <p className="muted">{t('activity.relayUnavailable')}</p>
   if (!q.data?.length) return null
   return (
     <>
-      <h2>Relayed through StreamIQ</h2>
+      <h2>{t('activity.relayTitle')}</h2>
       <div className="table-scroll">
-        <table aria-label="Relayed through StreamIQ">
+        <table aria-label={t('activity.relayTitle')}>
           <thead>
             <tr>
-              <th>Gateway</th>
-              <th>This month</th>
-              <th>Last month</th>
+              <th>{t('gateways.gateway')}</th>
+              <th>{t('activity.thisMonth')}</th>
+              <th>{t('activity.lastMonth')}</th>
             </tr>
           </thead>
           <tbody>
@@ -35,10 +36,7 @@ export function RelayUsage() {
           </tbody>
         </table>
       </div>
-      <p className="muted meta">
-        Connections your network couldn't make directly. The numbers can be a
-        day behind.
-      </p>
+      <p className="muted meta">{t('activity.relayNote')}</p>
     </>
   )
 }

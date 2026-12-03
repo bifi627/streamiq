@@ -23,6 +23,7 @@ import {
   when,
   type TunnelRow,
 } from './tunnels'
+import { t } from '../../shared/i18n'
 
 // The household details' Activity tile: tunnels in this household, the last
 // 30 days, ≤ 200 per gateway, read from each gateway (mounted only once opened): a member's own; an admin's opens on everyone's, with a per-member summary
@@ -46,14 +47,11 @@ export function Activity() {
 
   return (
     <div className="activity">
-      <p>
-        {admin ? "Everyone's" : 'Your'} connections to this household's
-        gateways.
-      </p>
+      <p>{admin ? t('activity.introAll') : t('activity.introOwn')}</p>
       {q.error && <ErrorView error={toAppError(q.error)} />}
       {q.data?.unavailable.map((g) => (
         <p key={g.id} className="muted">
-          {g.name}: history unavailable
+          {t('activity.unavailable', { name: g.name })}
         </p>
       ))}
       {admin && q.data && (
@@ -61,9 +59,9 @@ export function Activity() {
       )}
       {admin && <RelayUsage />}
       <ProblemReports admin={admin} names={names} />
-      {q.isPending && <p role="status">Loading…</p>}
+      {q.isPending && <p role="status">{t('photos.loading')}</p>}
       {tunnels?.length === 0 && !q.data?.unavailable.length && (
-        <State icon="empty" title="No tunnels in the last 30 days." />
+        <State icon="empty" title={t('activity.noTunnels')} />
       )}
       {!!tunnels?.length && (
         <>
@@ -92,15 +90,13 @@ export function Activity() {
                 setFlag('activityAll', e.target.checked)
               }}
             />{' '}
-            Show management and diagnostics connections
+            {t('activity.showAll')}
           </label>
           <TunnelTable rows={rows} admin={admin} names={names} />
           {rows.length === 0 && (
-            <p className="muted">No connections to show.</p>
+            <p className="muted">{t('activity.noneShown')}</p>
           )}
-          <p className="muted meta">
-            Showing the last 30 days (up to 200 tunnels per gateway).
-          </p>
+          <p className="muted meta">{t('activity.window')}</p>
         </>
       )}
     </div>
@@ -118,30 +114,30 @@ function TunnelTable({
 }) {
   return (
     <div className="table-scroll">
-      <table aria-label="Tunnels">
+      <table aria-label={t('activity.tunnels')}>
         <thead>
           <tr>
-            <th>When</th>
-            {admin && <th>Member</th>}
-            <th>Gateway</th>
-            <th>Use</th>
-            <th>Route</th>
-            <th>Duration</th>
-            <th>Data</th>
-            <th>Throughput</th>
+            <th>{t('activity.when')}</th>
+            {admin && <th>{t('household.member')}</th>}
+            <th>{t('gateways.gateway')}</th>
+            <th>{t('activity.use')}</th>
+            <th>{t('activity.route')}</th>
+            <th>{t('activity.duration')}</th>
+            <th>{t('activity.data')}</th>
+            <th>{t('activity.throughput')}</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((t) => (
-            <tr key={t.id}>
-              <td>{when(t)}</td>
-              {admin && <td>{memberLabel(t.userId, names)}</td>}
-              <td>{gatewayLabel(t)}</td>
-              <td>{use(t)}</td>
-              <td>{route(t)}</td>
-              <td>{duration(t)}</td>
-              <td>{data(t)}</td>
-              <td>{throughput(t)}</td>
+          {rows.map((r) => (
+            <tr key={r.id}>
+              <td>{when(r)}</td>
+              {admin && <td>{memberLabel(r.userId, names)}</td>}
+              <td>{gatewayLabel(r)}</td>
+              <td>{use(r)}</td>
+              <td>{route(r)}</td>
+              <td>{duration(r)}</td>
+              <td>{data(r)}</td>
+              <td>{throughput(r)}</td>
             </tr>
           ))}
         </tbody>
@@ -157,11 +153,11 @@ function GatewaySelect(p: {
 }) {
   return (
     <select
-      aria-label="Gateway"
+      aria-label={t('gateways.gateway')}
       value={p.value}
       onChange={(e) => p.onChange(e.target.value)}
     >
-      <option value="">All gateways</option>
+      <option value="">{t('activity.allGateways')}</option>
       {gatewaysIn(p.rows).map((g) => (
         <option key={g.id} value={g.id}>
           {g.name}

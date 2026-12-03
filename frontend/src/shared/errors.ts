@@ -1,7 +1,8 @@
 // The app's one error model. Producers (connect, api, tunnel) throw an
 // AppError with a kind; views render it through describe() / <ErrorView>. The
 // message is the technical detail (what diagnostics log); user text lives in
-// describe(). Imports only generated constants, so node:test can drive it.
+// describe(), in the picked language. Plain .ts imports only, so node:test
+// can drive it.
 
 import {
   CloseGatewayGone,
@@ -13,6 +14,7 @@ import {
   GatewayBusy,
   GatewayOffline,
 } from '../generated/protocol.ts'
+import { t } from './i18n.ts'
 
 export type Kind =
   | 'broker-unreachable' // broker socket closed before it opened: offline or rate-limited (a 429 is invisible to JS)
@@ -121,24 +123,22 @@ export const brokerError = (text: string, context: Context = {}) =>
   )
 
 /** Also the hint where an admin-only action is hidden from a member. */
-export const ADMIN_ONLY = 'Only a household admin can do this.'
+export const ADMIN_ONLY = t('error.adminOnly')
 
 /** The rename form's text for a failed POST /streamiq/name. A 500 is
  * the gateway's own failure, e.g. it can't write its state dir. */
 export const renameMessage = (e: AppError) =>
   e.context.status === 400
-    ? 'Use 1–100 characters, no control characters.'
+    ? t('error.nameInvalid')
     : e.context.status === 404
-      ? 'This gateway is too old to rename: update it.'
+      ? t('error.renameTooOld')
       : e.context.status === 500
-        ? "The gateway couldn't save the name; see its log."
+        ? t('error.nameNotSaved')
         : describe(e).message
 
 /** A failed relay switch: a gateway from before it answers 404. */
 export const relayMessage = (e: AppError) =>
-  e.context.status === 404
-    ? 'This gateway is too old for this setting: update it.'
-    : describe(e).message
+  e.context.status === 404 ? t('error.settingTooOld') : describe(e).message
 
 export type Action = 'retry' | 'pair' | 'gateways' | 'sign-in' | 'reload'
 
@@ -155,126 +155,117 @@ export function describe(e: AppError): {
   switch (e.kind) {
     case 'broker-unreachable':
       return {
-        message: "Couldn't reach StreamIQ. Wait a minute and try again.",
+        message: t('error.brokerUnreachable'),
         actions: ['retry'],
       }
     case 'broker-lost':
       return {
-        message: 'Lost the connection to StreamIQ.',
+        message: t('error.brokerLost'),
         actions: ['retry'],
       }
     case 'no-household':
       // A reload shows the no-household screen (create or join one).
       return {
-        message:
-          "You're no longer in a household. Reload to create or join one.",
+        message: t('error.noHousehold'),
         actions: ['reload'],
       }
     case 'rate-limited':
       // The budget is per socket: a reload opens a fresh one.
       return {
-        message: 'Too many requests. Reload the page to continue.',
+        message: t('error.rateLimited'),
         actions: ['reload'],
       }
     case 'gateway-offline':
       return {
-        message: 'The gateway is offline.',
+        message: t('error.gatewayOffline'),
         actions: ['retry', 'gateways'],
       }
     case 'gateway-removed':
       return {
-        message: 'This gateway was removed.',
+        message: t('error.gatewayRemoved'),
         actions: ['gateways'],
       }
     case 'gateway-busy':
       return {
-        message: 'The gateway is busy. Try again in a moment.',
+        message: t('error.gatewayBusy'),
         actions: ['retry'],
       }
     case 'ice-failed':
       return {
-        message: "Couldn't reach the gateway: no direct or relayed route.",
+        message: t('error.iceFailed'),
         actions: ['retry'],
       }
     case 'direct-only':
       return {
-        message:
-          'This gateway allows direct connections only, and no direct connection reached it.',
+        message: t('error.directOnly'),
         actions: ['retry'],
       }
     case 'untrusted-no-tls':
       return {
-        message:
-          "Untrusted network is on in Settings, and no relay over TLS (443) was available, so this browser didn't connect: with that setting on it never connects directly. Try again, or turn it off in Settings → Network.",
+        message: t('error.untrustedNoTls'),
         actions: ['retry'],
       }
     case 'untrusted-relay-off':
       return {
-        message:
-          "Untrusted network is on in Settings, but this gateway's relay is off (Allow the relay (TURN) on its gateway page), so this browser didn't connect: with that setting on it never connects directly. Turn one of them around to connect.",
+        message: t('error.untrustedRelayOff'),
         actions: ['retry', 'gateways'],
       }
     case 'not-paired':
       return {
-        message:
-          "This browser isn't paired with this gateway (anymore). Pair it again.",
+        message: t('error.notPaired'),
         actions: ['pair'],
       }
     case 'pin-mismatch':
       return {
-        message:
-          "Refused: this is not the gateway you paired with. Don't continue unless you re-installed the gateway yourself; then pair again.",
+        message: t('error.pinMismatch'),
         actions: ['pair'],
         loud: true,
       }
     case 'code-mismatch':
       return {
-        message:
-          "The codes didn't match, so this browser wasn't paired. If you approved a request, remove that client: under Paired browsers on the local gateway page, or Paired clients on the web gateway page. Then pair again and approve only the request showing this browser's code.",
+        message: t('error.codeMismatch'),
         actions: ['pair'],
       }
     case 'gateway-refused':
       return {
-        message: 'The gateway refused this browser.',
+        message: t('error.gatewayRefused'),
         actions: ['gateways'],
       }
     case 'tunnel-lost':
       return {
-        message: 'Lost the connection to the gateway.',
+        message: t('error.tunnelLost'),
         actions: ['retry'],
       }
     case 'media-server-down':
       return {
-        message: "The gateway is up, but its media server isn't reachable.",
+        message: t('error.mediaServerDown'),
         actions: ['retry'],
       }
     case 'invite-invalid':
       return {
-        message:
-          "This invite link isn't valid anymore: it expired, was already used, or was revoked. Ask for a new one.",
+        message: t('error.inviteInvalid'),
         actions: ['gateways'],
       }
     case 'last-admin':
       return {
-        message:
-          'A household needs at least one admin. Make someone else admin first.',
+        message: t('error.lastAdmin'),
         actions: [],
       }
     case 'admin-only':
       // Retry can't help: the role only changes when an admin changes it.
       return { message: ADMIN_ONLY, actions: [] }
     case 'unauthorized':
-      return { message: 'Your session expired.', actions: ['sign-in'] }
+      return { message: t('error.unauthorized'), actions: ['sign-in'] }
     case 'http':
-      return { message: 'The request failed. Try again.', actions: ['retry'] }
+      return { message: t('error.http'), actions: ['retry'] }
     case 'network':
       return {
-        message: "Couldn't reach StreamIQ. Are you offline?",
+        message: t('error.network'),
         actions: ['retry'],
       }
     case 'playback':
       return { message: e.message, actions: [] }
     case 'unknown':
-      return { message: 'Something went wrong. Try again.', actions: ['retry'] }
+      return { message: t('error.unknown'), actions: ['retry'] }
   }
 }

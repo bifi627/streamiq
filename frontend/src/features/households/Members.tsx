@@ -6,7 +6,7 @@ import { ADMIN_ONLY, AppError, toAppError } from '../../shared/errors'
 import { ErrorView } from '../../shared/ErrorView'
 import { emailLine, initial, memberNames, roleView } from './memberNames'
 import type { Member } from '../../generated/members'
-import { locale } from '../../shared/i18n'
+import { locale, t } from '../../shared/i18n'
 
 // The API refuses (409) anything that would leave the household without an admin.
 const asMember = (e: unknown) => {
@@ -64,14 +64,11 @@ export function Members() {
   const remove = (m: Member) =>
     confirm(
       m.userId === me?.id
-        ? 'Leave this household? You lose access to its gateways.'
-        : `Remove ${who(m)} from this household?`,
+        ? t('household.leaveConfirm')
+        : t('household.removeConfirm', { name: who(m) }),
     ) && act(m, { method: 'DELETE' })
   const setRole = (m: Member, role: Member['role']) =>
-    (m.userId !== me?.id ||
-      confirm(
-        'Make yourself a member? Only another admin can make you admin again.',
-      )) &&
+    (m.userId !== me?.id || confirm(t('household.demoteSelfConfirm'))) &&
     act(m, { method: 'PUT', body: JSON.stringify({ role }) }, '/role')
 
   return (
@@ -90,7 +87,9 @@ export function Members() {
                 <span className="name-line">
                   <b>
                     {who(m)}
-                    {self && <span className="muted"> (you)</span>}
+                    {self && (
+                      <span className="muted"> {t('household.you')}</span>
+                    )}
                   </b>
                   <span className={role.chip}>{role.label}</span>
                 </span>
@@ -98,7 +97,9 @@ export function Members() {
                   <span className="meta muted">{emailLine(m)}</span>
                 )}
                 <span className="meta muted">
-                  Joined {new Date(m.joinedAt).toLocaleDateString(locale)}
+                  {t('household.joined', {
+                    date: new Date(m.joinedAt).toLocaleDateString(locale),
+                  })}
                 </span>
               </span>
               {(me?.admin || self) && (
@@ -109,7 +110,7 @@ export function Members() {
                     </button>
                   )}
                   <button type="button" onClick={() => remove(m)}>
-                    {self ? 'Leave' : 'Remove'}
+                    {self ? t('household.leave') : t('household.remove')}
                   </button>
                 </span>
               )}
@@ -119,7 +120,7 @@ export function Members() {
       </ul>
       {me && !me.admin && (
         <p className="meta muted">
-          Invite someone, remove members, change roles: {ADMIN_ONLY}
+          {t('household.adminOnlyHint', { adminOnly: ADMIN_ONLY })}
         </p>
       )}
     </>

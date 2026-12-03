@@ -359,7 +359,9 @@ At most 500 per gateway; one closed for 30 days goes at start and then daily.
   loader), subtitles, resume via Jellyfin UserData. Every Jellyfin request the client makes
   is a path builder in `features/library/jellyfin.ts`, mirroring the gateway allowlist
   (`scripts/check-jellyfin-paths.sh` fails on a Jellyfin path elsewhere); the HLS stream
-  URL is the one PlaybackInfo returns (`TranscodingUrl`).
+  URL is the one PlaybackInfo returns (`TranscodingUrl`). The OS media controls (lock
+  screen, media keys) get the title and a `blob:` artwork URL from the art cache, since the
+  OS can't fetch over the tunnel (`features/player/mediaSession.ts`).
 - A network change (Wi-Fi ↔ cellular) kills a tunnel: there is no ICE restart. The library
   layout's hold on its shared tunnel (`features/pairing/hold.ts`) replaces it when it is
   failed or closed, or has been disconnected for more than 5 s. It retries for 60 s, then

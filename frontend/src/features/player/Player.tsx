@@ -8,7 +8,7 @@ import { ErrorView } from '../../shared/ErrorView'
 import { compatibleOn, quality, rawOn, setQuality } from '../../shared/settings'
 import type { Speed } from '../../shared/speed'
 import type { ScreenCommand, ScreenState } from '../gateways/api'
-import { useTunnel } from '../library/art'
+import { primary, useArt, useTunnel } from '../library/art'
 import { Controls } from './Controls'
 import { useNextCard } from './useNextCard'
 import { Privacy } from './Privacy'
@@ -19,6 +19,9 @@ import type { Quality } from './profile'
 import { episodeLine, TICKS_PER_SECOND, type Item } from '../library/items'
 import { STALL_EVENTS, stalls } from './stall'
 import { useReport } from './useReport'
+import { metaOf } from './mediaSession'
+
+const ART_WIDTH = 512 // the OS media controls' artwork
 
 // oxlint-disable-next-line complexity -- render branching
 export function Player({
@@ -63,6 +66,7 @@ export function Player({
   const playNext = next && onNext && (() => onNext(next))
   const end = useNextCard(itemId, next && episodeLine(next), playNext, onEnded)
   const report = useReport(pc)
+  const art = useArt(item && primary(item), ART_WIDTH, !!item)
   const stateRef = useScreenNext(onState, remote, next?.Id, end)
 
   // A new pc (the tunnel was replaced) keeps the engine: it reloads.
@@ -141,6 +145,7 @@ export function Player({
         onBack={() => onExit(item)}
         inline={inline}
         onNext={playNext}
+        meta={item ? metaOf(item, art.data) : undefined}
         top={
           <>
             <hgroup className="now">

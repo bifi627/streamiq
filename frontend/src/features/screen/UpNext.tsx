@@ -4,6 +4,7 @@ import * as jf from '../library/jellyfin'
 import { useTunnelQuery } from '../library/art'
 import { episodeLine, type Item } from '../library/items'
 import type { ScreenCommand, ScreenState } from '../gateways/api'
+import { t } from '../../shared/i18n'
 
 export function UpNext({
   next,
@@ -14,19 +15,19 @@ export function UpNext({
 }) {
   const item = useTunnelQuery<Item>(jf.item(next.itemId)).data
   return (
-    <section className="remote-next" aria-label="Up next">
+    <section className="remote-next" aria-label={t('player.upNext')}>
       <p className="remote-next-name">{item && episodeLine(item)}</p>
-      <p role="status">Next episode in {next.secondsLeft} s</p>
+      <p role="status">{t('player.nextIn', { left: next.secondsLeft })}</p>
       <div className="next-actions">
         <button
           type="button"
           className="primary"
           onClick={() => send({ type: 'play', itemId: next.itemId })}
         >
-          Play now
+          {t('player.playNow')}
         </button>
         <button type="button" onClick={() => send({ type: 'cancelNext' })}>
-          Cancel
+          {t('player.cancel')}
         </button>
       </div>
     </section>

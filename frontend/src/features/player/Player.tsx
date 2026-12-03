@@ -5,11 +5,13 @@
 // `onState` gets the playback state about once a second and on every change.
 import { useEffect, useRef, useState } from 'react'
 import { ErrorView } from '../../shared/ErrorView'
+import type { AppError } from '../../shared/errors'
+import { t } from '../../shared/i18n'
 import { compatibleOn, quality, rawOn, setQuality } from '../../shared/settings'
 import type { Speed } from '../../shared/speed'
 import type { ScreenCommand, ScreenState } from '../gateways/api'
 import { primary, useArt, useTunnel } from '../library/art'
-import { Controls } from './Controls'
+import { Controls, type Setting } from './Controls'
 import { useNextCard } from './useNextCard'
 import { Privacy } from './Privacy'
 import { useNext } from '../library/queries'
@@ -98,7 +100,7 @@ export function Player({
         blocked={view.blocked}
         settings={[
           {
-            name: 'Quality',
+            name: t('player.quality'),
             value: q,
             status: view.now,
             options: qualityOptions(file, q, link, rawOn(), compat),
@@ -114,7 +116,7 @@ export function Player({
           ...(tracks.length > 1
             ? [
                 {
-                  name: 'Audio',
+                  name: t('player.audio'),
                   value: view.audio,
                   options: tracks,
                   pick: (v: string) => {
@@ -128,7 +130,7 @@ export function Player({
           ...(subs.length > 1
             ? [
                 {
-                  name: 'Subtitles',
+                  name: t('player.subtitles'),
                   value: view.subtitle,
                   options: subs,
                   pick: (v: string) => {
@@ -164,21 +166,30 @@ export function Player({
         />
         {end.card}
         {stalled && !view.err && (
-          <span className="stall" role="status" aria-label="Loading" />
+          <span
+            className="stall"
+            role="status"
+            aria-label={t('player.loading')}
+          />
         )}
       </Controls>
-      {view.blocked && <p>Press play to start.</p>}
-      {view.err && (
-        <ErrorView error={view.err}>
-          <p className="state-actions">
-            <button type="button" onClick={report.act}>
-              Send report
-            </button>
-          </p>
-          {report.status && <p role="status">{report.status}</p>}
-        </ErrorView>
-      )}
+      {view.blocked && <p>{t('player.pressPlay')}</p>}
+      {view.err && <PlaybackError err={view.err} report={report} />}
     </div>
+  )
+}
+
+/** The playback error, with a button that sends the problem report. */
+function PlaybackError({ err, report }: { err: AppError; report: Setting }) {
+  return (
+    <ErrorView error={err}>
+      <p className="state-actions">
+        <button type="button" onClick={report.act}>
+          {t('player.sendReport')}
+        </button>
+      </p>
+      {report.status && <p role="status">{report.status}</p>}
+    </ErrorView>
   )
 }
 

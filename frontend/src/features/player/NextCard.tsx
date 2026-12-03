@@ -4,6 +4,7 @@
 import { useEffect, useRef } from 'react'
 import { isBack } from '../library/items'
 import { cardKey } from './next'
+import { t } from '../../shared/i18n'
 
 export function NextCard({
   name,
@@ -48,19 +49,19 @@ export function NextCard({
     <div
       className="next-card"
       role="dialog"
-      aria-label="Up next"
+      aria-label={t('player.upNext')}
       onPointerDown={stop}
       onClick={stop}
       onDoubleClick={stop}
     >
       <p className="next-name">{name}</p>
-      <p role="status">Next episode in {left} s</p>
+      <p role="status">{t('player.nextIn', { left })}</p>
       <div className="next-actions">
         <button ref={play} type="button" className="primary" onClick={onPlay}>
-          Play now
+          {t('player.playNow')}
         </button>
         <button ref={cancel} type="button" onClick={onCancel}>
-          Cancel
+          {t('player.cancel')}
         </button>
       </div>
     </div>

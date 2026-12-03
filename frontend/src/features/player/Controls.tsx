@@ -52,6 +52,7 @@ import { SKIP } from './keys'
 import { nextButton } from './next'
 import './Player.css'
 import { ICON } from './icons'
+import { t } from '../../shared/i18n'
 import type { Meta } from './mediaSession'
 import { useMediaSession } from './useMediaSession'
 
@@ -156,7 +157,7 @@ function Seek({
       <input
         type="range"
         data-seek="1"
-        aria-label="Seek"
+        aria-label={t('player.seek')}
         min={0}
         max={duration || 0}
         step={1}
@@ -195,7 +196,7 @@ function Menu({
         className="popover"
         data-page="main"
         role="menu"
-        aria-label="Settings"
+        aria-label={t('player.settings')}
       >
         {settings.map((st, i) => (
           <button
@@ -277,7 +278,7 @@ function Buttons({
         ref={play}
         type="button"
         className="play"
-        aria-label={paused ? 'Play' : 'Pause'}
+        aria-label={t(paused ? 'player.play' : 'player.pause')}
         onClick={ui.toggle}
       >
         <Icon d={paused ? ICON.play : ICON.pause} />
@@ -285,7 +286,7 @@ function Buttons({
       <button
         type="button"
         className="skip"
-        aria-label="Rewind 10 seconds"
+        aria-label={t('player.rewind')}
         onClick={() => ui.seek(-SKIP)}
       >
         −10
@@ -293,14 +294,14 @@ function Buttons({
       <button
         type="button"
         className="skip"
-        aria-label="Forward 10 seconds"
+        aria-label={t('player.forward')}
         onClick={() => ui.seek(SKIP)}
       >
         +10
       </button>
       <button
         type="button"
-        aria-label={muted ? 'Unmute' : 'Mute'}
+        aria-label={t(muted ? 'player.unmute' : 'player.mute')}
         onClick={ui.mute}
       >
         <Icon d={muted || volume === 0 ? ICON.muted : ICON.sound} />
@@ -308,7 +309,7 @@ function Buttons({
       <input
         type="range"
         data-volume="1"
-        aria-label="Volume"
+        aria-label={t('player.volume')}
         className="volume"
         min={0}
         max={1}
@@ -322,17 +323,17 @@ function Buttons({
         <button
           type="button"
           className="next"
-          aria-label="Next episode"
+          aria-label={t('player.nextEpisode')}
           onClick={onNext}
         >
           <Icon d={ICON.next} />
-          <span>Next episode</span>
+          <span>{t('player.nextEpisode')}</span>
         </button>
       )}
       <button
         ref={qBtn}
         type="button"
-        aria-label="Playback options"
+        aria-label={t('player.options')}
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         onClick={onGear}
@@ -341,7 +342,7 @@ function Buttons({
       </button>
       <button
         type="button"
-        aria-label={full ? 'Exit fullscreen' : 'Fullscreen'}
+        aria-label={t(full ? 'player.exitFullscreen' : 'player.fullscreen')}
         onClick={ui.fullscreen}
       >
         <Icon d={full ? ICON.unfull : ICON.full} />
@@ -474,7 +475,7 @@ export function Controls({
             {!inline && (
               <button
                 type="button"
-                aria-label="Back"
+                aria-label={t('player.back')}
                 onClick={() => back.current()}
               >
                 <Icon d={ICON.back} />

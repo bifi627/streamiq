@@ -10,7 +10,7 @@ import { useOnLan, usePairInfo } from '../library/queries'
 import { routeOf, type Route } from '../gateways/connection'
 import { forcedOf } from '../pairing/connect'
 import { look } from './routeLook'
-import { locale } from '../../shared/i18n'
+import { locale, t } from '../../shared/i18n'
 
 export function Privacy({
   gatewayId,
@@ -48,10 +48,12 @@ export function RouteBadge({
   const relayed =
     mb === undefined
       ? ''
-      : ` · ${mb.toLocaleString(locale, {
-          minimumFractionDigits: 1,
-          maximumFractionDigits: 1,
-        })} MB relayed`
+      : t('route.relayedMb', {
+          mb: mb.toLocaleString(locale, {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          }),
+        })
   const { label, icon, explain } = look(route, relayed)
   return (
     <span className="privacy" data-route={route}>

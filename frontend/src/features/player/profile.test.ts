@@ -1,6 +1,7 @@
 // Run: node --test src/features/player/profile.test.ts (part of scripts/check.sh).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { message } from '../../shared/i18n.ts'
 import {
   audioCodecs,
   autoAudio,
@@ -604,9 +605,11 @@ test('onFailure: a failure after a fallback → compatible once, then the error'
   }
   assert.deepEqual(onFailure('stuck', esc), {
     error: 'Playback failed (even in compatible mode)',
+    message: 'Playback failed (even in compatible mode)',
   })
   assert.deepEqual(onFailure(media({ fatal: true }), esc), {
     error: 'playback error: bufferAppendError (even in compatible mode)',
+    message: 'Playback error: bufferAppendError (even in compatible mode)',
   })
   assert.deepEqual(
     onFailure(media({ audio: true }), {
@@ -615,6 +618,7 @@ test('onFailure: a failure after a fallback → compatible once, then the error'
     }),
     {
       error: 'Playback failed (even in compatible mode)',
+      message: 'Playback failed (even in compatible mode)',
     },
   )
 })
@@ -623,6 +627,7 @@ test('onFailure: a fatal media error with nothing left to drop is the error', ()
   // full copy: no fallback happened yet, nothing to escalate from
   assert.deepEqual(onFailure(media({ fatal: true }), fresh), {
     error: 'playback error: bufferAppendError',
+    message: 'Playback error: bufferAppendError',
   })
   const none = {
     ...fresh,
@@ -631,6 +636,7 @@ test('onFailure: a fatal media error with nothing left to drop is the error', ()
   }
   assert.deepEqual(onFailure(media({ fatal: true }), none), {
     error: 'playback error: bufferAppendError',
+    message: 'Playback error: bufferAppendError',
   })
 })
 
@@ -647,6 +653,7 @@ test('onFailure: compatible mode never escalates: the next fallback, then the er
   })
   assert.deepEqual(onFailure(media({ fatal: true }), after), {
     error: 'playback error: bufferAppendError',
+    message: 'Playback error: bufferAppendError',
   })
 })
 
@@ -665,6 +672,7 @@ test('onFailure: Raw never reloads: stuck, fatal and audio media errors are the 
   assert.equal(onFailure(media(), raw), null)
   assert.deepEqual(onFailure(net, raw), {
     error: 'playback error: fragLoadError',
+    message: 'Playback error: fragLoadError',
   })
 })
 
@@ -672,17 +680,35 @@ test('onFailure: a fatal non-media error is the error, never a fallback', () => 
   for (const s of [fresh, { ...fresh, copy: { video: false, audio: true } }])
     assert.deepEqual(onFailure(net, s), {
       error: 'playback error: fragLoadError',
+      message: 'Playback error: fragLoadError',
     })
   assert.deepEqual(onFailure({ ...net, audio: true }, fresh), {
     error: 'playback error: fragLoadError',
+    message: 'Playback error: fragLoadError',
   })
   // no "(even in compatible mode)": only the fallback chain says that
   assert.deepEqual(onFailure(net, { ...fresh, escalated: true }), {
     error: 'playback error: fragLoadError',
+    message: 'Playback error: fragLoadError',
   })
 })
 
 test('onFailure: a non-fatal, non-audio error does nothing', () => {
   assert.equal(onFailure(media(), fresh), null)
   assert.equal(onFailure({ ...net, fatal: false }, fresh), null)
+})
+
+test('playback errors in German: the sentence translated, the hls.js details as they come', () => {
+  assert.equal(
+    message('de', 'player.error', { details: 'bufferAppendError' }),
+    'Wiedergabefehler: bufferAppendError',
+  )
+  assert.equal(
+    message('de', 'player.errorCompat', { details: 'fragLoadError' }),
+    'Wiedergabefehler: fragLoadError (auch im Kompatibilitätsmodus)',
+  )
+  assert.equal(
+    message('de', 'player.rawError', { codecs: 'hevc, truehd' }),
+    'Dieses Gerät kann die Originalstreams nicht abspielen (hevc, truehd). Wähle eine andere Qualität.',
+  )
 })

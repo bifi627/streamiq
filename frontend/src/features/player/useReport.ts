@@ -6,17 +6,23 @@ import { run } from '../../shared/diag'
 import type { Sent } from '../../shared/problem'
 import { noop } from '../../shared/noop'
 import type { Setting } from './Controls'
+import { t } from '../../shared/i18n'
 
-/** A failed send keeps the report: it goes out as the next one's previous run. */
-export const KEPT = "Couldn't send: kept for the next report"
+// A failed send keeps the report: it goes out as the next one's previous run.
+const STATUS = {
+  '': '',
+  'Sending…': 'player.sending',
+  Sent: 'player.sent',
+  "Couldn't send": 'player.kept',
+} as const
 
 export function useReport(pc: RTCPeerConnection): Setting {
   const [sent, setSent] = useState<Sent>('')
   return {
-    name: 'Report a problem',
+    name: t('player.report'),
     value: '',
     options: [],
-    status: sent === "Couldn't send" ? KEPT : sent,
+    status: sent && t(STATUS[sent]),
     pick: noop,
     act: () => {
       if (sent === 'Sending…') return

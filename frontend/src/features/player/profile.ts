@@ -8,7 +8,7 @@
 // trims each video codec to what decodes smoothly. Pure except probe().
 
 import type { Probe } from '../../generated/pairing'
-import { locale } from '../../shared/i18n.ts'
+import { locale, t } from '../../shared/i18n.ts'
 
 /** hd = at most 1080p: 2160p is not smooth (decodingInfo) */
 type Hd = { hd?: boolean }
@@ -257,11 +257,12 @@ export type Playing = {
 }
 
 /** What a failure does: reload with less stream copy (`escalate`: in the
- * compatible profile), an error, the Raw error (the Player names the
- * source codecs), or nothing (null: not fatal). */
+ * compatible profile), an error (`error` for the log, `message` for the
+ * screen), the Raw error (the Player names the source codecs), or nothing
+ * (null: not fatal). */
 export type Next =
   | { reload: string; less: Partial<Copy>; escalate?: true }
-  | { error: string }
+  | { error: string; message: string }
   | { raw: true }
   | null
 
@@ -276,21 +277,31 @@ export function onFailure(f: Failure, s: Playing): Next {
   if (s.raw && f.media && (f.fatal || f.audio)) return { raw: true }
   if (s.copy.audio && f.audio && f.media)
     return fallback('fallback: stereo AAC', s, { audio: false })
-  if (f.fatal && f.media) return fallback(`playback error: ${f.details}`, s)
-  return f.fatal ? { error: `playback error: ${f.details}` } : null
+  if (f.fatal && f.media) return fallback(f.details, s)
+  return f.fatal ? failed(f.details, false) : null
 }
 
-// The next fallback (`less`), else the compatible profile once, else the
-// error. Without `less` only a fallback-to-be escalates.
-function fallback(why: string, s: Playing, less?: Partial<Copy>): Next {
-  if (s.escalated)
-    return {
-      error: `${less ? 'Playback failed' : why} (even in compatible mode)`,
-    }
-  if (!escalates(s.copy, s.compatible))
-    return less ? { reload: why, less } : { error: why }
+// The error: the log line stays English (diagnostics); the hls.js details
+// (no details: a fallback failed) stay as they come in the sentence too.
+function failed(details: string | undefined, compat: boolean) {
+  const even = compat ? ' (even in compatible mode)' : ''
   return {
-    reload: `fallback: compatible (after ${why})`,
+    error: `${details ? `playback error: ${details}` : 'Playback failed'}${even}`,
+    message: details
+      ? t(compat ? 'player.errorCompat' : 'player.error', { details })
+      : t('player.failedCompat'),
+  }
+}
+
+// With `less`: the next fallback (why: its log line), else the compatible
+// profile once, else the error. Without it (why: the hls.js details) only a
+// fallback-to-be escalates.
+function fallback(why: string, s: Playing, less?: Partial<Copy>): Next {
+  if (s.escalated) return failed(less ? undefined : why, true)
+  if (!escalates(s.copy, s.compatible))
+    return less ? { reload: why, less } : failed(why, false)
+  return {
+    reload: `fallback: compatible (after ${less ? why : `playback error: ${why}`})`,
     less: { video: false, audio: false },
     escalate: true,
   }
@@ -355,7 +366,10 @@ export function nowPlaying(
   params: URLSearchParams,
   src: Size,
 ) {
-  if (videoCopy) return `Original${src.height ? ` ${sizeName(src)}` : ''}`
+  if (videoCopy)
+    return src.height
+      ? t('player.originalSize', { size: sizeName(src) })
+      : t('player.original')
   const num = (k: string) => Number(params.get(k) ?? Infinity)
   const scale = Math.min(
     1,
@@ -363,8 +377,13 @@ export function nowPlaying(
     num('MaxWidth') / src.width,
   )
   return src.height
-    ? `Transcoded to ${sizeName({ width: Math.round(src.width * scale), height: Math.round(src.height * scale) })}`
-    : 'Transcoded'
+    ? t('player.transcodedTo', {
+        size: sizeName({
+          width: Math.round(src.width * scale),
+          height: Math.round(src.height * scale),
+        }),
+      })
+    : t('player.transcoded')
 }
 
 // Raw: every codec Jellyfin copies into fMP4 HLS (it drops
@@ -375,7 +394,7 @@ const RAW_VIDEO = 'h264,hevc,av1,vp9'
 const RAW_AUDIO = 'aac,ac3,eac3,dts,truehd,flac,opus,mp3'
 
 /** The status for Raw: the original streams, unchecked. */
-export const rawStatus = (codecs: string) => `Original · ${codecs} (unchecked)`
+export const rawStatus = (codecs: string) => t('player.rawStatus', { codecs })
 
 /** The audio codecs the profile copies (not Raw, not the stereo fallback):
  * the probed ones, in .ts only those Jellyfin puts there. */

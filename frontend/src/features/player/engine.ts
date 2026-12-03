@@ -10,6 +10,7 @@ import Hls from 'hls.js'
 import { queryClient } from '../../shared/query'
 import { AppError, toAppError } from '../../shared/errors'
 import { tunnelJson } from '../../shared/tunnel'
+import { t } from '../../shared/i18n'
 import { diag, event, failLoads, run, watchVideo } from '../../shared/diag'
 import { compatibleOn, dataSaverOn, quality } from '../../shared/settings'
 import type { Speed } from '../../shared/speed'
@@ -186,11 +187,7 @@ export class Engine {
   // Startup: probe, a fresh item (the listing's resume position may be
   // stale), the audio track, then the first load.
   private async init(startTicks?: number) {
-    if (!Hls.isSupported())
-      throw new AppError(
-        'playback',
-        'this browser has no MSE (iOS Safari is not supported yet)',
-      )
+    if (!Hls.isSupported()) throw new AppError('playback', t('player.noMse'))
     if (this.compatible) event('compatible mode: on')
     const caps = await probe()
     this.caps = caps
@@ -311,7 +308,7 @@ export class Engine {
     if (!src || !url)
       throw new AppError(
         'playback',
-        `Jellyfin offers no stream (${info.ErrorCode ?? 'no TranscodingUrl'})`,
+        t('player.noStream', { code: info.ErrorCode ?? 'no TranscodingUrl' }),
       )
     this.attach(load, at, src, { url, raw, limited: !!max, cap })
   }
@@ -393,8 +390,8 @@ export class Engine {
       event('load stopped: playback error')
       const msg =
         'raw' in n // Raw: say what the device could not play
-          ? `This device can't play the original streams (${codecs}). Pick another quality.`
-          : n.error
+          ? t('player.rawError', { codecs })
+          : n.message
       // The only way on is a reload: keep the report now.
       run.fatal('raw' in n ? 'playback error (Raw)' : n.error, Date.now())
       this.set({ err: new AppError('playback', msg) })

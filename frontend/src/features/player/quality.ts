@@ -8,7 +8,7 @@ import {
   type Quality,
   type Size,
 } from './profile.ts'
-import { locale } from '../../shared/i18n.ts'
+import { locale, t } from '../../shared/i18n.ts'
 
 /** The measured link (Mbps) and Auto's pick from it, as of the last load. */
 export type Link = { mbps?: number; auto: Quality; saver?: boolean }
@@ -29,8 +29,8 @@ function label(o: Quality, link: Link) {
   if (o !== 'Auto' || !(link.mbps || link.saver)) return o
   const pick = link.auto === 'Auto' ? '' : ` · ${link.auto}`
   const why = join([
-    link.saver && 'data saver',
-    link.mbps && `your connection ~${mbpsText(link.mbps)} Mbps`,
+    link.saver && t('player.dataSaver'),
+    link.mbps && t('player.yourConnection', { mbps: mbpsText(link.mbps) }),
   ])
   return `Auto${pick} (${why})`
 }
@@ -38,13 +38,13 @@ function label(o: Quality, link: Link) {
 function hint(o: Quality, file: { size: Size; bitrate?: number }, link: Link) {
   const r = QUALITY[o]
   if (r) return `${(r.bitrate / 1e6).toLocaleString(locale)} Mbps`
-  if (o === 'Raw') return 'original streams, unchecked'
-  if (o !== 'Source') return 'no limit'
+  if (o === 'Raw') return t('player.rawHint')
+  if (o !== 'Source') return t('player.noLimit')
   return [
-    sourceHint(file.size, file.bitrate) || 'no limit',
+    sourceHint(file.size, file.bitrate) || t('player.noLimit'),
     link.mbps &&
       (file.bitrate ?? 0) > link.mbps * 1e6 &&
-      'faster than your connection, may stutter',
+      t('player.fasterThanLink'),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -65,7 +65,7 @@ export function qualityOptions(
     ...(compatible &&
       (o === 'Source' || o === 'Raw') && {
         disabled: true,
-        hint: 'Off in compatible mode — turn it off in Settings',
+        hint: t('player.offInCompatible'),
       }),
   }))
 }

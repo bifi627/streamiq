@@ -1,7 +1,8 @@
 import type { Me } from '../../shared/api'
+import { t } from '../../shared/i18n.ts'
 
 // What the user types to delete their account.
-export const CONFIRM_WORD = 'delete'
+export const CONFIRM_WORD = t('deleteAccount.word')
 
 export const confirmedDelete = (typed: string) =>
   typed.trim().toLowerCase() === CONFIRM_WORD
@@ -12,6 +13,4 @@ export const householdsGone = (memberships: Me['memberships']) =>
 
 // The API's 409: the user is the only admin of a household that has other members.
 export const deleteRefusal = (status: number | undefined) =>
-  status === 409
-    ? "You're the only admin of a household that has other members. Make someone else admin there, or delete that household, first."
-    : null
+  status === 409 ? t('deleteAccount.onlyAdmin') : null

@@ -8,6 +8,8 @@ import { arrowFocus } from '../../shared/focus'
 import { signInWithGoogle } from '../../shared/aliases'
 import { authMessage } from './authErrors'
 import { TvToggle } from '../tv/TvMode'
+import { t } from '../../shared/i18n'
+import { LanguagePicker } from '../settings/Language'
 
 // The signed-out page: Google or email + password, sign in or sign up.
 export function SignIn() {
@@ -50,12 +52,12 @@ export function SignIn() {
         <h1 className="wordmark">
           Stream<span>IQ</span>
         </h1>
-        <p className="tagline">Your home media, anywhere.</p>
+        <p className="tagline">{t('signin.tagline')}</p>
         <p className="privacy muted">
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="M3 11l9-7 9 7M5 10v10h14V10" />
           </svg>
-          Your files never leave your hardware.
+          {t('signin.privacy')}
         </p>
       </header>
       <button
@@ -82,13 +84,13 @@ export function SignIn() {
             d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
           />
         </svg>
-        Continue with Google
+        {t('signin.google')}
       </button>
-      <div className="or meta muted">or</div>
+      <div className="or meta muted">{t('signin.or')}</div>
       {/* noValidate: a bad email gets our inline error, not the browser's pop-up */}
       <form onSubmit={submit} noValidate>
         <label>
-          Email
+          {t('signin.email')}
           <input
             type="email"
             autoComplete="email"
@@ -96,7 +98,7 @@ export function SignIn() {
             onChange={(e) => setEmail(e.target.value)}
           />
         </label>
-        <label htmlFor="password">Password</label>
+        <label htmlFor="password">{t('signin.password')}</label>
         <div className="password">
           <input
             id="password"
@@ -107,7 +109,7 @@ export function SignIn() {
           />
           <button
             type="button"
-            aria-label={show ? 'Hide password' : 'Show password'}
+            aria-label={t(show ? 'signin.hidePassword' : 'signin.showPassword')}
             onClick={() => setShow(!show)}
           >
             <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -123,11 +125,11 @@ export function SignIn() {
           </p>
         )}
         <button type="submit" className="primary wide" aria-disabled={busy}>
-          {signUp ? 'Create account' : 'Sign in'}
+          {t(signUp ? 'signin.createAccount' : 'signin.signIn')}
         </button>
       </form>
       <p className="switch muted">
-        {signUp ? 'Have an account?' : 'New here?'}{' '}
+        {t(signUp ? 'signin.haveAccount' : 'signin.newHere')}{' '}
         <button
           type="button"
           className="link"
@@ -136,11 +138,14 @@ export function SignIn() {
             setErr(null)
           }}
         >
-          {signUp ? 'Sign in instead' : 'Create an account'}
+          {t(signUp ? 'signin.signInInstead' : 'signin.createAnAccount')}
         </button>
       </p>
       <div className="tv-toggle muted">
         <TvToggle />
+      </div>
+      <div className="language muted">
+        <LanguagePicker />
       </div>
     </main>
   )

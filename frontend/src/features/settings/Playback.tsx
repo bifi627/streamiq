@@ -19,6 +19,7 @@ import {
 } from '../../shared/settings'
 import { netReport } from './network'
 import { COUNTDOWN } from '../player/next'
+import { t } from '../../shared/i18n'
 
 // /settings/playback: autoplay, compatible mode, data saver, measuring, Raw.
 export function Playback() {
@@ -31,9 +32,9 @@ export function Playback() {
   const [every, setEvery] = useState(speedEvery)
   return (
     <section className="settings" onKeyDown={arrowFocus}>
-      <PageBar title="Playback" onBack={back} />
+      <PageBar title={t('settings.playback')} onBack={back} />
       <div className="head">
-        <p className="muted">These apply to this device only.</p>
+        <p className="muted">{t('playback.deviceOnly')}</p>
       </div>
       <div className="card">
         <ul className="rows">
@@ -48,11 +49,10 @@ export function Playback() {
                   setAutoplayOn(e.target.checked)
                 }}
               />{' '}
-              Autoplay
+              {t('playback.autoplay')}
             </label>
             <p className="muted">
-              At the end of an episode, the next one starts after a {COUNTDOWN}{' '}
-              s countdown you can cancel.
+              {t('playback.autoplayHint', { seconds: COUNTDOWN })}
             </p>
           </li>
           <li>
@@ -65,24 +65,21 @@ export function Playback() {
                   setOn(e.target.checked)
                 }}
               />{' '}
-              Compatible mode
+              {t('playback.compatible')}
             </label>
-            <p className="muted">
-              For old TVs: plays everything in the safest format, costs more
-              work on your home PC.
-            </p>
+            <p className="muted">{t('playback.compatibleHint')}</p>
           </li>
           <li>
             {/* Buttons, not a select: a select keeps the D-pad's arrows
             (focus.ts), so focus could never leave it. */}
             <div className="setting">
-              <span id="saver">Data saver</span>
+              <span id="saver">{t('playback.dataSaver')}</span>
               <div role="group" aria-labelledby="saver" className="choice">
                 {(
                   [
-                    ['auto', 'Automatic'],
-                    ['on', 'On'],
-                    ['off', 'Off'],
+                    ['auto', t('playback.automatic')],
+                    ['on', t('playback.on')],
+                    ['off', t('playback.off')],
                   ] as const
                 ).map(([v, name]) => (
                   <button
@@ -100,22 +97,22 @@ export function Playback() {
               </div>
             </div>
             <p className="muted">
-              {dataSaverOn() ? 'On now' : 'Off now'}: Auto quality stays at 480p
-              and the speed test uses ~3 MB instead of up to ~50 MB. Automatic
-              turns it on on mobile data or when the browser asks to save data.
-              This browser reports: {netReport(netInfo())}.
+              {t('playback.saverHint', {
+                state: t(dataSaverOn() ? 'playback.onNow' : 'playback.offNow'),
+                net: netReport(netInfo()),
+              })}
             </p>
           </li>
           <li>
             <div className="setting">
-              <span id="speed">Measure connection speed</span>
+              <span id="speed">{t('playback.speed')}</span>
               <div role="group" aria-labelledby="speed" className="choice">
                 {(
                   [
-                    ['30m', 'Every 30 min'],
-                    ['2h', 'Every 2 h'],
-                    ['1d', 'Every day'],
-                    ['off', 'Off'],
+                    ['30m', t('playback.every30m')],
+                    ['2h', t('playback.every2h')],
+                    ['1d', t('playback.everyDay')],
+                    ['off', t('playback.off')],
                   ] as const
                 ).map(([v, name]) => (
                   <button
@@ -132,11 +129,7 @@ export function Playback() {
                 ))}
               </div>
             </div>
-            <p className="muted">
-              Auto quality measures the speed to your home PC when a video
-              starts, at most this often per connection. Off: it uses the last
-              result, or no limit.
-            </p>
+            <p className="muted">{t('playback.speedHint')}</p>
           </li>
           <li>
             <label className="setting">
@@ -148,12 +141,9 @@ export function Playback() {
                   setRawOn(e.target.checked)
                 }}
               />{' '}
-              Raw quality option
+              {t('playback.raw')}
             </label>
-            <p className="muted">
-              Adds Raw to the player's quality menu: plays original streams with
-              no check of what this device can decode, so they may not play.
-            </p>
+            <p className="muted">{t('playback.rawHint')}</p>
           </li>
         </ul>
       </div>

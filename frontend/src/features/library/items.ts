@@ -1,5 +1,6 @@
 // Jellyfin item shape (the fields the UI reads) + pure helpers (no DOM, so
 // node --test can import this file).
+import { locale } from '../../shared/i18n.ts'
 export type Item = {
   Id: string
   Name: string
@@ -93,7 +94,7 @@ export const playable = (i: Item) =>
 const lang = (code?: string) => {
   if (!code || code === 'und') return undefined
   try {
-    return new Intl.DisplayNames(undefined, { type: 'language' }).of(code)
+    return new Intl.DisplayNames(locale, { type: 'language' }).of(code)
   } catch {
     return code // not a language code Intl knows
   }
@@ -146,7 +147,7 @@ export function rangeHeader(start?: number, end?: number) {
 /** Jellyfin time unit: 100 ns ticks. */
 export const TICKS_PER_SECOND = 10_000_000
 
-const minutes = new Intl.NumberFormat(undefined, {
+const minutes = new Intl.NumberFormat(locale, {
   style: 'unit',
   unit: 'minute',
   unitDisplay: 'short',

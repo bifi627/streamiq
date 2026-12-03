@@ -1,3 +1,4 @@
+import { locale } from '../../shared/i18n.ts'
 type Named = { userId: string; name: string | null; email?: string }
 
 const base = (m: Named) => m.name?.trim() || m.email || 'unknown user'
@@ -31,7 +32,9 @@ export function memberNames(members: Named[]): Map<string, string> {
 
 /** The avatar letter: the name's first grapheme, so an emoji stays whole. */
 export const initial = (name: string) =>
-  ([...new Intl.Segmenter().segment(name)][0]?.segment ?? '').toUpperCase()
+  (
+    [...new Intl.Segmenter(locale).segment(name)][0]?.segment ?? ''
+  ).toUpperCase()
 
 /** The email under the name, unless the name already is it (or none). */
 export const emailLine = (m: Named) =>
@@ -55,4 +58,4 @@ export const roleView = (role: 'admin' | 'member') =>
 
 /** A household's member count: "1 member", "3 members". */
 export const membersLabel = (n: number) =>
-  `${n.toLocaleString()} ${n === 1 ? 'member' : 'members'}`
+  `${n.toLocaleString(locale)} ${n === 1 ? 'member' : 'members'}`

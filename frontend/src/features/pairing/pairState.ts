@@ -2,6 +2,7 @@
 import type { AppError } from '../../shared/errors'
 import type { SystemInfo } from '../library/jellyfin'
 import type { PairInfo } from '../../shared/stats'
+import { locale } from '../../shared/i18n.ts'
 
 export type State =
   | { step: 'idle' }
@@ -34,5 +35,5 @@ export const showPair = (
 export const routeLine = (path: PairInfo | null) =>
   (!path ? 'unknown' : path.relay ? 'relayed (TURN)' : 'direct') +
   (path?.rttMs !== undefined
-    ? ` · ${path.rttMs.toLocaleString()} ms round trip`
+    ? ` · ${path.rttMs.toLocaleString(locale)} ms round trip`
     : '')

@@ -14,6 +14,7 @@ import type {
   Invite,
   Preview,
 } from '../../generated/invites'
+import { locale } from '../../shared/i18n'
 
 // The token lives in the link's fragment (/join#<token>): never sent to a server
 // as a URL, so it can't land in access logs. The API gets it in a POST body.
@@ -93,7 +94,7 @@ export function Invites() {
         <div className="pair-box invite-link">
           <p>
             Send this link to the person you invite. It works once and expires{' '}
-            {new Date(link.expiresAt).toLocaleString()}.
+            {new Date(link.expiresAt).toLocaleString(locale)}.
           </p>
           <pre>{link.url}</pre>
           <div className="actions">
@@ -115,8 +116,8 @@ export function Invites() {
               <span className="who">
                 <b>Pending invite</b>
                 <span className="meta muted">
-                  Created {new Date(i.createdAt).toLocaleString()} · expires{' '}
-                  {new Date(i.expiresAt).toLocaleString()}
+                  Created {new Date(i.createdAt).toLocaleString(locale)} ·
+                  expires {new Date(i.expiresAt).toLocaleString(locale)}
                 </span>
               </span>
               <span className="row-actions">

@@ -14,6 +14,7 @@ import {
   removeOutcome,
   shownError,
 } from './list.ts'
+import { locale } from '../../shared/i18n.ts'
 
 const e = (status?: number) => new AppError('http', 'x → HTTP', { status })
 
@@ -88,7 +89,7 @@ test('profileLine: the probe, Compatible mode, when; none yet', () => {
       compatible: true,
       probedAt: at,
     }),
-    `h264 high/main L5.1 · hevc L5.1 10bit ≤1080p · av1 no · audio aac,ac3 · 5.1 · Compatible mode · probed ${new Date(at).toLocaleString()}`,
+    `h264 high/main L5.1 · hevc L5.1 10bit ≤1080p · av1 no · audio aac,ac3 · 5.1 · Compatible mode · probed ${new Date(at).toLocaleString(locale)}`,
   )
 })
 

@@ -1,4 +1,5 @@
 import type { Tunnel } from '../../generated/history'
+import { locale } from '../../shared/i18n.ts'
 
 // A gateway's history line plus the gateway it came from. The generated type says
 // null; the gateway leaves userId out instead (household scope only).
@@ -32,7 +33,7 @@ export function route(t: TunnelRow): string {
 }
 
 const unit = (u: string, max = 0) =>
-  new Intl.NumberFormat(undefined, {
+  new Intl.NumberFormat(locale, {
     style: 'unit',
     unit: u,
     unitDisplay: 'short',
@@ -85,7 +86,7 @@ export function throughput(t: TunnelRow): string {
 }
 
 export const when = (t: TunnelRow) =>
-  new Date(t.createdAt).toLocaleString(undefined, {
+  new Date(t.createdAt).toLocaleString(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
   })

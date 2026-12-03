@@ -25,6 +25,8 @@ export default defineConfig({
     // Branded Chrome, not bundled Chromium: item 5's <video> needs H.264/AAC,
     // which only the branded build decodes.
     channel: 'chrome',
+    // The app follows the browser's language (shared/i18n.ts): English, whatever the machine's.
+    locale: 'en-US',
     trace: 'retain-on-failure',
     launchOptions: {
       // Headless Chrome hides host ICE candidates behind mDNS .local names;

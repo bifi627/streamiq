@@ -10,6 +10,7 @@ import {
   viewLine,
   viewsMessage,
 } from './views.ts'
+import { locale } from '../../shared/i18n.ts'
 
 const at = '2026-11-27T13:00:00Z'
 const v = (itemId: string) => ({ itemId, at })
@@ -26,7 +27,7 @@ test('each view is an entry, a removed item none; a rewatch fetches its item onc
 })
 
 test('an episode leads with its series and S·E', () => {
-  const when = new Date(at).toLocaleString(undefined, {
+  const when = new Date(at).toLocaleString(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
   })
@@ -67,6 +68,6 @@ test("the view count: only this item's views, nothing at none or without an answ
   )
   assert.equal(
     viewCount(Array(1200).fill(v('a')), 'a'),
-    `Watched ${(1200).toLocaleString()} times`,
+    `Watched ${(1200).toLocaleString(locale)} times`,
   )
 })

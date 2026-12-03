@@ -3,6 +3,7 @@
 import { describe, type AppError } from '../../shared/errors.ts'
 import { ViewsPath, type View } from '../../generated/history.ts'
 import type { Item } from './items.ts'
+import { locale } from '../../shared/i18n.ts'
 
 export type { View }
 export const VIEWS = ViewsPath
@@ -31,7 +32,7 @@ export function entries(views: View[], items: Item[]): Entry[] {
 
 /** When it was watched; an episode leads with its series and S·E. */
 export function viewLine(i: Item, at: string) {
-  const when = new Date(at).toLocaleString(undefined, {
+  const when = new Date(at).toLocaleString(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
   })
@@ -51,7 +52,7 @@ export const itemViews = (itemId: string) =>
 export function viewCount(views: View[] | undefined, itemId: string) {
   const n = views?.filter((v) => v.itemId === itemId).length ?? 0
   if (n === 0) return ''
-  return n === 1 ? 'Watched once' : `Watched ${n.toLocaleString()} times`
+  return n === 1 ? 'Watched once' : `Watched ${n.toLocaleString(locale)} times`
 }
 
 // A gateway older than GET /streamiq/views answers 404.

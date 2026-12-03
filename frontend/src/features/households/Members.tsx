@@ -6,6 +6,7 @@ import { ADMIN_ONLY, AppError, toAppError } from '../../shared/errors'
 import { ErrorView } from '../../shared/ErrorView'
 import { emailLine, initial, memberNames, roleView } from './memberNames'
 import type { Member } from '../../generated/members'
+import { locale } from '../../shared/i18n'
 
 // The API refuses (409) anything that would leave the household without an admin.
 const asMember = (e: unknown) => {
@@ -97,7 +98,7 @@ export function Members() {
                   <span className="meta muted">{emailLine(m)}</span>
                 )}
                 <span className="meta muted">
-                  Joined {new Date(m.joinedAt).toLocaleDateString()}
+                  Joined {new Date(m.joinedAt).toLocaleDateString(locale)}
                 </span>
               </span>
               {(me?.admin || self) && (

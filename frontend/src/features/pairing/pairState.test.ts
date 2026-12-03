@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { pinUnusable, routeLine, showPair, type State } from './pairState.ts'
 import type { AppError } from '../../shared/errors.ts'
+import { locale } from '../../shared/i18n.ts'
 
 const failed = (kind: string) =>
   ({ step: 'failed', err: { kind } }) as unknown as State
@@ -30,7 +31,7 @@ test('route line', () => {
   assert.equal(routeLine({ ...path, relay: false }), 'direct')
   assert.equal(
     routeLine({ ...path, relay: true, rttMs: 12 }),
-    `relayed (TURN) · ${(12).toLocaleString()} ms round trip`,
+    `relayed (TURN) · ${(12).toLocaleString(locale)} ms round trip`,
   )
 })
 

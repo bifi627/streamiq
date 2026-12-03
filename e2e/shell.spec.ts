@@ -2,7 +2,8 @@
 // deep link, not-found, the nav (three tabs, Library disabled without a
 // gateway, Settings active on the household pages, /activity's redirect), the title row's Back (Diagnostics), PWA installability, the
 // Settings overview (categories, the Playback page, expandables, D-pad), each
-// per-device setting persisted, and the D-pad on Playback. TV mode: the first visit
+// per-device setting persisted, the Language picker (sign-in page, Settings; German
+// nav, sign-in and Settings, <html lang>), and the D-pad on Playback. TV mode: the first visit
 // on a TV (webOS turns it on, Android TV asks), the handoff page (the household pages: QR
 // code, Back), the Settings + nav TV subsets, the D-pad up to the title row and
 // along the nav, focus lost to <body> recovered, the TV's Household & gateway pickers (gateway list rows faked). What the settings do to playback is the player's spec.
@@ -50,6 +51,41 @@ test('signed-out deep link: that route loads after sign-in @shell', async ({
   const p = await signedIn(browser, '/settings')
   await expect(p.getByRole('heading', { level: 1 })).toHaveText('Settings')
   expect(new URL(p.url()).pathname).toBe('/settings')
+})
+
+/** Picks a language in the picker labelled with the current one; the page reloads in it. */
+async function pickLanguage(p: Page, current: string, name: string) {
+  await p.getByRole('button', { name: current }).click()
+  await p.getByRole('dialog').getByRole('button', { name }).click()
+}
+
+test('language: Deutsch on the sign-in page, then in Settings; English back @shell', async ({
+  browser,
+}) => {
+  const out = await newPage(browser)
+  await out.goto(appUrl())
+  await expect(out.locator('html')).toHaveAttribute('lang', 'en')
+  await pickLanguage(out, 'Language: Automatic (browser)', 'Deutsch')
+  await expect(out.locator('html')).toHaveAttribute('lang', 'de')
+  await expect(out.getByRole('button', { name: 'Anmelden' })).toBeVisible()
+  await expect(out.getByLabel('E-Mail')).toBeVisible()
+  await expect(
+    out.getByRole('button', { name: 'Sprache: Deutsch' }),
+  ).toBeVisible()
+
+  const p = await signedIn(browser, '/settings')
+  await openCategory(p, 'Display')
+  await pickLanguage(p, 'Language: Automatic (browser)', 'Deutsch')
+  await expect(p.locator('html')).toHaveAttribute('lang', 'de')
+  await expect(p.getByRole('heading', { level: 1 })).toHaveText('Einstellungen')
+  await expect(
+    p.getByRole('navigation', { name: 'Hauptmenü' }).getByRole('link'),
+  ).toHaveText(['Gateways', 'Mediathek', 'Einstellungen'])
+  await openCategory(p, 'Anzeige')
+  await expect(p.getByText('Nur dieses Gerät. Eine Änderung')).toBeVisible()
+  await pickLanguage(p, 'Sprache: Deutsch', 'English')
+  await expect(p.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(p.getByRole('heading', { level: 1 })).toHaveText('Settings')
 })
 
 test('not-found: Go to your gateways @shell', async ({ browser }) => {

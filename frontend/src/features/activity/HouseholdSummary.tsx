@@ -2,6 +2,7 @@ import { memberLabel, shownTunnels, type SummaryRow } from './household'
 import { bytes } from './tunnels'
 
 import type { Member } from '../../generated/members'
+import { locale } from '../../shared/i18n'
 
 export function MemberSelect(p: {
   value: string
@@ -49,8 +50,8 @@ export function HouseholdSummary(p: {
           {p.rows.map((s) => (
             <tr key={s.userId}>
               <td>{memberLabel(s.userId, p.names)}</td>
-              <td>{shownTunnels(s, p.all).toLocaleString()}</td>
-              <td>{s.failed.toLocaleString()}</td>
+              <td>{shownTunnels(s, p.all).toLocaleString(locale)}</td>
+              <td>{s.failed.toLocaleString(locale)}</td>
               <td>{bytes(s.relayedBytes)}</td>
             </tr>
           ))}

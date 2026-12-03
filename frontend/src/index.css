@@ -541,7 +541,8 @@ html.tv .primary:focus-visible {
   color: #ffb4b4;
   font-size: 0.875rem;
 }
-.signin .tv-toggle {
+.signin .tv-toggle,
+.signin .language {
   font-size: 0.875rem;
 }
 .switch {

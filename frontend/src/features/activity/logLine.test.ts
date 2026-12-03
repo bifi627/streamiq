@@ -1,9 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { logLine, zone } from './logLine.ts'
+import { locale } from '../../shared/i18n.ts'
 
 const at = '2026-11-30T18:40:25.123456789Z'
-const local = new Date(at).toLocaleTimeString(undefined, {
+const local = new Date(at).toLocaleTimeString(locale, {
   hour: '2-digit',
   minute: '2-digit',
   second: '2-digit',

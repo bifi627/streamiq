@@ -8,6 +8,7 @@ import {
 } from '../../shared/errors.ts'
 import { describe as describeProbe } from '../player/profile.ts'
 import type { Profile } from '../../generated/pairing.ts'
+import { locale } from '../../shared/i18n.ts'
 
 // An action's error, tagged with the list's dataUpdatedAt at failure: shown
 // until the next successful poll, as the load error is. The load error wins.
@@ -75,7 +76,7 @@ export const gatewayName = (g: { name: string | null }) => g.name ?? 'gateway'
 // A paired client's last capability probe, as the diagnostics report words it.
 export const profileLine = (p: Profile | null) =>
   p
-    ? `${describeProbe(p.probe)}${p.compatible ? ' · Compatible mode' : ''} · probed ${new Date(p.probedAt).toLocaleString()}`
+    ? `${describeProbe(p.probe)}${p.compatible ? ' · Compatible mode' : ''} · probed ${new Date(p.probedAt).toLocaleString(locale)}`
     : 'Not probed yet'
 
 // The overview card's status dot: what a gateway can't do first.

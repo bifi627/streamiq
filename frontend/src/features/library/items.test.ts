@@ -23,6 +23,7 @@ import {
   upNext,
   type Item,
 } from './items.ts'
+import { locale } from '../../shared/i18n.ts'
 
 test('hls.js exclusive range end → inclusive HTTP Range', () => {
   assert.equal(rangeHeader(), undefined)
@@ -51,7 +52,7 @@ test('covers: video buffered at the playhead (1 s slack)', () => {
 
 test('audioTracks: audio streams only, language + title, codec + layout', () => {
   const name = (c: string) =>
-    new Intl.DisplayNames(undefined, { type: 'language' }).of(c)
+    new Intl.DisplayNames(locale, { type: 'language' }).of(c)
   assert.deepEqual(
     audioTracks([
       { Index: 0, Type: 'Video', Codec: 'h264' },
@@ -77,7 +78,7 @@ test('audioTracks: audio streams only, language + title, codec + layout', () => 
 })
 
 test('subtitleTracks: Off + text subtitles only', () => {
-  const en = new Intl.DisplayNames(undefined, { type: 'language' }).of('eng')
+  const en = new Intl.DisplayNames(locale, { type: 'language' }).of('eng')
   assert.deepEqual(
     subtitleTracks([
       { Index: 1, Type: 'Audio', Codec: 'aac', IsTextSubtitleStream: true }, // the flag alone isn't enough

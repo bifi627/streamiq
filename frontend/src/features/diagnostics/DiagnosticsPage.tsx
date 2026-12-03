@@ -33,6 +33,7 @@ import {
   type Test,
 } from './report'
 import { noop } from '../../shared/noop'
+import { locale } from '../../shared/i18n'
 
 export function DiagnosticsPage() {
   useSyncExternalStore(subscribe, snapshot) // Force relay checkbox, cpu/memory lines
@@ -60,7 +61,7 @@ export function DiagnosticsPage() {
   async function run() {
     setRunning(true)
     const lines = [
-      `tested: ${new Date().toLocaleString()}`,
+      `tested: ${new Date().toLocaleString(locale)}`,
       relayForcedLine(
         direct,
         forcing(untrustedOn(), relayOn(), relayTlsOn(), direct),

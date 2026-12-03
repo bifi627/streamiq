@@ -2,6 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { qualityOptions } from './quality.ts'
+import { locale } from '../../shared/i18n.ts'
 
 const fourK = { size: { width: 3840, height: 2160 }, bitrate: 40e6 }
 const opt = (o: ReturnType<typeof qualityOptions>, v: string) =>
@@ -17,7 +18,7 @@ test('Auto names data saver, the link and its pick', () => {
   )
   assert.equal(
     opt(o, 'Auto').label,
-    `Auto · 720p (data saver, your connection ~${(12).toLocaleString()} Mbps)`,
+    `Auto · 720p (data saver, your connection ~${(12).toLocaleString(locale)} Mbps)`,
   )
   assert.equal(opt(o, 'Auto').hint, 'no limit')
 })
@@ -34,7 +35,7 @@ test('Auto without a measurement or data saver is plain', () => {
   )
   assert.equal(
     opt(fits, 'Auto').label,
-    `Auto (your connection ~${(100).toLocaleString()} Mbps)`,
+    `Auto (your connection ~${(100).toLocaleString(locale)} Mbps)`,
   )
 })
 
@@ -70,7 +71,7 @@ test('Source warns when it is faster than the link', () => {
 
 test('rungs show their bitrate; Raw only with its setting', () => {
   const o = qualityOptions(fourK, 'Auto', { auto: 'Auto' }, false, false)
-  assert.equal(opt(o, '720p').hint, `${(4).toLocaleString()} Mbps`)
+  assert.equal(opt(o, '720p').hint, `${(4).toLocaleString(locale)} Mbps`)
   assert.equal(opt(o, 'Raw'), undefined)
   const raw = qualityOptions(fourK, 'Auto', { auto: 'Auto' }, true, false)
   assert.equal(opt(raw, 'Raw').hint, 'original streams, unchecked')

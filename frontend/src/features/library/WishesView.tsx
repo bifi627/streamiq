@@ -33,6 +33,7 @@ import {
   wishesOn,
   type Wish,
 } from './wishes'
+import { locale } from '../../shared/i18n'
 
 const useWishes = () => useTunnelQuery<Wish[]>(WISHES)
 
@@ -72,7 +73,9 @@ export function WishesButton({
     <button
       type="button"
       className="icon-btn wishes-btn"
-      aria-label={count ? `Wishes, ${count.toLocaleString()} open` : 'Wishes'}
+      aria-label={
+        count ? `Wishes, ${count.toLocaleString(locale)} open` : 'Wishes'
+      }
       title="Wishes"
       aria-expanded={open}
       onClick={onToggle}
@@ -80,7 +83,7 @@ export function WishesButton({
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z" />
       </svg>
-      {count && <span className="count">{count.toLocaleString()}</span>}
+      {count && <span className="count">{count.toLocaleString(locale)}</span>}
     </button>
   )
 }

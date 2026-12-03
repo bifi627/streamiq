@@ -7,6 +7,7 @@ import { around, keep, lag, ok, ranges, type Sample } from './problem.ts'
 import { tellIn } from './pace.ts'
 import { errorLine, loadFailedLine, rejectionLine } from './pageError.ts'
 import { recorder } from './previous.ts'
+import { locale } from './i18n.ts'
 
 export type Req = {
   path: string
@@ -103,7 +104,7 @@ export const run = recorder(
 globalThis.addEventListener?.('pagehide', () => run.closed(Date.now()))
 
 export function event(msg: string) {
-  push(diag.events, `${new Date().toLocaleTimeString()} ${msg}`, 50)
+  push(diag.events, `${new Date().toLocaleTimeString(locale)} ${msg}`, 50)
   keep(recent.events, { at: Date.now(), line: msg })
   changed()
 }
@@ -355,7 +356,7 @@ function startSampler() {
       localStorage.setItem(
         LAST,
         [
-          new Date().toLocaleString(),
+          new Date().toLocaleString(locale),
           `cpu: ${diag.cpu}`,
           diag.memory && `memory: ${diag.memory}`,
           diag.frames && `frames: ${diag.frames}`,

@@ -42,10 +42,13 @@ run('no-literal-email', {
 
 run('no-hardcoded-locale', {
   valid: [
-    'd.toLocaleDateString(undefined, { month: "short" })',
-    'new Intl.NumberFormat(undefined, o)',
+    'd.toLocaleDateString(locale, { month: "short" })',
+    'new Intl.NumberFormat(locale, o)',
   ],
   invalid: [
+    { code: 'd.toLocaleDateString(undefined, { month: "short" })', errors: 1 },
+    { code: 'n.toLocaleString()', errors: 1 },
+    { code: 'new Intl.Segmenter()', errors: 1 },
     { code: "d.toLocaleTimeString('de-DE')", errors: 1 },
     { code: "new Intl.DateTimeFormat('en-US')", errors: 1 },
     { code: "Intl.NumberFormat(['en-US'])", errors: 1 },

@@ -7,6 +7,7 @@
 import { autoAudio, deviceProfile } from '../player/profile.ts'
 import type { Item } from '../library/items.ts'
 import type { Client } from '../../generated/pairing.ts'
+import { locale } from '../../shared/i18n.ts'
 
 type Stream = NonNullable<Item['MediaStreams']>[number]
 type Profile = ReturnType<typeof deviceProfile>
@@ -203,4 +204,4 @@ export function reportNote(o: {
 
 /** "12 of 24 episodes" */
 export const episodesLine = (e: { n: number; of: number }) =>
-  `${e.n.toLocaleString()} of ${e.of.toLocaleString()} episodes`
+  `${e.n.toLocaleString(locale)} of ${e.of.toLocaleString(locale)} episodes`

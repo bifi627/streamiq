@@ -10,6 +10,7 @@ import {
   use,
   type TunnelRow,
 } from './tunnels.ts'
+import { locale } from '../../shared/i18n.ts'
 
 const row = (o: Partial<TunnelRow> = {}): TunnelRow => ({
   id: 'x',
@@ -100,7 +101,7 @@ test('use: each known word, an unknown one as is, none', () => {
 
 test('duration: the active time when reported, else end − start', () => {
   const f = (u: string, n: number, max = 0) =>
-    new Intl.NumberFormat(undefined, {
+    new Intl.NumberFormat(locale, {
       style: 'unit',
       unit: u,
       unitDisplay: 'short',

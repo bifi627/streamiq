@@ -8,6 +8,7 @@
 // trims each video codec to what decodes smoothly. Pure except probe().
 
 import type { Probe } from '../../generated/pairing'
+import { locale } from '../../shared/i18n.ts'
 
 /** hd = at most 1080p: 2160p is not smooth (decodingInfo) */
 type Hd = { hd?: boolean }
@@ -341,7 +342,7 @@ export const sourceHint = (src: Size, bitrate?: number) =>
   [
     src.height && sizeName(src),
     bitrate &&
-      `${(bitrate / 1e6).toLocaleString(undefined, { maximumFractionDigits: 1 })} Mbps`,
+      `${(bitrate / 1e6).toLocaleString(locale, { maximumFractionDigits: 1 })} Mbps`,
   ]
     .filter(Boolean)
     .join(', ')

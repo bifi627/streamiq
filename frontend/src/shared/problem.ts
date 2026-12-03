@@ -1,6 +1,7 @@
 // A problem report: this browser's last 5 minutes of playback diagnostics (or the
 // /diagnostics report) as plain text, sent by hand to a gateway (sendProblem.ts).
 // No credentials, email or IPs.
+import { locale } from './i18n.ts'
 
 export const WINDOW_MS = 5 * 60_000
 /** The text's size as JSON: a tunnel request is one data-channel message, its
@@ -163,7 +164,7 @@ export function totalsLine(t: Totals) {
     .join(' · ')
 }
 
-const time = (at: number) => new Date(at).toLocaleTimeString()
+const time = (at: number) => new Date(at).toLocaleTimeString(locale)
 
 /** Frames since the sample before; its totals when there is none, or the
  * element started over (a new load). */

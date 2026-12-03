@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Dialog } from '../../shared/Dialog'
+import { t } from '../../shared/i18n'
 
 export type Choice = { id: string; text: string }
 
@@ -18,7 +19,7 @@ export function Picker({
   pick: (id: string) => void
 }) {
   const [open, setOpen] = useState(false)
-  const text = choices.find((c) => c.id === current)?.text ?? 'None'
+  const text = choices.find((c) => c.id === current)?.text ?? t('settings.none')
   return (
     <div className="setting">
       {label}

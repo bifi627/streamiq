@@ -41,6 +41,15 @@ export function Settings() {
     <section className="settings" onKeyDown={arrowFocus}>
       <PageBar title={t('settings.title')} />
       <Switches />
+      {/* Its own card on top: found without reading the rest. */}
+      <div className="card">
+        <ul className="rows">
+          <li>
+            <LanguagePicker />
+            <p className="muted">{t('settings.languageHint')}</p>
+          </li>
+        </ul>
+      </div>
       <ul className="card categories">
         <li className="no-tv">
           <Link to="/settings/households">
@@ -72,10 +81,6 @@ export function Settings() {
           </Link>
         </li>
         <Category name={t('settings.display')}>
-          <li>
-            <LanguagePicker />
-            <p className="muted">{t('settings.languageHint')}</p>
-          </li>
           <li>
             <TvToggle />
             <p className="muted">{t('settings.tvHint')}</p>

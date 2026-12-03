@@ -74,15 +74,15 @@ test('language: Deutsch on the sign-in page, then in Settings; English back @she
   ).toBeVisible()
 
   const p = await signedIn(browser, '/settings')
-  await openCategory(p, 'Display')
   await pickLanguage(p, 'Language: Automatic (browser)', 'Deutsch')
   await expect(p.locator('html')).toHaveAttribute('lang', 'de')
   await expect(p.getByRole('heading', { level: 1 })).toHaveText('Einstellungen')
   await expect(
     p.getByRole('navigation', { name: 'Hauptmenü' }).getByRole('link'),
   ).toHaveText(['Gateways', 'Mediathek', 'Einstellungen'])
-  await openCategory(p, 'Anzeige')
   await expect(p.getByText('Nur dieses Gerät. Eine Änderung')).toBeVisible()
+  await openCategory(p, 'Netzwerk')
+  await expect(p.getByLabel('Fremdes Netzwerk')).toBeVisible()
   await pickLanguage(p, 'Sprache: Deutsch', 'English')
   await expect(p.locator('html')).toHaveAttribute('lang', 'en')
   await expect(p.getByRole('heading', { level: 1 })).toHaveText('Settings')

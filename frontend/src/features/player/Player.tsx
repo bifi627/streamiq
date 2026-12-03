@@ -66,7 +66,11 @@ export function Player({
   const playNext = next && onNext && (() => onNext(next))
   const end = useNextCard(itemId, next && episodeLine(next), playNext, onEnded)
   const report = useReport(pc)
-  const art = useArt(item && primary(item), ART_WIDTH, !!item)
+  const art = useArt(
+    item && primary(item),
+    ART_WIDTH,
+    !!item && 'mediaSession' in navigator, // only the OS controls show it
+  )
   const stateRef = useScreenNext(onState, remote, next?.Id, end)
 
   // A new pc (the tunnel was replaced) keeps the engine: it reloads.

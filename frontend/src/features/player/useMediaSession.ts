@@ -13,8 +13,11 @@ import type { Ui } from './handlers'
 const ms = () =>
   typeof navigator !== 'undefined' ? navigator.mediaSession : undefined
 
+// `playing`/`waiting`: a stall mid-play would leave the OS clock running ahead.
 const POSITION_EVENTS = [
   'play',
+  'playing',
+  'waiting',
   'pause',
   'seeked',
   'ratechange',
@@ -78,6 +81,10 @@ export function useMediaSession(
       }
     }
     POSITION_EVENTS.forEach((n) => v.addEventListener(n, sync))
-    return () => POSITION_EVENTS.forEach((n) => v.removeEventListener(n, sync))
+    return () => {
+      POSITION_EVENTS.forEach((n) => v.removeEventListener(n, sync))
+      s.playbackState = 'none'
+      s.setPositionState?.()
+    }
   }, [video])
 }

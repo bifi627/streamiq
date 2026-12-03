@@ -91,7 +91,7 @@ test('no mediaSession (webOS): nothing throws', () => {
   bindMeta(undefined, { title: 't' })()
 })
 
-test('metadata is set, then cleared with the play state', () => {
+test('metadata is set, then cleared; the play state is not its', () => {
   class MM {
     init: MediaMetadataInit
     constructor(init: MediaMetadataInit) {
@@ -117,7 +117,7 @@ test('metadata is set, then cleared with the play state', () => {
     })
     clear()
     assert.equal(ms.metadata, null)
-    assert.equal(ms.playbackState, 'none')
+    assert.equal(ms.playbackState, 'playing') // new artwork mid-play: the play state stays
   } finally {
     delete g.MediaMetadata
   }

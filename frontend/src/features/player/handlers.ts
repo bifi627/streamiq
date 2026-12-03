@@ -19,7 +19,7 @@ const toggle = (v: HTMLVideoElement) =>
           (e) => e.name !== 'AbortError' && event(`player: play failed: ${e}`),
         ) // AbortError: a pause came first
     : v.pause()
-export const seekTo = (v: HTMLVideoElement, t: number) => {
+const seekTo = (v: HTMLVideoElement, t: number) => {
   v.currentTime = t
   return t
 }

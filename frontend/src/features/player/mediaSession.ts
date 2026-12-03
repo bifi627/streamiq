@@ -74,7 +74,6 @@ export function bindMeta(ms: MediaSession | undefined, m: Meta | null) {
     })
   return () => {
     ms.metadata = null
-    ms.playbackState = 'none'
   }
 }
 

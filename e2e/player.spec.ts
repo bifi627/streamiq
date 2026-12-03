@@ -284,6 +284,7 @@ test('OS media controls (#1121): title + artwork, its buttons run the bar handle
   await expect.poll(paused).toBe(false)
   await exitInline(page)
   await expect.poll(meta).toBeNull()
+  expect(await state()).toBe('none')
   expect(
     await page.evaluate(() =>
       Object.values(

@@ -299,6 +299,8 @@ export const de: Messages = {
     'Fremdes Netzwerk ist auf diesem Gerät an, daher läuft der Stream über ein verschlüsseltes Relay über TLS (443), das ihn nicht sehen kann, und dieses Netzwerk sieht die Adresse deines Zuhauses nicht{relayed} · abschalten unter Einstellungen → Netzwerk → Fremdes Netzwerk',
   'route.relayedMb': ' · {mb} MB über Relay',
 
+  'screen.back10': '−10 s',
+  'screen.forward10': '+10 s',
   'screen.title': 'Bildschirm',
   'screen.named': 'Bildschirm: {name}',
   'screen.ended': 'Bildschirmmodus beendet ({why}).',

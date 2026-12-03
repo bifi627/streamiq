@@ -174,7 +174,11 @@ export function NoHousehold({ tv }: { tv: boolean }) {
       {tv ? (
         <p className="muted">
           {tNodes('household.noneTvStart', {
-            url: <b key="url">{location.origin}/settings/households</b>,
+            url: (
+              <b key="url">
+                {new URL('/settings/households', location.origin).href}
+              </b>
+            ),
           })}
         </p>
       ) : (

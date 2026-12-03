@@ -415,7 +415,7 @@ function Playing({
       </small>
       <div className="remote-keys">
         <button type="button" onClick={() => seek(shown - 10)}>
-          −10 s
+          {t('screen.back10')}
         </button>
         <button
           type="button"
@@ -426,7 +426,7 @@ function Playing({
           <Icon d={st.paused ? ICON.play : ICON.pause} />
         </button>
         <button type="button" onClick={() => seek(shown + 10)}>
-          +10 s
+          {t('screen.forward10')}
         </button>
       </div>
       <button

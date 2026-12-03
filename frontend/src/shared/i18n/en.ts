@@ -288,6 +288,8 @@ export const en = {
     "Untrusted network is on for this device, so the stream passes an encrypted relay over TLS (443) that can't see it, and this network can't see your home's address{relayed} · turn it off in Settings → Network → Untrusted network",
   'route.relayedMb': ' · {mb} MB relayed',
 
+  'screen.back10': '−10 s',
+  'screen.forward10': '+10 s',
   'screen.title': 'Screen',
   'screen.named': 'Screen: {name}',
   'screen.ended': 'Screen mode ended ({why}).',

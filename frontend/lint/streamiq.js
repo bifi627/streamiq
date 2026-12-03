@@ -246,6 +246,66 @@ const noLowValueComments = {
   },
 }
 
+const LETTER = /\p{L}/u
+const TEXT_ATTRIBUTES = new Set(['title', 'aria-label', 'placeholder', 'alt'])
+// commands and file names stay verbatim
+const VERBATIM = new Set(['code', 'kbd'])
+
+const insideVerbatim = (node) => {
+  for (let n = node.parent; n; n = n.parent)
+    if (n.type === 'JSXElement' && VERBATIM.has(n.openingElement.name.name))
+      return true
+  return false
+}
+
+// The string parts an expression renders as is: a literal, a template's fixed text,
+// either branch of `?:`, the right of `&&` / `||` / `??`. Call arguments are not
+// text (t('a.key') is a key).
+const literalTexts = (n) => {
+  if (n?.type === 'Literal') return typeof n.value === 'string' ? [n.value] : []
+  if (n?.type === 'TemplateLiteral') return n.quasis.map((q) => q.value.cooked)
+  if (n?.type === 'ConditionalExpression')
+    return [...literalTexts(n.consequent), ...literalTexts(n.alternate)]
+  if (n?.type === 'LogicalExpression') return literalTexts(n.right)
+  if (n?.type === 'JSXExpressionContainer') return literalTexts(n.expression)
+  return []
+}
+const hasText = (n) => literalTexts(n).some((s) => LETTER.test(s))
+
+const noInlineUiText = {
+  meta: { type: 'problem' },
+  create(context) {
+    const report = (node) =>
+      context.report({
+        node,
+        message:
+          'UI text goes through t() / tn() (shared/i18n.ts) so it reaches German too.',
+      })
+    return {
+      JSXText(node) {
+        if (LETTER.test(node.value) && !insideVerbatim(node)) report(node)
+      },
+      JSXExpressionContainer(node) {
+        const parent = node.parent?.type
+        if (
+          (parent === 'JSXElement' || parent === 'JSXFragment') &&
+          hasText(node.expression) &&
+          !insideVerbatim(node)
+        )
+          report(node)
+      },
+      JSXAttribute(node) {
+        if (
+          TEXT_ATTRIBUTES.has(node.name.name) &&
+          hasText(node.value) &&
+          !insideVerbatim(node)
+        )
+          report(node)
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: 'streamiq' },
   rules: {
@@ -254,5 +314,6 @@ export default {
     'no-literal-email': noLiteralEmail,
     'no-hardcoded-locale': noHardcodedLocale,
     'no-low-value-comments': noLowValueComments,
+    'no-inline-ui-text': noInlineUiText,
   },
 }

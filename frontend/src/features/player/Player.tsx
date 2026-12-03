@@ -21,8 +21,6 @@ import { STALL_EVENTS, stalls } from './stall'
 import { useReport } from './useReport'
 import { metaOf } from './mediaSession'
 
-const ART_WIDTH = 512 // the OS media controls' artwork
-
 // oxlint-disable-next-line complexity -- render branching
 export function Player({
   pc,
@@ -66,11 +64,7 @@ export function Player({
   const playNext = next && onNext && (() => onNext(next))
   const end = useNextCard(itemId, next && episodeLine(next), playNext, onEnded)
   const report = useReport(pc)
-  const art = useArt(
-    item && primary(item),
-    ART_WIDTH,
-    !!item && 'mediaSession' in navigator, // only the OS controls show it
-  )
+  const meta = useMeta(item)
   const stateRef = useScreenNext(onState, remote, next?.Id, end)
 
   // A new pc (the tunnel was replaced) keeps the engine: it reloads.
@@ -149,7 +143,7 @@ export function Player({
         onBack={() => onExit(item)}
         inline={inline}
         onNext={playNext}
-        meta={item ? metaOf(item, art.data) : undefined}
+        meta={meta}
         top={
           <>
             <hgroup className="now">
@@ -186,6 +180,18 @@ export function Player({
       )}
     </div>
   )
+}
+
+const ART_WIDTH = 512
+
+/** What the OS media controls show: title + artwork (fetched only for them). */
+function useMeta(item: Item | null) {
+  const art = useArt(
+    item && primary(item),
+    ART_WIDTH,
+    !!item && 'mediaSession' in navigator,
+  )
+  return item ? metaOf(item, art.data) : undefined
 }
 
 /** Whether the picture is waiting for data (stall.ts). */

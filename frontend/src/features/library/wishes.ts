@@ -9,6 +9,7 @@ import {
   WishesPath,
   type Wish,
 } from '../../generated/wishes.ts'
+import { t } from '../../shared/i18n.ts'
 
 export type { Wish }
 export const WISHES = WishesPath
@@ -50,18 +51,26 @@ export const answered = (
   )
 
 export const stateLabel = (state: string) =>
-  state === Done ? 'Done' : state === Declined ? 'Declined' : 'Open'
+  t(
+    state === Done
+      ? 'wishes.done'
+      : state === Declined
+        ? 'wishes.declined'
+        : 'wishes.open',
+  )
 
 /** Home's line for an answered wish. */
 export const answerLine = (w: Wish) =>
-  `“${w.text}” is ${w.state === Done ? 'done' : 'declined'}`
+  t(w.state === Done ? 'wishes.answerDone' : 'wishes.answerDeclined', {
+    text: w.text,
+  })
 
 /** The add field's text to send, or why not. */
 export function wishText(input: string): { text: string } | { error: string } {
   const text = input.trim()
-  if (!text) return { error: 'Type what you wish for.' }
+  if (!text) return { error: t('wishes.empty') }
   if ([...text].length > MaxText)
-    return { error: `A wish is at most ${MaxText} characters.` }
+    return { error: t('wishes.tooLong', { n: MaxText }) }
   return { text }
 }
 

@@ -20,6 +20,7 @@ import {
   type Entry,
   type View,
 } from './views'
+import { t } from '../../shared/i18n'
 
 async function load(pc: RTCPeerConnection) {
   const views = await tunnelJson<View[]>(pc, VIEWS)
@@ -46,7 +47,7 @@ export function WatchHistory() {
   }, [pc])
   return (
     <>
-      <PageBar title="Watch history" onBack={back} />
+      <PageBar title={t('library.watchHistory')} onBack={back} />
       <Entries list={list} />
     </>
   )
@@ -62,11 +63,21 @@ function Entries({ list }: { list: Entry[] | AppError | null }) {
   }, [list])
   if (list instanceof AppError) return <p role="alert">{viewsMessage(list)}</p>
   if (!list)
-    return <div className="ph poster" role="status" aria-label="Loading" />
+    return (
+      <div
+        className="ph poster"
+        role="status"
+        aria-label={t('library.loading')}
+      />
+    )
   if (!list.length)
-    return <State icon="empty" title="Nothing watched here yet." />
+    return <State icon="empty" title={t('library.nothingWatched')} />
   return (
-    <ul ref={box} className="poster-grid" aria-label="Watch history">
+    <ul
+      ref={box}
+      className="poster-grid"
+      aria-label={t('library.watchHistory')}
+    >
       {list.map(({ view, item }, n) => (
         <PosterTile
           key={n}

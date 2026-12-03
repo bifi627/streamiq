@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { arrowFocus } from '../../shared/focus'
 import { setTv, tvOn } from '../../shared/settings'
+import { t } from '../../shared/i18n'
 
 /** The TV-mode checkbox, on the sign-in page and in Settings: both read the
  * stored value on mount, so a change in one shows in the other. */
@@ -16,7 +17,7 @@ export function TvToggle() {
           setOn(e.target.checked)
         }}
       />{' '}
-      TV mode
+      {t('tv.mode')}
     </label>
   )
 }
@@ -30,21 +31,18 @@ export function TvAsk({ done }: { done: () => void }) {
   }
   return (
     <main className="signin" onKeyDown={arrowFocus}>
-      <h1>Looks like a TV — use TV mode?</h1>
-      <p className="muted">
-        Larger text and a margin for TVs that crop the picture edges. You can
-        change it later in Settings.
-      </p>
+      <h1>{t('tv.askTitle')}</h1>
+      <p className="muted">{t('tv.askText')}</p>
       <button
         type="button"
         className="primary wide"
         autoFocus
         onClick={() => answer(true)}
       >
-        Yes
+        {t('tv.yes')}
       </button>
       <button type="button" className="wide" onClick={() => answer(false)}>
-        No
+        {t('tv.no')}
       </button>
     </main>
   )

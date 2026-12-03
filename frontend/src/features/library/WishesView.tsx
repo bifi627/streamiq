@@ -33,7 +33,7 @@ import {
   wishesOn,
   type Wish,
 } from './wishes'
-import { locale } from '../../shared/i18n'
+import { locale, t } from '../../shared/i18n'
 
 const useWishes = () => useTunnelQuery<Wish[]>(WISHES)
 
@@ -74,9 +74,9 @@ export function WishesButton({
       type="button"
       className="icon-btn wishes-btn"
       aria-label={
-        count ? `Wishes, ${count.toLocaleString(locale)} open` : 'Wishes'
+        count ? t('wishes.withOpen', { n: count }) : t('wishes.wishes')
       }
-      title="Wishes"
+      title={t('wishes.wishes')}
       aria-expanded={open}
       onClick={onToggle}
     >
@@ -109,7 +109,7 @@ export function WishFor({ term }: { term: string }) {
   return (
     <div className="state-actions">
       <button type="button" disabled={busy} onClick={() => void wish()}>
-        Wish for “{term}”
+        {t('wishes.wishFor', { term })}
       </button>
       {msg && (
         <p className="error" role="alert">
@@ -130,11 +130,17 @@ export function WishesView() {
   const tv = tvOn()
   if (all.error && !all.data) return <ErrorView error={toAppError(all.error)} />
   if (!all.data)
-    return <div className="ph ph-line" role="status" aria-label="Loading" />
+    return (
+      <div
+        className="ph ph-line"
+        role="status"
+        aria-label={t('library.loading')}
+      />
+    )
   return (
-    <section className="wishes" aria-label="Wishes">
+    <section className="wishes" aria-label={t('wishes.wishes')}>
       {!tv && <AddWish />}
-      {!all.data.length && <State icon="empty" title="No wishes yet." />}
+      {!all.data.length && <State icon="empty" title={t('wishes.none')} />}
       <ul>
         {sortWishes(all.data).map((w) => (
           <WishRow
@@ -172,13 +178,13 @@ function AddWish() {
   return (
     <form onSubmit={(e) => void add(e)}>
       <input
-        aria-label="Wish for a title"
-        placeholder="A movie or show you'd like"
+        aria-label={t('wishes.inputLabel')}
+        placeholder={t('wishes.placeholder')}
         value={input}
         onChange={(e) => setInput(e.target.value)}
       />
       <button type="submit" disabled={busy}>
-        Wish
+        {t('wishes.wish')}
       </button>
       {msg && (
         <p className="error" role="alert">
@@ -229,26 +235,26 @@ function WishRow({
           {can.answer && (
             <>
               <input
-                aria-label={`Note on ${wish.text}`}
-                placeholder="Note (optional)"
+                aria-label={t('wishes.noteOn', { text: wish.text })}
+                placeholder={t('wishes.note')}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
               />
               <button type="button" disabled={busy} onClick={() => set(Done)}>
-                Done
+                {t('wishes.done')}
               </button>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => set(Declined)}
               >
-                Decline
+                {t('wishes.decline')}
               </button>
             </>
           )}
           {can.reopen && (
             <button type="button" disabled={busy} onClick={() => set(Open)}>
-              Reopen
+              {t('wishes.reopen')}
             </button>
           )}
           {can.remove && (
@@ -257,7 +263,7 @@ function WishRow({
               disabled={busy}
               onClick={() => void run('DELETE')}
             >
-              {admin ? 'Delete' : 'Withdraw'}
+              {t(admin ? 'wishes.delete' : 'wishes.withdraw')}
             </button>
           )}
         </p>
@@ -297,7 +303,7 @@ export function WishNews() {
     )
   }
   return (
-    <ul className="wish-news" aria-label="Answered wishes">
+    <ul className="wish-news" aria-label={t('wishes.answered')}>
       {lines.map((w) => (
         <li key={w.id}>
           <span>
@@ -305,7 +311,7 @@ export function WishNews() {
             {w.note && <span className="muted"> · {w.note}</span>}
           </span>
           <button type="button" onClick={() => hide(answerKey(w))}>
-            Dismiss
+            {t('wishes.dismiss')}
           </button>
         </li>
       ))}

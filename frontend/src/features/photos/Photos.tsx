@@ -31,6 +31,7 @@ import {
   swipe,
   viewerKey,
 } from './gallery'
+import { t } from '../../shared/i18n'
 
 type Views = { Items: Item[] }
 
@@ -42,10 +43,10 @@ export function PhotosHome({ view }: { view?: string }) {
   if (q.error && !q.data) return <ErrorView error={toAppError(q.error)} focus />
   return (
     <>
-      <PageBar title="Photos" />
+      <PageBar title={t('nav.photos')} />
       {!!favorites.length && (
         <section className="shelf photo-shelf">
-          <h2>Favorites</h2>
+          <h2>{t('library.favorites')}</h2>
           <ul>
             {favorites.map((i) => (
               <PhotoTile key={i.Id} item={i} onOpen={() => viewer.open(i.Id)} />
@@ -78,13 +79,13 @@ function Libraries({ libs, heading }: { libs?: Item[]; heading: boolean }) {
     return (
       <State
         icon="empty"
-        title="No photo libraries on this gateway."
-        text="Add a “Home videos and photos” library in Jellyfin."
+        title={t('photos.noLibraries')}
+        text={t('photos.addLibrary')}
       />
     )
   return (
     <>
-      {heading && <h2>Libraries</h2>}
+      {heading && <h2>{t('photos.libraries')}</h2>}
       <ul className="photo-grid">
         {libs.map((l) => (
           <FolderTile key={l.Id} item={l} onOpen={open} />
@@ -219,7 +220,7 @@ function Pages({
       <GridPlaceholder />
     )
   const { items, tail } = listed
-  if (!items.length) return <State icon="empty" title="No photos here." />
+  if (!items.length) return <State icon="empty" title={t('photos.none')} />
   return (
     <>
       <ul className="photo-grid">
@@ -308,7 +309,7 @@ function FolderTile({
 
 function GridPlaceholder() {
   return (
-    <ul className="photo-grid" role="status" aria-label="Loading">
+    <ul className="photo-grid" role="status" aria-label={t('library.loading')}>
       {[0, 1, 2, 3, 4, 5].map((n) => (
         <li key={n}>
           <span className="photo-box ph" />
@@ -370,7 +371,7 @@ function Viewer({
       className="viewer"
       role="dialog"
       aria-modal="true"
-      aria-label={name || 'Photo'}
+      aria-label={name || t('photos.photo')}
       tabIndex={-1}
       // A click (the heart's too) leaves focus here: the heart remounts once
       // its saved value comes back (Favorite.tsx) and would drop it to <body>.
@@ -396,10 +397,10 @@ function Viewer({
       }}
     >
       {art.data && <img src={art.data} alt={name} />}
-      {failed && <p className="viewer-msg">This photo couldn’t be loaded.</p>}
+      {failed && <p className="viewer-msg">{t('photos.failed')}</p>}
       {!art.data && !failed && (
         <p className="viewer-msg" role="status">
-          Loading…
+          {t('photos.loading')}
         </p>
       )}
       <p className="viewer-caption">{name}</p>
@@ -407,7 +408,7 @@ function Viewer({
       <button
         type="button"
         className="viewer-btn viewer-prev"
-        aria-label="Previous photo"
+        aria-label={t('photos.previous')}
         tabIndex={-1}
         onClick={() => onMove(-1)}
       >
@@ -416,7 +417,7 @@ function Viewer({
       <button
         type="button"
         className="viewer-btn viewer-next"
-        aria-label="Next photo"
+        aria-label={t('photos.next')}
         tabIndex={-1}
         onClick={() => onMove(1)}
       >
@@ -425,7 +426,7 @@ function Viewer({
       <button
         type="button"
         className="viewer-btn viewer-close"
-        aria-label="Close"
+        aria-label={t('photos.close')}
         onClick={onClose}
       >
         ×

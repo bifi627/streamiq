@@ -1,5 +1,6 @@
 // Library search's decisions (LibraryHome.tsx).
 import { years, type Item } from './items.ts'
+import { t } from '../../shared/i18n.ts'
 
 /** The term to search for, or null: under 2 characters lists too much. */
 export function searchTerm(text: string | undefined) {
@@ -8,9 +9,9 @@ export function searchTerm(text: string | undefined) {
 }
 
 const KINDS = [
-  ['Movie', 'Movies'],
-  ['Series', 'Shows'],
-  ['Episode', 'Episodes'],
+  ['Movie', t('library.movies')],
+  ['Series', t('library.shows')],
+  ['Episode', t('library.episodes')],
 ] as const
 
 /** The results by type, in that order; a type without matches is left out. */
@@ -32,7 +33,8 @@ export const resultLine = (i: Item) =>
   i.Type === 'Episode'
     ? [
         i.SeriesName,
-        i.ParentIndexNumber != null && `Season ${i.ParentIndexNumber}`,
+        i.ParentIndexNumber != null &&
+          t('library.season', { n: i.ParentIndexNumber }),
       ]
         .filter(Boolean)
         .join(' · ')

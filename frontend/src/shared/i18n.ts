@@ -26,6 +26,7 @@ type Key = {
   [K in keyof Messages]: Messages[K] extends string ? K : never
 }[keyof Messages]
 type PluralKey = Exclude<keyof Messages, Key>
+export type { Key as MessageKey }
 
 const primary = (tag: string) => tag.split('-')[0].toLowerCase()
 

@@ -7,6 +7,7 @@ import { useTunnel } from './art'
 import { favorable, flipFavorite } from './heart'
 import type { Item } from './items'
 import * as jf from './jellyfin'
+import { t } from '../../shared/i18n'
 
 /** Movies, series and photos only; keyed by the saved value too, so a refetch that
  * brings another device's change resets it. */
@@ -53,7 +54,7 @@ function Heart({ item }: { item: Item }) {
         <svg aria-hidden="true" viewBox="0 0 24 24">
           <path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.8 1.2 5.3 3 1.5-1.8 3.1-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" />
         </svg>
-        Favorite
+        {t('library.favorite')}
       </button>
       {msg && (
         <p className="error" role="alert">

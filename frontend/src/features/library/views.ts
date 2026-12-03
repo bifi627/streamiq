@@ -3,7 +3,7 @@
 import { describe, type AppError } from '../../shared/errors.ts'
 import { ViewsPath, type View } from '../../generated/history.ts'
 import type { Item } from './items.ts'
-import { locale } from '../../shared/i18n.ts'
+import { locale, t, tn } from '../../shared/i18n.ts'
 
 export type { View }
 export const VIEWS = ViewsPath
@@ -52,11 +52,9 @@ export const itemViews = (itemId: string) =>
 export function viewCount(views: View[] | undefined, itemId: string) {
   const n = views?.filter((v) => v.itemId === itemId).length ?? 0
   if (n === 0) return ''
-  return n === 1 ? 'Watched once' : `Watched ${n.toLocaleString(locale)} times`
+  return tn('library.watchedTimes', n)
 }
 
 // A gateway older than GET /streamiq/views answers 404.
 export const viewsMessage = (e: AppError) =>
-  e.context.status === 404
-    ? 'This gateway is too old to keep a watch history: update it.'
-    : describe(e).message
+  e.context.status === 404 ? t('library.historyTooOld') : describe(e).message

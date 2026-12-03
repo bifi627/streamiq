@@ -95,6 +95,8 @@ func (b *Broker) serveGateway(ctx context.Context, me *link, hash string) {
 			}
 		case (t == "answer" || t == "ice" || t == "error") && accepted:
 			b.relayToBrowser(me, t, m)
+		case t == "erased" && accepted && id(m, "user") != "":
+			b.tenant(ctx, me.tenant, `DELETE FROM erasures WHERE gateway_id = $1 AND user_id = $2`, me.gateID, id(m, "user"))
 		}
 	}
 }
@@ -124,22 +126,34 @@ func (b *Broker) relayToBrowser(me *link, t string, m Fields) {
 	}
 }
 
-// beat stores a heartbeat; false = the credential was revoked. Matching the hash, not
-// just the id: a socket that authenticated just before a revoke is closed at its next
-// heartbeat.
+// beat stores a heartbeat and sends the gateway its pending erasures; false = the
+// credential was revoked. Matching the hash, not just the id: a socket that authenticated
+// just before a revoke is closed at its next heartbeat.
 func (b *Broker) beat(ctx context.Context, me *link, hash string, m Fields) bool {
 	h := parseHeartbeat(m)
 	live := true
+	var erase []string
 	err := b.DB.InTenant(ctx, me.tenant, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `UPDATE gateways SET last_seen_at = now(), lan_url = $3, version = $4,
 			protocol = $5, update = $6, name = coalesce($7, name), relay_off = $8
 			WHERE id = $1 AND credential_hash = $2`,
 			me.gateID, hash, h.LanURL, h.Version, h.Protocol, h.Update, h.Name, h.RelayOff)
 		live = err != nil || tag.RowsAffected() > 0 // a failed write isn't a revoke
+		if err != nil || !live {
+			return err
+		}
+		rows, err := tx.Query(ctx, `SELECT user_id::text FROM erasures WHERE gateway_id = $1`, me.gateID)
+		if err == nil {
+			erase, err = pgx.CollectRows(rows, pgx.RowTo[string])
+		}
 		return err
 	})
 	if err != nil {
 		log.Printf("broker: gateway %s: heartbeat not stored: %v", me.gateID, err)
+	}
+	// ponytail: resent every heartbeat (30 s) until acknowledged; an older gateway ignores it.
+	for _, u := range erase {
+		send(me.conn, protocol.Erase{Type: "erase", User: u})
 	}
 	return live
 }

@@ -181,3 +181,23 @@ func TestSweepRemovesWishesClosedForKeep(t *testing.T) {
 		t.Errorf("after a restart: %+v", got)
 	}
 }
+
+// A deleted account's wishes go, on disk too; the others' stay.
+func TestEraseDropsTheUsersWishes(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt := tunnel.NewRouter()
+	s.Register(rt)
+	add(t, rt, member, "Alien")
+	add(t, rt, other, "Heat")
+	add(t, rt, member, "Ran")
+	if err := s.Erase(member.User); err != nil {
+		t.Fatal(err)
+	}
+	if got := list(t, load(t, dir), admin); len(got) != 1 || got[0].UserID != other.User {
+		t.Fatalf("%+v", got)
+	}
+}

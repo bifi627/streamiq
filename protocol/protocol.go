@@ -63,6 +63,12 @@ type Heartbeat struct {
 	RelayOff bool   `json:"relayOff,omitempty"` // direct connections only: the broker mints no TURN credential
 }
 
+// Erase is the broker's "account User deleted" to a gateway, until it answers erased.
+type Erase struct {
+	Type string `json:"type" tstype:"'erase' | 'erased'"`
+	User string `json:"user"`
+}
+
 // Auth is the browser's first message on /api/broker/ws.
 type Auth struct {
 	Type  string `json:"type"  tstype:"'auth'"`

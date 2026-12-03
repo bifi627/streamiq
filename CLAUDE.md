@@ -234,7 +234,8 @@ Railway dev instance); unset → compose Postgres. Copy `.env.example` only to o
 - **No PII in our DB** (email, name, photo, IPs): Firebase owns profile data, we keep only the
   pseudonymous `firebase_uid`. Account deletion stays "Firebase delete + `DELETE` the users row
   (cascades its memberships) + every household left without members" (every tenant-owned FK
-  cascades from the tenant row). Rationale: #65, #92.
+  cascades from the tenant row), and the erasure on its households' gateways (#1132).
+  Rationale: #65, #92.
 - **CRUD stays boring**: plain SQL on pgx, no ORM, no repository ceremony (SQL shape:
   `api/internal/db/sqlsource_test.go`). The cleverness budget goes to tunnel/signaling/gateway
   only. The owner works ponytail-style: laziest solution that works, stdlib first, shortest diff.

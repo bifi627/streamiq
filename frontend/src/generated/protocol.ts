@@ -79,6 +79,13 @@ export interface Heartbeat {
   relayOff?: boolean; // direct connections only: the broker mints no TURN credential
 }
 /**
+ * Erase is the broker's "account User deleted" to a gateway, until it answers erased.
+ */
+export interface Erase {
+  type: 'erase' | 'erased';
+  user: string;
+}
+/**
  * Auth is the browser's first message on /api/broker/ws.
  */
 export interface Auth {

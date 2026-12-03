@@ -100,6 +100,9 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if m := regexp.MustCompile(`^/Users/(id-[^/]+)/(Password|Policy)$`).FindStringSubmatch(path); m != nil {
 		id, path = m[1], "/Users/{id}/"+m[2]
 	}
+	if m := regexp.MustCompile(`^/Users/(id-[^/]+)$`).FindStringSubmatch(path); m != nil {
+		id, path = m[1], "/Users/{id}"
+	}
 	if m := regexp.MustCompile(`^/Items/([^/]+)/Refresh$`).FindStringSubmatch(path); m != nil {
 		id, path = m[1], "/Items/{id}/Refresh"
 	}
@@ -196,6 +199,17 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}}
 		f.users[b.Name] = u
 		_ = json.NewEncoder(w).Encode(map[string]any{"Name": b.Name, "Id": u.id, "Policy": u.policy})
+	case "DELETE /Users/{id}":
+		u := byID()
+		if !admin || u == nil {
+			deny(404)
+			return
+		}
+		for n, v := range f.users {
+			if v == u {
+				delete(f.users, n)
+			}
+		}
 	case "POST /Users/{id}/Password":
 		var b struct{ NewPw string }
 		if err := json.NewDecoder(r.Body).Decode(&b); err != nil {

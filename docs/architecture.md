@@ -102,7 +102,11 @@ is not a status log: open work lives in `gh issue list`, history in git.
   user is the last member of (their gateways' sockets close), their pending invites and
   the `users` row. The Firebase account is deleted inside that transaction, before its
   commit: a failed commit leaves the row for a retry, never a Firebase account without one.
-  The browser then signs out. Data on the gateways stays (#1132).
+  The browser then signs out. The gateways of the households the user stays in until
+  the end get an `erasures` row each (`0016_erasures.sql`): the broker sends it with every
+  heartbeat until the gateway answers `erased` (docs/protocol.md), once it has dropped that
+  user's watch history, problem reports, wishes and Jellyfin viewer and blanked their
+  `userId` on its tunnel lines (#1132). Tags carry no user; paired client keys no user either.
 - Tests: the Go API's (above), real emulator tokens through the prod verify path.
 
 ## Gateway onboarding and pairing

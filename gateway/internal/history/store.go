@@ -5,6 +5,7 @@ package history
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -12,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"streamiq/gateway/internal/atomicfile"
 )
 
 // Dir is the history's directory in the state dir; backup and restore carry it.
@@ -124,6 +127,41 @@ func Read[T any](s *Store) ([]T, error) {
 		}
 	}
 	return out, nil
+}
+
+// Rewrite keeps the records keep returns true for, as keep changed them, in every day
+// file; a file whose lines come out the same is left alone, a changed one is replaced
+// whole (atomicfile). Lines that don't decode go.
+func Rewrite[T any](s *Store, keep func(*T) bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	files, err := s.days()
+	if err != nil {
+		return err
+	}
+	for _, name := range files {
+		old, err := os.ReadFile(name)
+		if err != nil {
+			return err
+		}
+		rows, err := readFile[T](name, nil)
+		if err != nil {
+			return err
+		}
+		var out []byte
+		for _, r := range rows {
+			if keep(&r) {
+				b, _ := json.Marshal(r) // decoded from JSON: encodes again
+				out = append(append(out, b...), '\n')
+			}
+		}
+		if !bytes.Equal(out, old) {
+			if err := atomicfile.Write(name, out, 0o600); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func readFile[T any](name string, out []T) ([]T, error) {

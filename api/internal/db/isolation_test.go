@@ -29,6 +29,7 @@ var tenantOwned = []string{
 	"enrollment_tokens",
 	"invites",
 	"relay_usage",
+	"erasures",
 }
 
 // seed gives a new household one row in every tenant-owned table, as the owner.
@@ -60,6 +61,7 @@ func seed(t *testing.T) string {
 		h,
 		gw,
 	)
+	apitest.Exec(t, `INSERT INTO erasures (tenant_id, gateway_id, user_id) VALUES ($1, $2, uuidv7())`, h, gw)
 	return h
 }
 

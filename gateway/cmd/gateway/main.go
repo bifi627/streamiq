@@ -492,9 +492,11 @@ func enrollAndServe(ctx context.Context, stateDir, api, compose string, key *ecd
 			ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
 		log.Fatal(srv.ListenAndServe())
 	}()
+	handle := eraser(sess.Handle, views.Erase, reports.Erase, tunnels.Erase, wish.Erase,
+		func(user string) error { return setup.DeleteViewer(ctx, user) })
 	go forever(ctx, func(ctx context.Context) error {
 		newest := func() string { return *newer.Load() }
-		return onboarding.RunControl(ctx, api, st, lan, version, &lastBeat, newest, sess.Handle)
+		return onboarding.RunControl(ctx, api, st, lan, version, &lastBeat, newest, handle)
 	})
 }
 

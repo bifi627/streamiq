@@ -7,6 +7,7 @@ import {
   type JumpScare,
 } from './jumpscares.ts'
 import { clock } from '../library/items'
+import { t } from '../../shared/i18n'
 
 /** A tick per scare over the seek bar (its wrapper is position: relative). */
 export function JumpScareMarks({
@@ -57,12 +58,12 @@ export function JumpScares({
         <>
           <p className="jumpscare-hint">{jumpScareHint(list, pos)}</p>
           <details className="jumpscare-list">
-            <summary>All jump scares ({list.length})</summary>
+            <summary>{t('scares.all', { n: list.length })}</summary>
             <ol>
               {list.map((s, i) => (
                 <li key={i} className={s.at <= pos ? 'passed' : undefined}>
-                  {clock(s.at)} · {s.major ? 'major' : 'minor'}
-                  {s.at <= pos && ' · passed'}
+                  {clock(s.at)} · {t(s.major ? 'scares.major' : 'scares.minor')}
+                  {s.at <= pos && ` · ${t('scares.passed')}`}
                 </li>
               ))}
             </ol>
@@ -75,7 +76,7 @@ export function JumpScares({
         ref={file}
         type="file"
         hidden
-        aria-label="Jump scare file"
+        aria-label={t('scares.file')}
         onChange={(e) => {
           void load(e.target.files?.[0])
           e.target.value = '' // the same file again still fires change
@@ -86,7 +87,7 @@ export function JumpScares({
         className="secondary"
         onClick={() => file.current?.click()}
       >
-        Jump scares
+        {t('scares.button')}
       </button>
     </div>
   )

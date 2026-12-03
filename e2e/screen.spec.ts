@@ -1,7 +1,8 @@
 // Screen mode, on a paired browser with its own gateway
 // (fixtures.ts `paired`): the entry, Play on…, the phone remote's commands, two
 // phones, a dropped tunnel, jump scares (marks, hint, list), the remote button, the next-episode countdown (+ its mirror on the phone), closing, the D-pad after Leave. TV = the fixture's page; phones = more tabs of the same
-// paired browser (each its own tunnel session). Refusals, another user's screen
+// paired browser (each its own tunnel session); German: the waiting screen, the
+// TV's player bar and the remote read German. Refusals, another user's screen
 // and the relay between sessions are Go tests (screen/screen_test.go,
 // sessions_test.go); the TV mode toggle is shell.spec's, the player's own
 // controls player.spec's.
@@ -544,4 +545,36 @@ test('next episode (#1098): the TV counts down, the phone mirrors it; Play now, 
   ).toBeVisible() // its state arrived
   await expect(card).toHaveCount(0)
   await expect(mirror).toHaveCount(0)
+})
+
+test('German (#1142): the waiting screen, the player bar on the TV and the remote @player', async ({
+  paired,
+}) => {
+  const { page: tv } = paired
+  await openLibrary(tv)
+  await tv.evaluate(() =>
+    localStorage.setItem('streamiq.settings.language', 'de'),
+  )
+  await tv.goto(`${tv.url()}/screen`)
+  const waiting = tv.getByRole('heading', { name: /^Bildschirm: / })
+  await expect(waiting).toBeVisible()
+  const name = must(await waiting.textContent(), 'screen heading').replace(
+    'Bildschirm: ',
+    '',
+  )
+  await expect(tv.getByRole('button', { name: 'Verlassen' })).toBeVisible()
+  const phone = await phoneAt(tv)
+  await phone
+    .getByRole('combobox', { name: 'Abspielen auf…' })
+    .selectOption({ label: name })
+  await expect(
+    phone.getByRole('heading', { name: `Fernbedienung: ${name}` }),
+  ).toBeVisible()
+  await expect(tv.getByText('Vom Handy gesteuert')).toBeVisible()
+  // The bar may have hidden by now: its buttons are there either way.
+  for (const label of ['Wiedergabeoptionen', 'Lautstärke', 'Vollbild'])
+    await expect(tv.getByLabel(label, { exact: true })).toBeAttached()
+  await expect(phone.getByRole('slider', { name: 'Position' })).toBeVisible()
+  await expect(phone.getByRole('button', { name: 'Stopp' })).toBeVisible()
+  await expect(phone.getByRole('button', { name: 'Jump Scares' })).toBeVisible()
 })

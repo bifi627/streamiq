@@ -1,6 +1,7 @@
 // Jump scares: the times of an item's scares, read from a
 // whenjumpscare.com .srt on the phone and kept in this browser only.
 import { clock } from '../library/items.ts'
+import { t } from '../../shared/i18n.ts'
 
 export type JumpScare = { at: number; major: boolean } // at: seconds
 
@@ -29,8 +30,10 @@ export const nextJumpScare = (list: JumpScare[], pos: number) =>
 /** The remote's line for the scare after pos. */
 export function jumpScareHint(list: JumpScare[], pos: number) {
   const next = nextJumpScare(list, pos)
-  if (!next) return 'No more jump scares'
-  return `Next jump scare in ${clock(next.at - pos)} (${next.major ? 'major' : 'minor'})`
+  if (!next) return t('scares.noMore')
+  return t(next.major ? 'scares.nextMajor' : 'scares.nextMinor', {
+    time: clock(next.at - pos),
+  })
 }
 
 const key = (itemId: string) => `streamiq:jumpscares:${itemId}`
@@ -73,7 +76,7 @@ export function importJumpScares(
   store = browser,
 ): { list?: JumpScare[]; msg: string } {
   const list = parseJumpScares(srt)
-  if (!list.length) return { msg: 'No jump scares found in this file' }
+  if (!list.length) return { msg: t('scares.noneInFile') }
   const saved = saveJumpScares(itemId, list, store)
-  return { list, msg: saved ? '' : "Couldn't save on this device" }
+  return { list, msg: saved ? '' : t('scares.notSaved') }
 }

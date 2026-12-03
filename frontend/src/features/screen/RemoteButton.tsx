@@ -5,6 +5,7 @@ import { useTunnel } from '../library/art'
 import { useOpenScreens } from '../library/queries'
 import { tvOn } from '../../shared/settings'
 import { playingScreens } from './remote'
+import { t } from '../../shared/i18n'
 
 export function RemoteButton() {
   const { gatewayId, pc } = useTunnel()
@@ -26,7 +27,7 @@ export function RemoteButton() {
     </svg>
   )
   if (playing.length === 1) {
-    const label = `Remote: ${playing[0].name}`
+    const label = t('screen.remoteOf', { name: playing[0].name })
     return (
       <button
         type="button"
@@ -43,13 +44,13 @@ export function RemoteButton() {
     <span className="icon-btn remote-btn">
       {icon}
       <select
-        aria-label="Remote"
-        title="Remote"
+        aria-label={t('screen.remote')}
+        title={t('screen.remote')}
         value=""
         onChange={(e) => open(e.target.value)}
       >
         <option value="" disabled>
-          Remote
+          {t('screen.remote')}
         </option>
         {playing.map((s) => (
           <option key={s.id} value={s.id}>

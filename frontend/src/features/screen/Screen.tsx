@@ -41,6 +41,7 @@ import { backdrop, primary, useTunnel, useTunnelQuery } from '../library/art'
 import { useOpenScreens, useScreens } from '../library/queries'
 import { tvOn } from '../../shared/settings'
 import { Artwork } from '../library/Home'
+import { t } from '../../shared/i18n'
 
 type Play = { itemId: string; startTicks?: number; n: number }
 /** The next play: n is its Player's key, so even the same item gets a new one. */
@@ -171,17 +172,18 @@ export function ScreenPage() {
   }, [pc])
   return (
     <>
-      <PageBar title="Screen" onBack={leave} />
+      <PageBar title={t('screen.title')} onBack={leave} />
       {ended && (
         <p role="alert">
-          Screen mode ended ({ended}).{' '}
-          <Link to="/gateways">Back to your gateways</Link> and open it again.
+          {t('screen.ended', { why: ended })}{' '}
+          <Link to="/gateways">{t('screen.backToGateways')}</Link>{' '}
+          {t('screen.openAgain')}
         </p>
       )}
       {play ? (
         <>
           <p className="muted">
-            <small>📱 Controlled from your phone</small>
+            <small>📱 {t('screen.controlled')}</small>
           </p>
           <Player
             key={play.n}
@@ -200,16 +202,16 @@ export function ScreenPage() {
           // Read from the couch: big, centered, one action.
           <div className="screen-wait">
             <Icon d={ICON.tv} />
-            <h2>Screen: {name}</h2>
+            <h2>{t('screen.named', { name })}</h2>
             <ol>
-              <li>Open StreamIQ on your phone</li>
-              <li>Pick something to watch</li>
+              <li>{t('screen.step1')}</li>
+              <li>{t('screen.step2')}</li>
               <li>
-                Play on <b>{name}</b>
+                {t('screen.step3')} <b>{name}</b>
               </li>
             </ol>
             <button type="button" autoFocus onClick={leave}>
-              Leave
+              {t('screen.leave')}
             </button>
           </div>
         )
@@ -248,12 +250,12 @@ export function PlayOn({ pc, item }: { pc: RTCPeerConnection; item: Item }) {
   return (
     <div className="play-on">
       <select
-        aria-label="Play on…"
+        aria-label={t('screen.playOn')}
         value=""
         onChange={(e) => pick(e.target.value)}
       >
         <option value="" disabled>
-          Play on…
+          {t('screen.playOn')}
         </option>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -290,7 +292,7 @@ export function RemotePage({ screenId }: { screenId: string }) {
   )
   return (
     <>
-      <PageBar title="Remote" onBack={back} />
+      <PageBar title={t('screen.remote')} onBack={back} />
       <Remote screenId={screenId} />
     </>
   )
@@ -322,16 +324,18 @@ function Remote({ screenId }: { screenId: string }) {
   )
 
   if (screen === undefined)
-    return <p className="remote">{down || 'Connecting to the screen…'}</p>
+    return <p className="remote">{down || t('screen.connecting')}</p>
   const library = (
     <Link to="/g/$gatewayId" params={{ gatewayId }}>
-      Library
+      {t('nav.library')}
     </Link>
   )
   if (!screen)
     return (
       <div className="remote">
-        <p role="alert">Screen closed. {library}</p>
+        <p role="alert">
+          {t('screen.closed')} {library}
+        </p>
       </div>
     )
   const st = screen.state
@@ -340,12 +344,14 @@ function Remote({ screenId }: { screenId: string }) {
     <div className="remote">
       <h2>
         <Icon d={ICON.tv} />
-        Remote: {screen.name}
+        {t('screen.remoteOf', { name: screen.name })}
       </h2>
       {st?.itemId ? (
         <Playing key={st.itemId} st={st} send={send} />
       ) : (
-        <p>Nothing playing. {library}</p>
+        <p>
+          {t('screen.nothingPlaying')} {library}
+        </p>
       )}
       {(down || msg) && (
         <p>
@@ -394,7 +400,7 @@ function Playing({
       <div className="seek-wrap">
         <input
           type="range"
-          aria-label="Position"
+          aria-label={t('screen.position')}
           min={0}
           max={Math.max(dur, 1)}
           step={1}
@@ -414,7 +420,7 @@ function Playing({
         <button
           type="button"
           className="primary"
-          aria-label={st.paused ? 'Play' : 'Pause'}
+          aria-label={t(st.paused ? 'player.play' : 'player.pause')}
           onClick={() => send({ type: st.paused ? 'resume' : 'pause' })}
         >
           <Icon d={st.paused ? ICON.play : ICON.pause} />
@@ -429,7 +435,7 @@ function Playing({
         onClick={() => send({ type: 'stop' })}
       >
         <Icon d={ICON.stop} />
-        Stop
+        {t('screen.stop')}
       </button>
       <Tracks streams={item?.MediaStreams} st={st} send={send} />
       <JumpScares
@@ -458,14 +464,16 @@ function Tracks({
     <>
       {audio.length > 1 && (
         <label>
-          Audio
+          {t('player.audio')}
           <select
             value={String(st.audio ?? '')}
             onChange={(e) =>
               send({ type: 'tracks', audio: Number(e.target.value) })
             }
           >
-            {st.audio == null && <option value="">Default</option>}
+            {st.audio == null && (
+              <option value="">{t('screen.default')}</option>
+            )}
             {audio.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
@@ -476,7 +484,7 @@ function Tracks({
       )}
       {subs.length > 1 && (
         <label>
-          Subtitles
+          {t('player.subtitles')}
           <select
             value={String(st.subtitle ?? -1)}
             onChange={(e) =>

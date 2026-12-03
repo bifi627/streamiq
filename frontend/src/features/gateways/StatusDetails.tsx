@@ -10,6 +10,7 @@ import { detailsMessage } from './list'
 import { loadHints, loadLine } from './host'
 import { RelaySetting } from './RelaySetting'
 import { Tile } from '../../shared/Tile'
+import { locale } from '../../shared/i18n'
 
 const tokenText = {
   ok: 'token set',
@@ -29,7 +30,7 @@ export function StatusDetails({ g, manage }: { g: Gateway; manage: boolean }) {
         <li>
           StreamIQ:{' '}
           {g.online && g.lastSeenAt
-            ? `connected, last heartbeat ${new Date(g.lastSeenAt).toLocaleTimeString()}`
+            ? `connected, last heartbeat ${new Date(g.lastSeenAt).toLocaleTimeString(locale)}`
             : 'not connected'}
         </li>
         <li>Version {g.version ?? 'unknown'}</li>
@@ -69,7 +70,7 @@ function Details({ g }: { g: Gateway }) {
     if (!c) return <li>Details: gateway offline, none seen yet</li>
     return (
       <>
-        <li>Gateway offline. As of {new Date(c.at).toLocaleString()}:</li>
+        <li>Gateway offline. As of {new Date(c.at).toLocaleString(locale)}:</li>
         <StatusLines s={c.s} />
       </>
     )
@@ -87,7 +88,7 @@ function StatusLines({ s }: { s: GatewayStatus }) {
           {s.os && `${s.os}/${s.arch ?? '?'}`}
           {s.os && s.startedAt && ' · '}
           {s.startedAt &&
-            `running since ${new Date(s.startedAt).toLocaleString()}`}
+            `running since ${new Date(s.startedAt).toLocaleString(locale)}`}
         </li>
       )}
       <li>
@@ -108,8 +109,8 @@ function StatusLines({ s }: { s: GatewayStatus }) {
         </li>
       )}
       <li>
-        Paired browsers: {(s.pairedClients ?? '?').toLocaleString()} · open
-        sessions: {(s.activeSessions ?? '?').toLocaleString()}
+        Paired browsers: {(s.pairedClients ?? '?').toLocaleString(locale)} ·
+        open sessions: {(s.activeSessions ?? '?').toLocaleString(locale)}
       </li>
       {s.transcoding && (
         <li>Transcoding: {transcodingText[s.transcoding] ?? s.transcoding}</li>

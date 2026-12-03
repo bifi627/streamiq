@@ -1,5 +1,6 @@
 import type { Report } from '../../generated/history'
 import { logLine, zone } from './logLine.ts'
+import { locale } from '../../shared/i18n.ts'
 
 // Activity's problem reports: each gateway's, as it keeps them (newest 20, 30 days).
 
@@ -19,8 +20,8 @@ export function reportSize(r: Report) {
   const kb = Math.max(1, Math.round((r.textBytes ?? 0) / 1024))
   const n = r.logLines ?? 0
   return [
-    `${kb.toLocaleString()} KB`,
-    n && `${n.toLocaleString()} log line${n === 1 ? '' : 's'}`,
+    `${kb.toLocaleString(locale)} KB`,
+    n && `${n.toLocaleString(locale)} log line${n === 1 ? '' : 's'}`,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -31,7 +32,7 @@ export const withReports = (gs: GatewayReports[]) =>
   gs.filter((g) => g.reports.length)
 
 export const reportWhen = (r: Report) =>
-  new Date(r.at).toLocaleString(undefined, {
+  new Date(r.at).toLocaleString(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
   })
@@ -55,7 +56,7 @@ export function gatewaySide(r: Report, gateway: string) {
   const h = r.health
   return [
     `gateway: ${gateway} ${r.gatewayVersion || '?'}`,
-    `received: ${new Date(r.at).toLocaleString()} from ${r.device || 'an unnamed device'}`,
+    `received: ${new Date(r.at).toLocaleString(locale)} from ${r.device || 'an unnamed device'}`,
     `tunnel: ${r.tunnel || '?'} (${ROUTES[r.route] ?? (r.route || '?')})`,
     `health at receipt: Jellyfin ${h.jellyfinReachable ? `reachable ${h.jellyfinVersion ?? ''}`.trim() : 'unreachable'} · transcodes ${h.transcodes ?? '?'} · CPU ${pct(h.cpu)} · memory ${pct(h.memory)}`,
   ].join('\n')

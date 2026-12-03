@@ -13,6 +13,7 @@ import { lastGateway, onLastGateway } from '../../shared/settings'
 import { libraryTarget } from '../../shell'
 import { activeFirst, shownError, type ActErr } from './list'
 import { OverviewCard } from './OverviewCard'
+import { locale } from '../../shared/i18n'
 
 // `/`: straight into the active gateway's library, the list without a
 // gateway. History replace both ways, so Back doesn't bounce.
@@ -144,7 +145,7 @@ function InstallCard({ install }: { install: Install }) {
     <div className="install no-tv">
       <p className="muted">
         Run one of these on your NAS or PC. The token works once and expires at{' '}
-        {new Date(install.expiresAt).toLocaleTimeString()}.
+        {new Date(install.expiresAt).toLocaleTimeString(locale)}.
       </p>
       {[
         ['bash', install.installCommand],

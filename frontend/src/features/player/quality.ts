@@ -8,6 +8,7 @@ import {
   type Quality,
   type Size,
 } from './profile.ts'
+import { locale } from '../../shared/i18n.ts'
 
 /** The measured link (Mbps) and Auto's pick from it, as of the last load. */
 export type Link = { mbps?: number; auto: Quality; saver?: boolean }
@@ -20,7 +21,7 @@ export type Option = {
 }
 
 const mbpsText = (mbps: number) =>
-  mbps.toLocaleString(undefined, { maximumSignificantDigits: 2 })
+  mbps.toLocaleString(locale, { maximumSignificantDigits: 2 })
 
 const join = (parts: unknown[]) => parts.filter(Boolean).join(', ')
 
@@ -36,7 +37,7 @@ function label(o: Quality, link: Link) {
 
 function hint(o: Quality, file: { size: Size; bitrate?: number }, link: Link) {
   const r = QUALITY[o]
-  if (r) return `${(r.bitrate / 1e6).toLocaleString()} Mbps`
+  if (r) return `${(r.bitrate / 1e6).toLocaleString(locale)} Mbps`
   if (o === 'Raw') return 'original streams, unchecked'
   if (o !== 'Source') return 'no limit'
   return [

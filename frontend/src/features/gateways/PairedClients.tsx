@@ -16,6 +16,7 @@ import {
   profileLine,
   removeOutcome,
 } from './list'
+import { locale } from '../../shared/i18n'
 
 // The gateway's paired clients (a member sees only its own) over the shared tunnel
 // session, loaded each time the section opens. Removing one ends its sessions;
@@ -118,7 +119,7 @@ export function PairedClients({
                 <span>
                   {c.name}
                   {c.self && <b> (this browser)</b>} · paired{' '}
-                  {new Date(c.addedAt).toLocaleDateString()}
+                  {new Date(c.addedAt).toLocaleDateString(locale)}
                 </span>
               </EditableName>
               <button type="button" className="link" onClick={() => remove(c)}>

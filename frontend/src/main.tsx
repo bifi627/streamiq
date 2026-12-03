@@ -6,7 +6,9 @@ import { applyTv } from './shared/settings'
 import { recoverFocus } from './shared/focus'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from './shared/query'
+import { lang } from './shared/i18n'
 
+document.documentElement.lang = lang
 applyTv()
 recoverFocus()
 

@@ -19,6 +19,7 @@ import {
   type Identity,
   type Sample,
 } from './problem.ts'
+import { locale } from './i18n.ts'
 
 test('the ring keeps the last 5 minutes: older entries fall out', () => {
   const a: { at: number }[] = []
@@ -202,7 +203,7 @@ test('request lines: a run of screen posts is one line, a failed one stands alon
     ms,
     result,
   })
-  const at = (s: number) => new Date(s * 1000).toLocaleTimeString()
+  const at = (s: number) => new Date(s * 1000).toLocaleTimeString(locale)
   const lines = requestLines([
     post(0, 10),
     { at: 500, path: '/seg1.ts', ms: 90, result: 'HTTP 200', bytes: 7 },

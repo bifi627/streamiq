@@ -1,9 +1,10 @@
 import { bytes } from '../activity/tunnels.ts'
 import type { Load as HostLoad } from '../../generated/host.ts'
+import { locale } from '../../shared/i18n.ts'
 
 export type { HostLoad }
 
-const pct = new Intl.NumberFormat(undefined, {
+const pct = new Intl.NumberFormat(locale, {
   style: 'percent',
   maximumFractionDigits: 0,
 })

@@ -1,6 +1,7 @@
 import { pair } from '../activity/tunnels.ts'
 import { describe, type AppError } from '../../shared/errors.ts'
 import type { HealthRow } from '../../generated/history.ts'
+import { locale } from '../../shared/i18n.ts'
 
 // Gateway API GET /streamiq/health: the last 7 days the gateway recorded, oldest
 // first, led by the latest row before them (docs/protocol.md).
@@ -136,7 +137,7 @@ export function dailyPeaks(rows: HealthRow[], now: number): DayPeaks[] {
   return days
 }
 
-const minutes = new Intl.NumberFormat(undefined, {
+const minutes = new Intl.NumberFormat(locale, {
   style: 'unit',
   unit: 'minute',
   unitDisplay: 'short',

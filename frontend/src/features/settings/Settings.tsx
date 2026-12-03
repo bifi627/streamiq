@@ -28,6 +28,8 @@ import { gatewayName } from '../gateways/list'
 import { libraryTarget } from '../../shell'
 import { Picker } from './Picker'
 import { tvPickers } from './switches'
+import { LanguagePicker } from './Language'
+import { t } from '../../shared/i18n'
 
 // React's autoFocus skips links; a stable ref runs once, on mount.
 const focus = (a: HTMLAnchorElement | null) => a?.focus()
@@ -37,74 +39,62 @@ const focus = (a: HTMLAnchorElement | null) => a?.focus()
 export function Settings() {
   return (
     <section className="settings" onKeyDown={arrowFocus}>
-      <PageBar title="Settings" />
+      <PageBar title={t('settings.title')} />
       <Switches />
       <ul className="card categories">
         <li className="no-tv">
           <Link to="/settings/households">
-            Households
+            {t('settings.households')}
             <Chevron />
           </Link>
         </li>
         <Category
-          name="Account"
+          name={t('settings.account')}
           detail={<span className="muted">{auth.currentUser?.email}</span>}
         >
           {auth.currentUser && (
             <li className="no-tv">
               <AliasSetting user={auth.currentUser} />
-              <p className="muted">
-                What members of your households see instead of your email.
-              </p>
+              <p className="muted">{t('settings.aliasHint')}</p>
             </li>
           )}
           <li>
             <button type="button" onClick={() => signOut(auth)}>
-              Sign out
+              {t('settings.signOut')}
             </button>
           </li>
           <DeleteAccountRow />
         </Category>
         <li>
           <Link to="/settings/playback" ref={focus}>
-            Playback
+            {t('settings.playback')}
             <Chevron />
           </Link>
         </li>
-        <Category name="Display">
+        <Category name={t('settings.display')}>
           <li>
             <TvToggle />
-            <p className="muted">
-              Larger text and a margin for TVs that crop the picture edges. This
-              device only.
-            </p>
+            <p className="muted">{t('settings.tvHint')}</p>
+          </li>
+          <li>
+            <LanguagePicker />
+            <p className="muted">{t('settings.languageHint')}</p>
           </li>
         </Category>
-        <Category name="Network">
+        <Category name={t('settings.network')}>
           <li>
             <UntrustedToggle />
-            <p className="muted">
-              For a hotel, café or other network you don't trust: that network
-              can't see your home's address. Every stream passes Cloudflare's
-              relay, which can't see what you watch but sees both IP addresses.
-              Streams may be slower, and at home it gains nothing. This device
-              only.
-            </p>
+            <p className="muted">{t('settings.untrustedHint')}</p>
           </li>
         </Category>
-        <Category name="Diagnostics">
+        <Category name={t('settings.diagnostics')}>
           <li>
             <DiagnosticsToggle />
-            <p className="muted">
-              Connection, CPU and memory details on every page, to report a
-              problem.
-            </p>
+            <p className="muted">{t('settings.diagnosticsHint')}</p>
           </li>
           <li>
-            <Link to="/diagnostics">Client info + connection test</Link>
-            <p className="muted">
-              What this browser can play, and a speed test to your gateway.
-            </p>
+            <Link to="/diagnostics">{t('settings.clientInfo')}</Link>
+            <p className="muted">{t('settings.clientInfoHint')}</p>
           </li>
         </Category>
       </ul>
@@ -117,7 +107,7 @@ function DeleteAccountRow() {
   return (
     <li className="no-tv">
       <button type="button" onClick={() => setOpen(true)}>
-        Delete account
+        {t('settings.deleteAccount')}
       </button>
       {open && <DeleteAccount onClose={() => setOpen(false)} />}
     </li>
@@ -137,7 +127,7 @@ function UntrustedToggle() {
           setOn(e.target.checked)
         }}
       />{' '}
-      Untrusted network
+      {t('settings.untrusted')}
     </label>
   )
 }
@@ -154,11 +144,11 @@ function Switches() {
   if (!show.household && !show.gateway) return null
   return (
     <ul className="card categories">
-      <Category name="Household & gateway" open>
+      <Category name={t('settings.householdGateway')} open>
         {show.household && me && (
           <li>
             <Picker
-              label="Household"
+              label={t('settings.household')}
               current={me.tenantId}
               choices={me.memberships.map((m) => ({
                 id: m.id,
@@ -171,11 +161,16 @@ function Switches() {
         {show.gateway && (
           <li>
             <Picker
-              label="Gateway"
+              label={t('settings.gateway')}
               current={libraryTarget(undefined, last, gateways)}
               choices={gateways.map((g) => ({
                 id: g.id,
-                text: `${gatewayName(g)} (${g.online ? 'online' : 'offline'})`,
+                text: t(
+                  g.online
+                    ? 'settings.gatewayOnline'
+                    : 'settings.gatewayOffline',
+                  { name: gatewayName(g) },
+                ),
               }))}
               pick={setLastGateway}
             />

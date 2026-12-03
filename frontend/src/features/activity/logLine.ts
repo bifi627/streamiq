@@ -1,9 +1,10 @@
 // A gateway log record (slog JSON: time, level, msg, then its attributes) as one
 // compact line: local time with ms, level, msg, every other field as key=value
 // unless msg already shows its value (a request line's path, status, ms, bytes).
+import { locale } from '../../shared/i18n.ts'
 
 // One formatter: toLocaleTimeString with options builds one per call (500 lines a report).
-const time = new Intl.DateTimeFormat(undefined, {
+const time = new Intl.DateTimeFormat(locale, {
   hour: '2-digit',
   minute: '2-digit',
   second: '2-digit',

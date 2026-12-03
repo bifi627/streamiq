@@ -245,9 +245,12 @@ Railway dev instance); unset → compose Postgres. Copy `.env.example` only to o
   bytes per gateway and month, from Cloudflare (`relay_usage`).
 - Data-channel payloads are **chunked (~16–64KB) with backpressure** (`bufferedAmount` both
   ends): never whole segments as one message.
-- **English-only UI** (#97): user-visible strings stay inline (no message map, no i18n library).
-  Dates, times and numbers go through `Intl` / `toLocale*()` with the browser's default locale,
-  never a hardcoded format (oxlint `streamiq/no-hardcoded-locale`). A second language: #110.
+- **UI in English and German** (#110): user-visible strings go through `t()` / `tn()` in
+  `frontend/src/shared/i18n.ts` (one map per language, German typed to the English keys; no i18n
+  library); diagnostics, logs and API/gateway error text stay English. Areas still inline until
+  their #110 sub-issue. Dates, times and numbers go through `Intl` / `toLocale*()` with that
+  file's `locale` (the resolved language), never `undefined` or a literal (oxlint
+  `streamiq/no-hardcoded-locale`).
 - **Frontend decision logic lives in `.ts`** (#532): a choice over state, an error, time or
   ordering goes in a plain `.ts` beside the component with a `node --test`; the `.tsx` only wires
   it (render branching stays; oxlint `complexity` on `.tsx` enforces part of it).

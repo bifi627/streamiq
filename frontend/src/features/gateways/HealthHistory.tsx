@@ -12,13 +12,14 @@ import {
   type HealthRow,
 } from './health'
 import { Tile } from '../../shared/Tile'
+import { locale } from '../../shared/i18n'
 
 const at = (ms: number) =>
-  new Date(ms).toLocaleString(undefined, {
+  new Date(ms).toLocaleString(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
   })
-const pct = new Intl.NumberFormat(undefined, {
+const pct = new Intl.NumberFormat(locale, {
   style: 'percent',
   maximumFractionDigits: 0,
 })
@@ -134,7 +135,7 @@ function Versions({ rows, now }: Props) {
   )
 }
 
-const num = (n: number | null) => (n === null ? '' : n.toLocaleString())
+const num = (n: number | null) => (n === null ? '' : n.toLocaleString(locale))
 const percent = (n: number | null) => (n === null ? '' : pct.format(n / 100))
 
 function Peaks({ rows, now }: Props) {
@@ -156,7 +157,7 @@ function Peaks({ rows, now }: Props) {
             {dailyPeaks(rows, now).map((d) => (
               <tr key={d.day.getTime()}>
                 <td>
-                  {d.day.toLocaleDateString(undefined, { dateStyle: 'medium' })}
+                  {d.day.toLocaleDateString(locale, { dateStyle: 'medium' })}
                 </td>
                 <td>{num(d.tunnels)}</td>
                 <td>{num(d.transcodes)}</td>

@@ -7,6 +7,7 @@ import {
   membersLabel,
   roleView,
 } from './memberNames.ts'
+import { locale } from '../../shared/i18n.ts'
 
 const m = (userId: string, name: string | null, email?: string) => ({
   userId,
@@ -69,5 +70,5 @@ test('a member row: avatar letter, email line, role flip', () => {
 test('the member count is singular for one, plural otherwise', () => {
   assert.equal(membersLabel(1), '1 member')
   assert.equal(membersLabel(3), '3 members')
-  assert.equal(membersLabel(1200), `${(1200).toLocaleString()} members`)
+  assert.equal(membersLabel(1200), `${(1200).toLocaleString(locale)} members`)
 })

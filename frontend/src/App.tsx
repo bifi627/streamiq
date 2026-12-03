@@ -60,6 +60,7 @@ import { SignIn } from './features/signin/SignIn'
 import { Settings } from './features/settings/Settings'
 import { Playback } from './features/settings/Playback'
 import { event } from './shared/diag'
+import { t } from './shared/i18n'
 
 // Root layout; only mounted while signed in (App gates the whole router). Loads
 // /me once per page load and hands it to every view (HouseholdContext).
@@ -140,7 +141,7 @@ function Shell() {
     >
       {!bare && (
         <header className="top">
-          <Link to="/" className="wordmark" aria-label="StreamIQ home">
+          <Link to="/" className="wordmark" aria-label={t('shell.home')}>
             Stream<span>IQ</span>
           </Link>
           <Nav tabs={tabs(tv, homeless, photos)} library={library} />
@@ -152,7 +153,7 @@ function Shell() {
                 to="/g/$gatewayId/screen"
                 params={{ gatewayId: screen }}
               >
-                Use as screen
+                {t('shell.useAsScreen')}
               </Link>
               <span className="grow" />
             </>
@@ -183,7 +184,7 @@ function Shell() {
           <p role="status">
             {notice}{' '}
             <button type="button" onClick={() => setNotice(null)}>
-              OK
+              {t('shell.ok')}
             </button>
           </p>
         )}
@@ -205,7 +206,7 @@ const rootRoute = createRootRoute({
   component: Shell,
   notFoundComponent: () => (
     <p>
-      Page not found. <Link to="/gateways">Go to your gateways</Link>
+      {t('shell.notFound')} <Link to="/gateways">{t('shell.toGateways')}</Link>
     </p>
   ),
 })

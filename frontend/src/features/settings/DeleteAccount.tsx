@@ -11,6 +11,7 @@ import {
   deleteRefusal,
   householdsGone,
 } from './accountDeletion'
+import { t } from '../../shared/i18n'
 
 // Settings → Account → Delete account. After the API deletes it, signing out
 // reloads the page as on Sign out (App), so the sign-in page comes up.
@@ -34,15 +35,12 @@ export function DeleteAccount({ onClose }: { onClose: () => void }) {
     }
   }
   return (
-    <Dialog title="Delete account" onClose={onClose}>
+    <Dialog title={t('settings.deleteAccount')} onClose={onClose}>
       <form onSubmit={submit}>
-        <p>
-          This deletes your StreamIQ account and your membership in every
-          household. It can't be undone.
-        </p>
+        <p>{t('deleteAccount.intro')}</p>
         {gone.length > 0 && (
           <>
-            <p>You're their last member, so these households go too:</p>
+            <p>{t('deleteAccount.lastMember')}</p>
             <ul>
               {gone.map((m) => (
                 <li key={m.id}>{householdLabel(m)}</li>
@@ -51,7 +49,7 @@ export function DeleteAccount({ onClose }: { onClose: () => void }) {
           </>
         )}
         <label>
-          Type {CONFIRM_WORD} to confirm
+          {t('deleteAccount.confirm', { word: CONFIRM_WORD })}
           <input
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
@@ -69,7 +67,7 @@ export function DeleteAccount({ onClose }: { onClose: () => void }) {
           className="primary wide"
           disabled={busy || !confirmedDelete(typed)}
         >
-          Delete account
+          {t('settings.deleteAccount')}
         </button>
       </form>
     </Dialog>

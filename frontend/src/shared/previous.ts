@@ -10,6 +10,7 @@ import {
   type Part,
   type Sample,
 } from './problem.ts'
+import { locale } from './i18n.ts'
 
 const KEY = 'streamiq.previousRun'
 /** At most one save per SAVE_MS during a playback: a TV's storage is slow. */
@@ -50,7 +51,7 @@ export function endedLine(r: Run) {
     .join('')
 }
 
-const time = (at: number) => new Date(at).toLocaleTimeString()
+const time = (at: number) => new Date(at).toLocaleTimeString(locale)
 
 /** The report's "previous run" section, led by how it ended; none for no run. */
 export function previousParts(r: Run | undefined): Part[] {

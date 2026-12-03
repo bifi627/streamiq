@@ -105,10 +105,8 @@ const noLiteralEmail = {
   },
 }
 
-const localeArg = (arg) =>
-  arg?.type === 'Literal' && typeof arg.value === 'string'
-    ? true
-    : arg?.type === 'ArrayExpression' && arg.elements.some(localeArg)
+// The one allowed locale: shared/i18n.ts's `locale`, the app's resolved language.
+const appLocale = (arg) => arg?.type === 'Identifier' && arg.name === 'locale'
 
 const isIntl = (callee) =>
   callee.type === 'MemberExpression' && callee.object.name === 'Intl'
@@ -117,11 +115,11 @@ const noHardcodedLocale = {
   meta: { type: 'problem' },
   create(context) {
     const check = (node, isLocaleCall) => {
-      if (isLocaleCall && localeArg(node.arguments[0]))
+      if (isLocaleCall && !appLocale(node.arguments[0]))
         context.report({
           node,
           message:
-            "Pass undefined, not a locale: dates and numbers use the browser's locale.",
+            "Pass `locale` from shared/i18n.ts: dates and numbers follow the app's language.",
         })
     }
     return {

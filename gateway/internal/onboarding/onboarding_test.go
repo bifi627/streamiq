@@ -61,6 +61,40 @@ func TestEnrollRejectedTokenFails(t *testing.T) {
 	}
 }
 
+// Re-enrolling an enrolled gateway (gateway enroll): a rejected token keeps the
+// old gateway.json, an accepted one replaces it and keeps the gateway's name.
+func TestEnrollReplacesOnlyOnSuccess(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req map[string]string
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		if req["token"] != "good" || req["name"] != "Living room" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]string{"gatewayId": "new", "credential": "cred-new"})
+	}))
+	defer srv.Close()
+	t.Setenv("STREAMIQ_NAME", "")
+	dir := t.TempDir()
+	if err := writeAtomic(filepath.Join(dir, "gateway.json"), "old", "cred-old", "Living room", true); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := Enroll(context.Background(), dir, srv.URL, "spent"); err == nil {
+		t.Fatal("want an error for a rejected token")
+	}
+	if st, _ := LoadOrEnroll(context.Background(), dir, "", ""); st.Credential != "cred-old" {
+		t.Fatalf("after a rejected token: %+v, want the old credential", st)
+	}
+	st, err := Enroll(context.Background(), dir, srv.URL, "good")
+	if err != nil || st.GatewayID != "new" || st.Name != "Living room" {
+		t.Fatalf("enroll = %+v, %v", st, err)
+	}
+	if st, _ := LoadOrEnroll(context.Background(), dir, "", ""); st.Credential != "cred-new" {
+		t.Fatalf("after enroll: %+v, want the new credential", st)
+	}
+}
+
 // A revoked credential (401 on the control socket) says how to re-enroll.
 func TestRunControlRevokedCredential(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

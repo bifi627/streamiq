@@ -139,10 +139,22 @@ func LoadOrEnroll(ctx context.Context, dir, api, token string) (*State, error) {
 		return nil, err
 	}
 	if token == "" {
-		return nil, errors.New("not enrolled: set STREAMIQ_ENROLL_TOKEN (web app → Add gateway)")
+		return nil, errors.New("not enrolled: run gateway enroll (web app → Add gateway)")
 	}
+	return Enroll(ctx, dir, api, token)
+}
 
+// Enroll spends the enrollment token and stores the new credential, replacing
+// gateway.json only once the API accepted the token: a bad token keeps the old one.
+// The name: STREAMIQ_NAME, else the stored one, else the hostname.
+func Enroll(ctx context.Context, dir, api, token string) (*State, error) {
+	path := filepath.Join(dir, "gateway.json")
 	name := os.Getenv("STREAMIQ_NAME") // install command may set it
+	if b, err := os.ReadFile(path); name == "" && err == nil {
+		var old State
+		_ = json.Unmarshal(b, &old)
+		name = old.Name
+	}
 	if name == "" {
 		name, _ = os.Hostname()
 	}
@@ -196,7 +208,7 @@ func RunControl(
 		// Removed in the web app (or enrolled against another API). Keeps retrying,
 		// harmlessly, until someone re-enrolls; the state dir's cert (pins) survives.
 		return fmt.Errorf("credential revoked or unknown: this gateway was removed in the web app. " +
-			"To add it again: delete gateway.json in the state dir, then run a new install command (web app → Add gateway)")
+			"To add it again: stop it, then run gateway enroll with a new token (web app → Add gateway)")
 	}
 	if err != nil {
 		return fmt.Errorf("dial control: %w", err)

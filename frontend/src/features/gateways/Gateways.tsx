@@ -134,39 +134,58 @@ export function Gateways() {
   )
 }
 
-// The install commands for a fresh enrollment token. No clipboard API on plain
-// http (a LAN address): a click on the command selects all of it instead (CSS
-// user-select: all).
+// The commands for a fresh enrollment token: the installer, or `gateway enroll` for a
+// binary already there (downloaded by hand, or a gateway removed in the web app). No
+// clipboard API on plain http (a LAN address): a click on the command selects all of
+// it instead (CSS user-select: all).
 function InstallCard({ install }: { install: Install }) {
   const [copied, setCopied] = useState<string | null>(null)
-  const copy = (label: string, cmd: string) =>
-    copyText(cmd).then((ok) => ok && setCopied(label))
+  const copy = (cmd: string) => copyText(cmd).then((ok) => ok && setCopied(cmd))
+  const groups = [
+    {
+      title: 'New install',
+      cmds: [
+        ['bash', install.installCommand],
+        ['PowerShell', install.installCommandPowershell],
+      ],
+    },
+    {
+      title:
+        'Gateway already on this machine (downloaded by hand, or removed here): in its folder',
+      cmds: [
+        ['bash', install.enrollCommand],
+        ['PowerShell', install.enrollCommandPowershell],
+      ],
+    },
+  ]
   return (
     <div className="install no-tv">
       <p className="muted">
         Run one of these on your NAS or PC. The token works once and expires at{' '}
         {new Date(install.expiresAt).toLocaleTimeString(locale)}.
       </p>
-      {[
-        ['bash', install.installCommand],
-        ['PowerShell', install.installCommandPowershell],
-      ].map(([label, cmd]) => (
-        <div key={label}>
-          <div className="cmd-head">
-            <b>
-              {label}
-              {cmd.includes('go run') && (
-                <span className="meta muted">
-                  {' '}
-                  (from <code>gateway/</code>)
-                </span>
-              )}
-            </b>
-            <button type="button" onClick={() => copy(label, cmd)}>
-              {copied === label ? 'Copied' : 'Copy'}
-            </button>
-          </div>
-          <pre>{cmd}</pre>
+      {groups.map(({ title, cmds }) => (
+        <div key={title}>
+          <p>{title}</p>
+          {cmds.map(([label, cmd]) => (
+            <div key={label}>
+              <div className="cmd-head">
+                <b>
+                  {label}
+                  {cmd.includes('go run') && (
+                    <span className="meta muted">
+                      {' '}
+                      (from <code>gateway/</code>)
+                    </span>
+                  )}
+                </b>
+                <button type="button" onClick={() => copy(cmd)}>
+                  {copied === cmd ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <pre>{cmd}</pre>
+            </div>
+          ))}
         </div>
       ))}
     </div>

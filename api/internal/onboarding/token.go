@@ -13,12 +13,14 @@ import (
 )
 
 // EnrollmentToken is POST /api/gateways/enrollment-tokens' answer: the token and the
-// install commands that carry it.
+// commands that carry it: the installer, or `gateway enroll` for a gateway binary already there.
 type EnrollmentToken struct {
 	Token                    string    `json:"token"`
 	ExpiresAt                time.Time `json:"expiresAt"`
 	InstallCommand           string    `json:"installCommand"`
 	InstallCommandPowershell string    `json:"installCommandPowershell"`
+	EnrollCommand            string    `json:"enrollCommand"`
+	EnrollCommandPowershell  string    `json:"enrollCommandPowershell"`
 }
 
 const releases = "https://github.com/bifi627/streamiq/releases/latest/download"
@@ -40,20 +42,26 @@ func createToken(w http.ResponseWriter, r *http.Request, c auth.Caller, d *db.DB
 		http.Error(w, "", http.StatusInternalServerError)
 		return
 	}
-	t.InstallCommand, t.InstallCommandPowershell = in.commands(apiURL(r, in.PublicURL), t.Token)
+	in.commands(&t, apiURL(r, in.PublicURL))
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	_ = json.NewEncoder(w).Encode(t)
 }
 
 // commands: in development, run from source in gateway/; elsewhere the released binary
-// through the install script (GitHub Releases; it also updates later).
-func (in Install) commands(api, token string) (sh, ps string) {
-	vars := "STREAMIQ_API_URL=" + api + " STREAMIQ_ENROLL_TOKEN=" + token
-	psVars := "$env:STREAMIQ_API_URL='" + api + "'; $env:STREAMIQ_ENROLL_TOKEN='" + token + "';"
+// through the install script (GitHub Releases; it also updates later), or the binary
+// itself, run in its folder.
+func (in Install) commands(t *EnrollmentToken, api string) {
+	vars := "STREAMIQ_API_URL=" + api + " STREAMIQ_ENROLL_TOKEN=" + t.Token
+	psVars := "$env:STREAMIQ_API_URL='" + api + "'; $env:STREAMIQ_ENROLL_TOKEN='" + t.Token + "';"
+	enroll := " enroll --api " + api + " " + t.Token
 	if in.Dev {
-		return vars + " go run ./cmd/gateway", psVars + " go run ./cmd/gateway"
+		t.InstallCommand, t.InstallCommandPowershell = vars+" go run ./cmd/gateway", psVars+" go run ./cmd/gateway"
+		t.EnrollCommand, t.EnrollCommandPowershell = "go run ./cmd/gateway"+enroll, "go run ./cmd/gateway"+enroll
+		return
 	}
-	return "curl -fsSL " + releases + "/install.sh | " + vars + " sh", psVars + " irm " + releases + "/install.ps1 | iex"
+	t.InstallCommand = "curl -fsSL " + releases + "/install.sh | " + vars + " sh"
+	t.InstallCommandPowershell = psVars + " irm " + releases + "/install.ps1 | iex"
+	t.EnrollCommand, t.EnrollCommandPowershell = "./gateway"+enroll, `.\gateway.exe`+enroll
 }
 
 // apiURL is public when set, else the URL the request came in on: https behind a

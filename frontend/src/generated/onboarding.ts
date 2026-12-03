@@ -5,11 +5,13 @@
 
 /**
  * EnrollmentToken is POST /api/gateways/enrollment-tokens' answer: the token and the
- * install commands that carry it.
+ * commands that carry it: the installer, or `gateway enroll` for a gateway binary already there.
  */
 export interface EnrollmentToken {
   token: string;
   expiresAt: string;
   installCommand: string;
   installCommandPowershell: string;
+  enrollCommand: string;
+  enrollCommandPowershell: string;
 }

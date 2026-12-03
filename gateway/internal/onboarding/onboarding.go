@@ -4,6 +4,7 @@ package onboarding
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -146,15 +147,14 @@ func LoadOrEnroll(ctx context.Context, dir, api, token string) (*State, error) {
 
 // Enroll spends the enrollment token and stores the new credential, replacing
 // gateway.json only once the API accepted the token: a bad token keeps the old one.
-// The name: STREAMIQ_NAME, else the stored one, else the hostname.
+// The relay setting stays; the name: STREAMIQ_NAME, else the stored one, else the hostname.
 func Enroll(ctx context.Context, dir, api, token string) (*State, error) {
 	path := filepath.Join(dir, "gateway.json")
-	name := os.Getenv("STREAMIQ_NAME") // install command may set it
-	if b, err := os.ReadFile(path); name == "" && err == nil {
-		var old State
+	var old State
+	if b, err := os.ReadFile(path); err == nil {
 		_ = json.Unmarshal(b, &old)
-		name = old.Name
 	}
+	name := cmp.Or(os.Getenv("STREAMIQ_NAME"), old.Name) // install command may set it
 	if name == "" {
 		name, _ = os.Hostname()
 	}
@@ -173,11 +173,11 @@ func Enroll(ctx context.Context, dir, api, token string) (*State, error) {
 	if res.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("enroll: %s (token expired or already used? create a new one)", res.Status)
 	}
-	st := State{Name: name, path: path, beat: make(chan struct{}, 1)}
+	st := State{Name: name, RelayOff: old.RelayOff, path: path, beat: make(chan struct{}, 1)}
 	if err := json.NewDecoder(res.Body).Decode(&st); err != nil {
 		return nil, fmt.Errorf("enroll: %w", err)
 	}
-	if err := writeAtomic(path, st.GatewayID, st.Credential, st.Name, false); err != nil {
+	if err := writeAtomic(path, st.GatewayID, st.Credential, st.Name, st.RelayOff); err != nil {
 		return nil, err
 	}
 	log.Printf("gateway: enrolled as gateway %s", st.GatewayID)

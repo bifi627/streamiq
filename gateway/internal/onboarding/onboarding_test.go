@@ -62,7 +62,7 @@ func TestEnrollRejectedTokenFails(t *testing.T) {
 }
 
 // Re-enrolling an enrolled gateway (gateway enroll): a rejected token keeps the
-// old gateway.json, an accepted one replaces it and keeps the gateway's name.
+// old gateway.json, an accepted one replaces it and keeps the name and relay setting.
 func TestEnrollReplacesOnlyOnSuccess(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req map[string]string
@@ -87,7 +87,7 @@ func TestEnrollReplacesOnlyOnSuccess(t *testing.T) {
 		t.Fatalf("after a rejected token: %+v, want the old credential", st)
 	}
 	st, err := Enroll(context.Background(), dir, srv.URL, "good")
-	if err != nil || st.GatewayID != "new" || st.Name != "Living room" {
+	if err != nil || st.GatewayID != "new" || st.Name != "Living room" || st.Relay() {
 		t.Fatalf("enroll = %+v, %v", st, err)
 	}
 	if st, _ := LoadOrEnroll(context.Background(), dir, "", ""); st.Credential != "cred-new" {

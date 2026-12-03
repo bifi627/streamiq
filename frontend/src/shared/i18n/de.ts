@@ -273,7 +273,7 @@ export const de: Messages = {
   'player.transcodedTo': 'Umgewandelt in {size}',
   'player.rawStatus': 'Original · {codecs} (ungeprüft)',
   'player.dataSaver': 'Datensparmodus',
-  'player.yourConnection': 'deine Verbindung ~{mbps} Mbit/s',
+  'player.yourConnection': 'deine Verbindung ~{mbps} Mbps',
   'player.rawHint': 'Originalstreams, ungeprüft',
   'player.noLimit': 'ohne Limit',
   'player.fasterThanLink': 'schneller als deine Verbindung, kann ruckeln',

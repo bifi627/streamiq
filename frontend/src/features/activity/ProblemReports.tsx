@@ -34,9 +34,15 @@ export function ProblemReports({
     <section
       key={g.id}
       className="reports"
-      aria-label={t('activity.reportsLabel', { name: g.name })}
+      aria-label={t('activity.reportsLabel', {
+        name: g.name ?? t('activity.unnamedGateway'),
+      })}
     >
-      <h3>{t('activity.reportsTitle', { name: g.name })}</h3>
+      <h3>
+        {t('activity.reportsTitle', {
+          name: g.name ?? t('activity.unnamedGateway'),
+        })}
+      </h3>
       {g.reports.map((r) => (
         <Row key={r.id} report={r} gateway={g} admin={admin} names={names} />
       ))}
@@ -51,7 +57,7 @@ function Row({
   names,
 }: {
   report: Report
-  gateway: { id: string; name: string }
+  gateway: { id: string; name: string | null }
   admin: boolean
   names: Map<string, string> | undefined
 }) {
@@ -80,7 +86,7 @@ function Loaded({
   admin,
 }: {
   id: string
-  gateway: { id: string; name: string }
+  gateway: { id: string; name: string | null }
   admin: boolean
 }) {
   const q = useQuery({
@@ -100,7 +106,13 @@ function Loaded({
   return <Opened report={q.data} gateway={gateway.name} />
 }
 
-function Opened({ report, gateway }: { report: Report; gateway: string }) {
+function Opened({
+  report,
+  gateway,
+}: {
+  report: Report
+  gateway: string | null
+}) {
   const [copied, setCopied] = useState('')
   return (
     <>

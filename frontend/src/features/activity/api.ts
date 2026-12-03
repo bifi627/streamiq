@@ -41,7 +41,7 @@ export async function loadReports(admin: boolean) {
   const gateways = await getGateways()
   return Promise.all(
     gateways.map(async (g): Promise<GatewayReports> => {
-      const row = { id: g.id, name: g.name ?? 'Unnamed gateway', reports: [] }
+      const row = { id: g.id, name: g.name, reports: [] }
       if (!askable(g, await paired(g.id))) return row
       try {
         return {

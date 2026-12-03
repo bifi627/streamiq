@@ -5,7 +5,12 @@ import { locale, t, tn } from '../../shared/i18n.ts'
 // Activity's problem reports: each gateway's, as it keeps them (newest 20, 30 days).
 
 /** One gateway's reports; a gateway without any isn't listed. */
-export type GatewayReports = { id: string; name: string; reports: Report[] }
+/** name: null for a gateway never named (each view says so in its own words). */
+export type GatewayReports = {
+  id: string
+  name: string | null
+  reports: Report[]
+}
 
 /** An admin's Activity reads the household's. */
 export const reportsPath = (admin: boolean) =>
@@ -51,10 +56,10 @@ const ROUTES: Record<string, string> = {
 const pct = (n: number | null) => (n === null ? '?' : `${Math.round(n)} %`)
 
 /** The gateway's side of a report: what Copy puts before the text. */
-export function gatewaySide(r: Report, gateway: string) {
+export function gatewaySide(r: Report, gateway: string | null) {
   const h = r.health
   return [
-    `gateway: ${gateway} ${r.gatewayVersion || '?'}`,
+    `gateway: ${gateway ?? 'unnamed'} ${r.gatewayVersion || '?'}`,
     `received: ${new Date(r.at).toLocaleString(locale)} from ${r.device || 'an unnamed device'}`,
     `tunnel: ${r.tunnel || '?'} (${ROUTES[r.route] ?? (r.route || '?')})`,
     `health at receipt: Jellyfin ${h.jellyfinReachable ? `reachable ${h.jellyfinVersion ?? ''}`.trim() : 'unreachable'} · transcodes ${h.transcodes ?? '?'} · CPU ${pct(h.cpu)} · memory ${pct(h.memory)}`,
@@ -68,5 +73,5 @@ export const gatewayLog = (r: Report) =>
     : ''
 
 /** Copy takes all: the gateway's side, the browser's text, then the gateway's log. */
-export const copyable = (r: Report, gateway: string) =>
+export const copyable = (r: Report, gateway: string | null) =>
   [gatewaySide(r, gateway), r.text, gatewayLog(r)].filter(Boolean).join('\n\n')

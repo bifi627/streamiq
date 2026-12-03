@@ -684,7 +684,7 @@ export const de: Messages = {
   'invite.copy': 'Link kopieren',
   'invite.share': 'Teilen…',
   'invite.pending': 'Offene Einladung',
-  'invite.dates': 'Erstellt {created} · läuft ab {expires}',
+  'invite.dates': 'Erstellt {created} · gültig bis {expires}',
   'invite.revoke': 'Zurückziehen',
   'invite.none':
     'Keine offenen Einladungen. Ein Einladungslink funktioniert einmal und 7 Tage lang.',
@@ -700,7 +700,7 @@ export const de: Messages = {
     'Zeig das einem Admin des Haushalts, dem du beitreten willst:',
   'join.code': 'Beitrittscode',
   'join.theyScan':
-    'Er scannt ihn oder tippt ihn auf seiner Haushaltsseite unter „Per Code hinzufügen“ ein.',
+    'Der Admin scannt ihn oder tippt ihn auf der Haushaltsseite unter „Per Code hinzufügen“ ein.',
   'join.placeholder': 'Per Code hinzufügen, z. B. ABCD-EFGH',
   'join.addByCode': 'Per Code hinzufügen',
   'join.thisAccount': 'dieses Konto',

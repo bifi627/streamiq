@@ -15,7 +15,7 @@
 // and its keeping of the tags of items Jellyfin leaves out (the gateway's sweep: Go tests).
 // Wishes: the view, wishing from an empty search, the admin's answers and count, the
 // member's view and Home line, TV mode read-only (an old gateway hiding them: unit tests).
-// German: Home, a title page and the Photos tab read German.
+// German: Home (its spot's item type too), a title page and the Photos tab read German.
 import type { Page, WebSocket } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import {
@@ -1041,11 +1041,28 @@ test('German (#1141): Home, a title page and the Photos tab @library', async ({
   paired,
 }) => {
   const { page } = paired
+  await keepPcs(page) // viaTunnel
+  await page.reload()
   await open(page)
+  // A part-played movie is Home's spot; the fixtures have no year, so its meta
+  // names the item type.
+  const { Items } = JSON.parse(
+    (
+      await viaTunnel(
+        page,
+        '/Items?searchTerm=streamiq%20e2e%20clip&recursive=true&includeItemTypes=Movie',
+      )
+    ).body,
+  ) as { Items: { Id: string }[] }
+  const r = await viaTunnel(page, `/UserItems/${Items[0].Id}/UserData`, {
+    PlaybackPositionTicks: 20_000_000,
+  })
+  expect(r.status).toBe(200)
   await page.evaluate(() =>
     localStorage.setItem('streamiq.settings.language', 'de'),
   )
   await page.reload()
+  await expect(page.locator('.spot-meta')).toHaveText(/^Film · /)
   await expect(
     page.getByRole('heading', { name: 'Neu hinzugefügt' }),
   ).toBeVisible()

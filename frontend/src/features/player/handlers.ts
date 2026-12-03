@@ -19,7 +19,7 @@ const toggle = (v: HTMLVideoElement) =>
           (e) => e.name !== 'AbortError' && event(`player: play failed: ${e}`),
         ) // AbortError: a pause came first
     : v.pause()
-export const seekTo = (v: HTMLVideoElement, t: number) => {
+const seekTo = (v: HTMLVideoElement, t: number) => {
   v.currentTime = t
   return t
 }
@@ -115,6 +115,8 @@ export function makeUi(
     mute: () => r.video.current && mute(r.video.current),
     seek: (d: number) =>
       r.video.current && setTime(seekBy(r.video.current, d, r.dur.current)),
+    seekTo: (t: number) =>
+      r.video.current && setTime(seekTo(r.video.current, t)),
     fullscreen() {
       if (document.fullscreenElement) return document.exitFullscreen()
       r.root.current

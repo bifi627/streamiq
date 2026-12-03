@@ -8,7 +8,7 @@ import { ErrorView } from '../../shared/ErrorView'
 import { compatibleOn, quality, rawOn, setQuality } from '../../shared/settings'
 import type { Speed } from '../../shared/speed'
 import type { ScreenCommand, ScreenState } from '../gateways/api'
-import { useTunnel } from '../library/art'
+import { primary, useArt, useTunnel } from '../library/art'
 import { Controls } from './Controls'
 import { useNextCard } from './useNextCard'
 import { Privacy } from './Privacy'
@@ -19,6 +19,7 @@ import type { Quality } from './profile'
 import { episodeLine, TICKS_PER_SECOND, type Item } from '../library/items'
 import { STALL_EVENTS, stalls } from './stall'
 import { useReport } from './useReport'
+import { metaOf } from './mediaSession'
 
 // oxlint-disable-next-line complexity -- render branching
 export function Player({
@@ -63,6 +64,7 @@ export function Player({
   const playNext = next && onNext && (() => onNext(next))
   const end = useNextCard(itemId, next && episodeLine(next), playNext, onEnded)
   const report = useReport(pc)
+  const meta = useMeta(item)
   const stateRef = useScreenNext(onState, remote, next?.Id, end)
 
   // A new pc (the tunnel was replaced) keeps the engine: it reloads.
@@ -141,6 +143,7 @@ export function Player({
         onBack={() => onExit(item)}
         inline={inline}
         onNext={playNext}
+        meta={meta}
         top={
           <>
             <hgroup className="now">
@@ -177,6 +180,18 @@ export function Player({
       )}
     </div>
   )
+}
+
+const ART_WIDTH = 512
+
+/** What the OS media controls show: title + artwork (fetched only for them). */
+function useMeta(item: Item | null) {
+  const art = useArt(
+    item && primary(item),
+    ART_WIDTH,
+    !!item && 'mediaSession' in navigator,
+  )
+  return item ? metaOf(item, art.data) : undefined
 }
 
 /** Whether the picture is waiting for data (stall.ts). */

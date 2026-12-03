@@ -41,7 +41,6 @@ import {
   loadVol,
   makeUi,
   onKey,
-  seekTo,
   setVol,
   type Page,
   type Refs,
@@ -53,6 +52,8 @@ import { SKIP } from './keys'
 import { nextButton } from './next'
 import './Player.css'
 import { ICON } from './icons'
+import type { Meta } from './mediaSession'
+import { useMediaSession } from './useMediaSession'
 
 export const Icon = ({ d }: { d: string }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -356,6 +357,7 @@ export function Controls({
   settings,
   onBack,
   onNext,
+  meta,
   top,
   inline,
   children,
@@ -366,6 +368,8 @@ export function Controls({
   settings: Setting[]
   onBack: () => void
   onNext?: () => void
+  /** What the OS media controls show (lock screen, media keys). */
+  meta?: Meta
   /** The overlay's top row after Back: title, privacy badge. */
   top?: ReactNode
   inline?: boolean
@@ -406,6 +410,7 @@ export function Controls({
   }))
   const [ui] = useState(() => makeUi(r, setShown, setPage, setTime))
   const media = useMedia(video, ui.poke)
+  useMediaSession(video, ui, duration, meta, onNext)
 
   useEffect(() => {
     const v = video.current
@@ -480,11 +485,7 @@ export function Controls({
         )}
         <span className="spacer" />
         <div className="bottom">
-          <Seek
-            time={time}
-            duration={duration}
-            onSeek={(t) => video.current && setTime(seekTo(video.current, t))}
-          />
+          <Seek time={time} duration={duration} onSeek={ui.seekTo} />
           <Menu
             settings={settings}
             page={page}

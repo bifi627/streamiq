@@ -1,6 +1,6 @@
 // The player, on a paired browser with its own gateway (fixtures.ts
 // `paired`): the privacy badge (+ inline fullscreen's title), the profile line, the deep link (inline + the old /play/) + Back key,
-// the bar's controls, volume, quality, a dropped tunnel, compatible mode (+ the transcode report), Auto on a slow link, the
+// the bar's controls, the OS media controls, volume, quality, a dropped tunnel, compatible mode (+ the transcode report), Auto on a slow link, the
 // speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode (+ its countdown card at the end), Report a problem (+ the previous run after a reload, the error screen's Send report), the back buffer, the transmux worker, the polls and bar writes a hidden bar pauses, and no diagnostics work while it is off. Per-device settings
 // are arranged in localStorage before the app loads (their toggles on /settings/playback are
 // shell.spec's). Movies → clip → Play and the Resume spot are smoke.spec's;
@@ -225,6 +225,73 @@ test('controls: ±10 s and Play / Pause, by button and by key @player', async ({
   await expect.poll(at).toBeCloseTo(t, 0)
   await button('Play').click()
   await expect.poll(paused).toBe(false)
+})
+
+test('OS media controls (#1121): title + artwork, its buttons run the bar handlers, cleared on Back @player', async ({
+  paired,
+}) => {
+  const { page } = paired
+  // The OS buttons as the page sees them: whatever handler it set last
+  // (paired's page is loaded already, and the player mounts later).
+  await page.evaluate(() => {
+    const w = window as unknown as { os: Record<string, unknown> }
+    w.os = {}
+    const ms = navigator.mediaSession
+    const set = ms.setActionHandler.bind(ms)
+    ms.setActionHandler = (k, f) => {
+      w.os[k] = f
+      set(k, f)
+    }
+  })
+  await play(page)
+  const os = (action: string, seekTime?: number) =>
+    page.evaluate(
+      ([k, t]) =>
+        (window as unknown as { os: Record<string, (d: object) => void> }).os[
+          k as string
+        ]({ action: k, seekTime: t }),
+      [action, seekTime] as const,
+    )
+  const meta = () =>
+    page.evaluate(() => {
+      const m = navigator.mediaSession.metadata
+      return m && { title: m.title, art: m.artwork[0]?.src.slice(0, 5) }
+    })
+  await expect.poll(meta).toEqual({ title: CLIP, art: 'blob:' })
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { os: Record<string, unknown> }).os.nexttrack,
+    ),
+  ).toBeNull() // a movie: no next episode
+  const video = page.locator('video')
+  const paused = () => video.evaluate((v: HTMLVideoElement) => v.paused)
+  const at = () => video.evaluate((v: HTMLVideoElement) => v.currentTime)
+  const state = () => page.evaluate(() => navigator.mediaSession.playbackState)
+  await expect.poll(state).toBe('playing')
+  await os('pause')
+  await expect.poll(paused).toBe(true)
+  await expect.poll(state).toBe('paused')
+  const t = await at()
+  await os('seekforward')
+  await expect.poll(at).toBeCloseTo(t + 10, 0)
+  await os('seekbackward')
+  await expect.poll(at).toBeCloseTo(t, 0)
+  await os('seekto', 20)
+  await expect.poll(at).toBeCloseTo(20, 0)
+  await os('play')
+  await expect.poll(paused).toBe(false)
+  await os('play') // already playing: stays so
+  await expect.poll(paused).toBe(false)
+  await exitInline(page)
+  await expect.poll(meta).toBeNull()
+  expect(await state()).toBe('none')
+  expect(
+    await page.evaluate(() =>
+      Object.values(
+        (window as unknown as { os: Record<string, unknown> }).os,
+      ).every((f) => f === null),
+    ),
+  ).toBe(true)
 })
 
 test('volume (#479): 50 % at first; slider, ↓ key and mute kept across a reload @player', async ({

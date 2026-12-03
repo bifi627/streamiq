@@ -258,13 +258,19 @@ const insideVerbatim = (node) => {
   return false
 }
 
-const attributeText = (value) => {
-  const v = value?.type === 'JSXExpressionContainer' ? value.expression : value
-  if (v?.type === 'Literal') return v.value
-  if (v?.type === 'TemplateLiteral' && !v.expressions.length)
-    return v.quasis[0].value.cooked
-  return undefined
+// The string parts an expression renders as is: a literal, a template's fixed text,
+// either branch of `?:`, the right of `&&` / `||` / `??`. Call arguments are not
+// text (t('a.key') is a key).
+const literalTexts = (n) => {
+  if (n?.type === 'Literal') return typeof n.value === 'string' ? [n.value] : []
+  if (n?.type === 'TemplateLiteral') return n.quasis.map((q) => q.value.cooked)
+  if (n?.type === 'ConditionalExpression')
+    return [...literalTexts(n.consequent), ...literalTexts(n.alternate)]
+  if (n?.type === 'LogicalExpression') return literalTexts(n.right)
+  if (n?.type === 'JSXExpressionContainer') return literalTexts(n.expression)
+  return []
 }
+const hasText = (n) => literalTexts(n).some((s) => LETTER.test(s))
 
 const noInlineUiText = {
   meta: { type: 'problem' },
@@ -279,12 +285,19 @@ const noInlineUiText = {
       JSXText(node) {
         if (LETTER.test(node.value) && !insideVerbatim(node)) report(node)
       },
+      JSXExpressionContainer(node) {
+        const parent = node.parent?.type
+        if (
+          (parent === 'JSXElement' || parent === 'JSXFragment') &&
+          hasText(node.expression) &&
+          !insideVerbatim(node)
+        )
+          report(node)
+      },
       JSXAttribute(node) {
-        const text = attributeText(node.value)
         if (
           TEXT_ATTRIBUTES.has(node.name.name) &&
-          typeof text === 'string' &&
-          LETTER.test(text) &&
+          hasText(node.value) &&
           !insideVerbatim(node)
         )
           report(node)

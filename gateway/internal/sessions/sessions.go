@@ -371,20 +371,29 @@ func (s *Sessions) name(session string) string {
 // the PeerConnection ends DTLS/SCTP and every channel on it — the only kill
 // that works: the tunnel is peer-to-peer, signaling isn't on the media path.
 func (s *Sessions) Drop(keyFp string) {
+	if n := s.drop(func(id string) bool { return s.keys[id] == keyFp }); n > 0 {
+		log.Printf("gateway: removed browser: closed %d session(s)", n)
+	}
+}
+
+// DropUser ends every open session of user, each tunnel line written by its return: a
+// deleted account's erasure runs after it.
+func (s *Sessions) DropUser(user string) { s.drop(func(id string) bool { return s.users[id] == user }) }
+
+// drop ends the sessions whose id match picks (called under s.mu) and counts them.
+func (s *Sessions) drop(match func(id string) bool) int {
 	var victims []func(bool)
 	s.mu.Lock()
-	for id, fp := range s.keys {
-		if fp == keyFp && s.ends[id] != nil {
-			victims = append(victims, s.ends[id])
+	for id, end := range s.ends {
+		if match(id) {
+			victims = append(victims, end)
 		}
 	}
 	s.mu.Unlock()
 	for _, end := range victims {
 		end(false)
 	}
-	if len(victims) > 0 {
-		log.Printf("gateway: removed browser: closed %d session(s)", len(victims))
-	}
+	return len(victims)
 }
 
 func (s *Sessions) ended(r tunnel.Report, user string, start time.Time, kbps int) {

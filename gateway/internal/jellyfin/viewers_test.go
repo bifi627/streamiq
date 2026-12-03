@@ -73,3 +73,28 @@ func TestDeleteViewerWhileRefused(t *testing.T) {
 		t.Fatal("signed in while refused")
 	}
 }
+
+// A refused admin sign-in marks the admin refused: the next asks don't sign in again
+// (Jellyfin locks users out after failed sign-ins).
+func TestDeleteViewerStopsAfterARefusedSignIn(t *testing.T) {
+	f, srv := newFake(t, false)
+	var got [2]string
+	s := newSetup(t, srv.URL, &got)
+	ctx := context.Background()
+	s.poll(ctx)
+	s.poll(ctx)
+	f.mu.Lock()
+	f.users["streamiq"].pw = "changed"
+	before := f.signIns
+	f.mu.Unlock()
+	for range 3 {
+		if err := s.DeleteViewer(ctx, alice); err == nil {
+			t.Fatal("no error with a refused admin")
+		}
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if n := f.signIns - before; n != 1 {
+		t.Fatalf("%d sign-ins, want 1", n)
+	}
+}

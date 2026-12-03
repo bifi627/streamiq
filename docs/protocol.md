@@ -44,8 +44,8 @@ Liveness plus what the gateway owns and the API mirrors (#140, #310, #785); a ga
 early, right after its name or relay setting changes, not just every 30 s.
 **Erase (#1132).** API → gateway, after each accepted heartbeat (so on connect too), one
 `{"type":"erase","user":"<users.id>"}` per account deleted while the gateway was in its
-household, until the gateway answers `{"type":"erased","user":"<users.id>"}` once that
-user's watch history, problem reports, wishes and own Jellyfin viewer are gone and their
+household, until the gateway answers `{"type":"erased","user":"<users.id>"}` once it has
+ended that user's open sessions (their tunnel lines written) and that user's watch history, problem reports, wishes and own Jellyfin viewer are gone and their
 `userId` is blanked on its tunnel lines. Only that gateway's own erasures are deleted by
 its answer. An older gateway ignores `erase` (the API keeps asking); the protocol number
 stays (nothing breaks either way round).

@@ -240,28 +240,29 @@ func (s *Setup) newViewer(ctx context.Context, c Creds, user string) (v Viewer, 
 	return v, false, err
 }
 
-// DeleteViewer deletes a deleted account's own viewer from Jellyfin, its resume
-// and played state with it, then from the stored ones. Found by name, so one whose token
-// was dropped goes too. Never signs in while Jellyfin refuses the gateway's admin: an
-// error, so the broker asks again.
+// DeleteViewer deletes a deleted account's own viewer from Jellyfin, its resume and
+// played state with it, then from the stored ones. Found by name, so one whose token was
+// dropped goes too. Signs in through signedIn: never while Jellyfin refuses the gateway's
+// admin (an error, so the broker asks again).
 func (s *Setup) DeleteViewer(ctx context.Context, user string) error {
 	user = strings.ToLower(user)
 	if !userID.MatchString(user) {
 		return fmt.Errorf("bad user id %q", user)
 	}
-	s.vmu.Lock()
-	defer s.vmu.Unlock()
 	s.mu.Lock()
-	c, refused := s.creds, s.refused
+	own := s.creds.Password != "" // none: the gateway never made a viewer of its own
 	s.mu.Unlock()
-	switch {
-	case refused:
-		return errors.New("Jellyfin refuses the gateway's admin")
-	case c.Password != "": // none: the gateway never made a viewer of its own
-		if err := s.deleteUser(ctx, c, "streamiq-"+user); err != nil {
+	if own {
+		err := s.signedIn(ctx, false, func(admin string) error { return s.deleteUser(ctx, admin, "streamiq-"+user) })
+		if err != nil {
 			return err
 		}
 	}
+	s.vmu.Lock()
+	defer s.vmu.Unlock()
+	s.mu.Lock()
+	c := s.creds
+	s.mu.Unlock()
 	if _, ok := c.Users[user]; !ok {
 		return nil
 	}
@@ -270,13 +271,8 @@ func (s *Setup) DeleteViewer(ctx context.Context, user string) error {
 	return s.save(c)
 }
 
-// deleteUser deletes the Jellyfin user name, if there is one, as the gateway's admin.
-func (s *Setup) deleteUser(ctx context.Context, c Creds, name string) error {
-	admin, err := s.signIn(ctx, c.User, c.Password)
-	if err != nil {
-		return err
-	}
-	defer s.logout(ctx, admin)
+// deleteUser deletes the Jellyfin user name, if there is one.
+func (s *Setup) deleteUser(ctx context.Context, admin, name string) error {
 	var users []struct{ Name, Id string }
 	if err := s.call(ctx, "GET", "/Users", admin, "", &users); err != nil {
 		return err

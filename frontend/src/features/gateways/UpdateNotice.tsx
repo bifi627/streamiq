@@ -12,6 +12,7 @@ import {
 } from './update'
 import { gatewayName } from './list'
 import { event } from '../../shared/diag'
+import { t, tNodes } from '../../shared/i18n'
 
 // How long the notice waits for the gateway to come back on the new version
 // before it says the update didn't finish.
@@ -76,9 +77,7 @@ export function UpdateNotice({
 
   async function start(target: string) {
     if (
-      !confirm(
-        `Update "${gatewayName(g)}" to v${target}? It restarts: offline for a moment, open streams stop.`,
-      )
+      !confirm(t('update.confirm', { name: gatewayName(g), version: target }))
     )
       return
     setMsg(null)
@@ -112,12 +111,14 @@ export function UpdateNotice({
     return (
       <p className="notice no-tv" role="status" tabIndex={-1} ref={status}>
         {notice === 'updating' ? (
-          `Updating to v${updating.to}… The gateway is offline for a moment.`
+          t('update.updating', { version: updating.to })
         ) : notice !== 'notFinished' ? (
           <>
-            The update to v{updating.to} hasn't happened: the gateway still runs
-            v{g.version}. It failed or is still backing up: see{' '}
-            <code>update.log</code> next to the gateway, at home.
+            {tNodes(
+              'update.notHappened',
+              { log: <code key="log">update.log</code> },
+              { to: updating.to, version: g.version ?? '?' },
+            )}
             {notice === 'retry' && (
               <>
                 {' '}
@@ -125,18 +126,21 @@ export function UpdateNotice({
                   type="button"
                   onClick={() => start(g.update ?? updating.to)}
                 >
-                  Try again
+                  {t('update.tryAgain')}
                 </button>
                 {msg && <span role="alert"> {msg}</span>}
               </>
             )}
           </>
         ) : (
-          <>
-            The update to v{updating.to} didn't finish: the gateway isn't back.
-            At home, see <code>update.log</code> next to the gateway, and run{' '}
-            <code>gateway rollback</code> to go back (docs/install.md).
-          </>
+          tNodes(
+            'update.notFinished',
+            {
+              log: <code key="log">update.log</code>,
+              rollback: <code key="rollback">gateway rollback</code>,
+            },
+            { to: updating.to },
+          )
         )}
       </p>
     )
@@ -169,23 +173,25 @@ function Available({
 }) {
   return (
     <p className="notice no-tv">
-      Update available: {update}.{' '}
+      {t('update.available', { version: update })}{' '}
       {notice === 'button' ? (
         <button type="button" onClick={() => start(update)}>
-          Update to v{update}
+          {t('update.button', { version: update })}
         </button>
       ) : notice === 'reason' ? (
-        <>
-          Can't update from here: {refusedText(String(remote))}. Run{' '}
-          <code>install.sh</code> on the gateway (Linux/macOS); on Windows run{' '}
-          <code>gateway service install</code> once at home, then update from
-          here.
-        </>
+        tNodes(
+          'update.reason',
+          {
+            install: <code key="install">install.sh</code>,
+            service: <code key="service">gateway service install</code>,
+          },
+          { reason: refusedText(String(remote)) },
+        )
       ) : (
-        <>
-          Run <code>install.sh</code> (Linux/macOS) or{' '}
-          <code>gateway update</code> (Windows) on the gateway.
-        </>
+        tNodes('update.byHand', {
+          install: <code key="install">install.sh</code>,
+          update: <code key="update">gateway update</code>,
+        })
       )}
       {msg && <span role="alert"> {msg}</span>}
     </p>

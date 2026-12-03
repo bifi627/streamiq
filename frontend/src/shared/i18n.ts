@@ -93,3 +93,10 @@ export const plural = (locale: string, forms: Plural, n: number, vars?: Vars) =>
 export const t = (key: Key, vars?: Vars) => message(locale, key, vars)
 export const tn = (key: PluralKey, n: number, vars?: Vars) =>
   plural(locale, MESSAGES[lang][key] as Plural, n, vars)
+
+/** t() with nodes (a <code>, a link) for some placeholders, so a sentence
+ * keeps its word order in every language; give each node a key. */
+export const tNodes = <N>(key: Key, nodes: Record<string, N>, vars?: Vars) =>
+  t(key, vars)
+    .split(/\{(\w+)\}/)
+    .map((p, i) => (i % 2 ? (nodes[p] ?? `{${p}}`) : p))

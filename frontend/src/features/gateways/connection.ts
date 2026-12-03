@@ -1,4 +1,5 @@
-// The shell badge's connection type. No imports, so node --test runs it.
+// The shell badge's connection type.
+import { t } from '../../shared/i18n.ts'
 
 export type Route =
   'lan' | 'direct' | 'relay' | 'forced' | 'forcedTls' | 'untrusted'
@@ -60,5 +61,19 @@ export const badgeNames = (
 ) => ({
   name: gateways > 1 ? gateway : null,
   initial: households > 1 ? ([...household][0] ?? '').toUpperCase() : null,
-  heading: household ? `${gateway} in ${household}` : gateway, // before /me
+  heading: household
+    ? t('gateways.inHousehold', { gateway, household })
+    : gateway, // before /me
 })
+
+/** The shell badge's dot (App.tsx), as words. */
+export const DOT_TEXT: Record<string, string> = {
+  loading: t('gateways.badgeLoading'),
+  online: t('gateways.badgeOnline'),
+  offline: t('gateways.badgeOffline'),
+  failed: t('gateways.statusUnavailable'),
+}
+
+/** Beside the dot: why there's no connection type. */
+export const dotNote = (dot: string) =>
+  dot === 'failed' || dot === 'offline' ? DOT_TEXT[dot] : undefined

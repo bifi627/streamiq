@@ -1,7 +1,7 @@
 import { pair } from '../activity/tunnels.ts'
 import { describe, type AppError } from '../../shared/errors.ts'
 import type { HealthRow } from '../../generated/history.ts'
-import { locale } from '../../shared/i18n.ts'
+import { locale, t } from '../../shared/i18n.ts'
 
 // Gateway API GET /streamiq/health: the last 7 days the gateway recorded, oldest
 // first, led by the latest row before them (docs/protocol.md).
@@ -15,17 +15,14 @@ export const GAP_MS = 10 * 60_000
 // Why the Health tile can't show the history, or null: it's kept on the gateway and read
 // over the tunnel, so not while it's offline or from a browser it hasn't paired.
 export function historyGap(online: boolean, paired: boolean): string | null {
-  const kept = 'The health history is kept on the gateway'
-  if (!online) return `${kept}: it's offline, so it can't be shown.`
-  if (!paired) return `${kept}: pair this browser to see it.`
+  if (!online) return t('gateways.historyOffline')
+  if (!paired) return t('gateways.historyPair')
   return null
 }
 
 // A gateway older than GET /streamiq/health answers 404.
 export const historyMessage = (e: AppError) =>
-  e.context.status === 404
-    ? 'This gateway is too old to keep a health history: update it.'
-    : describe(e).message
+  e.context.status === 404 ? t('gateways.historyTooOld') : describe(e).message
 
 // Epoch ms; to null = still going on.
 export type Incident = {

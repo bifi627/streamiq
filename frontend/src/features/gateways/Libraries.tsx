@@ -19,6 +19,7 @@ import {
   rescanSeen,
   type LibraryAction,
 } from './libraryList'
+import { t, tNodes } from '../../shared/i18n'
 
 // A managed Jellyfin's libraries (admin, paired browser), read live from
 // Jellyfin over the shared tunnel once the tile opens; polled only while a
@@ -77,27 +78,20 @@ export function Libraries({ g }: { g: Gateway }) {
     ? librariesMessage(toAppError(q.error))
     : q.data
       ? null
-      : 'loading…'
+      : t('gateways.loadingLower')
   return (
-    <Tile title="Libraries" onOpen={setOpen}>
+    <Tile title={t('gateways.libraries')} onOpen={setOpen}>
       {note && <p role="status">{note}</p>}
       {msg && <p role="alert">{msg}</p>}
-      {q.data?.length === 0 && (
-        <p>No libraries yet. Add one in Jellyfin: Dashboard → Libraries.</p>
-      )}
+      {q.data?.length === 0 && <p>{t('gateways.noLibraries')}</p>}
       {!!q.data?.length && (
         <>
-          <p className="hint muted">
-            Online lookups fetch titles, posters and descriptions from the
-            internet; off, Jellyfin uses only what&apos;s in your folders. Seek
-            previews, chapter images and the loudness scan cost CPU and disk,
-            and StreamIQ doesn&apos;t show them.
-          </p>
+          <p className="hint muted">{t('gateways.librariesHint')}</p>
           {jailed && (
             <p className="hint muted">
-              The offline jail is on: Jellyfin has no internet, so online
-              lookups fail until you run{' '}
-              <code>gateway jellyfin offline off</code> on the gateway.
+              {tNodes('gateways.jailHint', {
+                cmd: <code key="cmd">gateway jellyfin offline off</code>,
+              })}
             </p>
           )}
           <ul className="libraries">
@@ -152,7 +146,7 @@ function LibraryRow(p: {
             disabled={!!action}
             onClick={() => act(l.id, 'rescan', () => rescanLibrary(g.id, l.id))}
           >
-            Rescan
+            {t('gateways.rescan')}
           </button>
         )}
       </div>
@@ -160,7 +154,7 @@ function LibraryRow(p: {
         <progress
           max={100}
           value={l.progress}
-          aria-label={`${l.name}: scan progress`}
+          aria-label={t('gateways.scanProgress', { name: l.name })}
         />
       )}
       <label>
@@ -173,12 +167,12 @@ function LibraryRow(p: {
             void act(l.id, 'online', () => setLibraryOnline(g.id, l.id, on))
           }}
         />{' '}
-        Online lookups
+        {t('gateways.onlineLookups')}
         {action === 'online' ? (
-          <span className="muted"> · saving…</span>
+          <span className="muted">{t('gateways.saving')}</span>
         ) : (
           p.jailed &&
-          !l.offline && <span className="muted"> · no effect: jail on</span>
+          !l.offline && <span className="muted">{t('gateways.noEffect')}</span>
         )}
       </label>
       <label>
@@ -191,12 +185,12 @@ function LibraryRow(p: {
             void act(l.id, 'extras', () => setLibraryExtras(g.id, l.id, on))
           }}
         />{' '}
-        Seek previews, chapter images, loudness scan
+        {t('gateways.extras')}
         {action === 'extras' ? (
-          <span className="muted"> · saving…</span>
+          <span className="muted">{t('gateways.saving')}</span>
         ) : (
           l.extras === 'custom' && (
-            <span className="muted"> · a mix, set in Jellyfin</span>
+            <span className="muted">{t('gateways.mix')}</span>
           )
         )}
       </label>

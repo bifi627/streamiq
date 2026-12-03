@@ -8,7 +8,7 @@ import {
 } from '../../shared/errors.ts'
 import { describe as describeProbe } from '../player/profile.ts'
 import type { Profile } from '../../generated/pairing.ts'
-import { locale } from '../../shared/i18n.ts'
+import { locale, t } from '../../shared/i18n.ts'
 
 // An action's error, tagged with the list's dataUpdatedAt at failure: shown
 // until the next successful poll, as the load error is. The load error wins.
@@ -31,29 +31,25 @@ export function clientsNote(o: {
   msg: string | null
   loaded: boolean
 }): string | null {
-  if (!o.online) return 'Gateway offline: the list comes from it.'
-  if (o.unpaired) return 'This browser was removed: pair it again.'
-  return o.msg ?? (o.loaded ? null : 'loading…')
+  if (!o.online) return t('gateways.clientsOffline')
+  if (o.unpaired) return t('gateways.clientsRemoved')
+  return o.msg ?? (o.loaded ? null : t('gateways.loadingLower'))
 }
 
 // 404: a gateway without client rename, or the client was removed meanwhile.
 export const clientRenameMessage = (e: AppError) =>
-  e.context.status === 404
-    ? 'Not renamed: update the gateway, or reopen the list if this client was removed.'
-    : renameMessage(e)
+  e.context.status === 404 ? t('gateways.notRenamed') : renameMessage(e)
 
 export const clientsMessage = (e: AppError) =>
-  isKind(e, 'not-paired')
-    ? 'Pair this browser to see them.'
-    : describe(e).message
+  isKind(e, 'not-paired') ? t('gateways.pairToSee') : describe(e).message
 
 // Why the Status details aren't there.
 export const detailsMessage = (e: AppError) =>
   isKind(e, 'not-paired')
-    ? 'pair this browser to see them'
+    ? t('gateways.detailsPair')
     : e.context.status === 404
-      ? 'gateway too old to report them: update it'
-      : `unavailable (${e.message})`
+      ? t('gateways.detailsTooOld')
+      : t('gateways.detailsUnavailable', { error: e.message })
 
 // What a client's Remove leaves: done = 'self' (this browser is gone:
 // the page offers Pair again), 'row' (drop another client's row; 404 = not
@@ -71,13 +67,22 @@ export function removeOutcome(
 }
 
 /** A gateway's name, or "gateway" before it has one. */
-export const gatewayName = (g: { name: string | null }) => g.name ?? 'gateway'
+export const gatewayName = (g: { name: string | null }) =>
+  g.name ?? t('gateways.unnamed')
 
 // A paired client's last capability probe, as the diagnostics report words it.
 export const profileLine = (p: Profile | null) =>
   p
-    ? `${describeProbe(p.probe)}${p.compatible ? ' · Compatible mode' : ''} · probed ${new Date(p.probedAt).toLocaleString(locale)}`
-    : 'Not probed yet'
+    ? [
+        describeProbe(p.probe),
+        p.compatible && t('gateways.compatible'),
+        t('gateways.probed', {
+          at: new Date(p.probedAt).toLocaleString(locale),
+        }),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : t('gateways.notProbed')
 
 // The overview card's status dot: what a gateway can't do first.
 export type Dot = 'required' | 'offline' | 'update' | 'online'
@@ -94,10 +99,10 @@ export const dotOf = (g: {
         ? 'update'
         : 'online'
 export const dotLabel: Record<Dot, string> = {
-  required: 'Update required',
-  offline: 'Offline',
-  update: 'Update available',
-  online: 'Online',
+  required: t('gateways.dotRequired'),
+  offline: t('gateways.dotOffline'),
+  update: t('gateways.dotUpdate'),
+  online: t('gateways.dotOnline'),
 }
 
 /** The overview's order: the active gateway first, the rest as listed. */

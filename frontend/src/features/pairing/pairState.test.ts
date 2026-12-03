@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { pinUnusable, routeLine, showPair, type State } from './pairState.ts'
 import type { AppError } from '../../shared/errors.ts'
-import { locale } from '../../shared/i18n.ts'
+import { locale, message } from '../../shared/i18n.ts'
 
 const failed = (kind: string) =>
   ({ step: 'failed', err: { kind } }) as unknown as State
@@ -40,4 +40,33 @@ test('pinUnusable: only a refused pin', () => {
   assert.equal(pinUnusable(e('not-paired')), true)
   assert.equal(pinUnusable(e('pin-mismatch')), true)
   assert.equal(pinUnusable(e('gateway-offline')), false)
+})
+
+// The local gateway page stays English: German text names its
+// buttons as they read there; commands stay verbatim.
+test('German names the local gateway page by its English labels', () => {
+  assert.match(message('de', 'pairing.openPage'), /„Approve“/)
+  assert.match(message('de', 'gateways.tokenMissing'), /„Connect Jellyfin“/)
+  assert.match(message('de', 'pairing.openPage'), /\{page\}/)
+  assert.match(
+    message('de', 'gateways.jailHint', { cmd: 'gateway jellyfin offline off' }),
+    /bis du gateway jellyfin offline off auf dem Gateway ausführst/,
+  )
+  for (const k of [
+    'update.reason',
+    'update.byHand',
+    'update.notFinished',
+  ] as const)
+    for (const p of [
+      '{install}',
+      '{log}',
+      '{rollback}',
+      '{service}',
+      '{update}',
+    ])
+      assert.equal(
+        message('de', k).includes(p),
+        message('en', k).includes(p),
+        `${k} ${p}`,
+      )
 })

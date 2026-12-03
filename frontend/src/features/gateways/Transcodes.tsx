@@ -14,6 +14,7 @@ import {
   reportNote,
   type Row,
 } from './transcodeReport'
+import { t } from '../../shared/i18n'
 
 // `/gateways/$id/transcodes` (admin): the library items some paired client
 // would transcode, from the clients' stored probes. The whole library
@@ -46,14 +47,13 @@ export function Transcodes({ id }: { id: string }) {
   return (
     <section className="gateways transcodes">
       <PageBar
-        title="Transcode report"
+        title={t('transcodes.title')}
         onBack={() => navigate({ to: '/gateways/$id', params: { id } })}
       />
-      <p>
-        Library items that at least one paired client can't play as they are,
-        from what each client's browser decoded at its last playback.
-      </p>
-      {!!d?.notProbed.length && <p>Not probed yet: {d.notProbed.join(', ')}</p>}
+      <p>{t('transcodes.intro')}</p>
+      {!!d?.notProbed.length && (
+        <p>{t('transcodes.notProbed', { names: d.notProbed.join(', ') })}</p>
+      )}
       {note ? <p role="status">{note}</p> : d && <Rows rows={d.rows} />}
     </section>
   )
@@ -74,8 +74,7 @@ async function library(id: string) {
 }
 
 function Rows({ rows }: { rows: Row[] }) {
-  if (!rows.length)
-    return <p>Every item plays without a transcode on every probed client.</p>
+  if (!rows.length) return <p>{t('transcodes.none')}</p>
   return (
     <div className="card">
       <ul className="clients">
@@ -103,7 +102,7 @@ export function ReportLink({ id, show }: { id: string; show: boolean }) {
   return (
     <p>
       <Link to="/gateways/$id/transcodes" params={{ id }}>
-        Transcode report
+        {t('transcodes.title')}
       </Link>
     </p>
   )

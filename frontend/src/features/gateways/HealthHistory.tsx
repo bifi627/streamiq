@@ -12,7 +12,7 @@ import {
   type HealthRow,
 } from './health'
 import { Tile } from '../../shared/Tile'
-import { locale } from '../../shared/i18n'
+import { locale, t } from '../../shared/i18n'
 
 const at = (ms: number) =>
   new Date(ms).toLocaleString(locale, {
@@ -24,8 +24,8 @@ const pct = new Intl.NumberFormat(locale, {
   maximumFractionDigits: 0,
 })
 const KIND = {
-  jellyfin: 'Jellyfin down',
-  gap: 'No data (gateway offline)',
+  jellyfin: t('gateways.jellyfinDown'),
+  gap: t('gateways.noData'),
 }
 
 // The gateway's own health history, over the tunnel (paired, online). Asked
@@ -34,8 +34,8 @@ export function HealthHistory({ g, paired }: { g: Gateway; paired: boolean }) {
   const [open, setOpen] = useState(false)
   const gap = historyGap(g.online, paired)
   return (
-    <Tile title="Health" onOpen={setOpen}>
-      <p className="muted">The last 7 days, from the gateway.</p>
+    <Tile title={t('gateways.health')} onOpen={setOpen}>
+      <p className="muted">{t('gateways.healthIntro')}</p>
       {open && (gap ? <p className="muted">{gap}</p> : <History g={g} />)}
     </Tile>
   )
@@ -50,8 +50,8 @@ function History({ g }: { g: Gateway }) {
   })
   if (q.isError)
     return <p role="alert">{historyMessage(toAppError(q.error))}</p>
-  if (!q.data) return <p className="muted">Loading…</p>
-  if (!q.data.length) return <p className="muted">No health data yet.</p>
+  if (!q.data) return <p className="muted">{t('gateways.loadingDots')}</p>
+  if (!q.data.length) return <p className="muted">{t('gateways.noHealth')}</p>
   // The fetch's time, not the render's: the rows don't move while the page polls.
   const now = q.dataUpdatedAt
   return (
@@ -69,16 +69,16 @@ function Incidents({ rows, now }: Props) {
   const list = incidents(rows, now)
   return (
     <>
-      <h3>Incidents</h3>
+      <h3>{t('gateways.incidents')}</h3>
       {list.length ? (
         <div className="table-scroll">
-          <table aria-label="Incidents">
+          <table aria-label={t('gateways.incidents')}>
             <thead>
               <tr>
-                <th>What</th>
-                <th>From</th>
-                <th>To</th>
-                <th>Duration</th>
+                <th>{t('gateways.colWhat')}</th>
+                <th>{t('gateways.colFrom')}</th>
+                <th>{t('gateways.colTo')}</th>
+                <th>{t('gateways.colDuration')}</th>
               </tr>
             </thead>
             <tbody>
@@ -86,7 +86,7 @@ function Incidents({ rows, now }: Props) {
                 <tr key={`${x.kind}${x.from}`}>
                   <td>{KIND[x.kind]}</td>
                   <td>{at(x.from)}</td>
-                  <td>{x.to === null ? 'still going on' : at(x.to)}</td>
+                  <td>{x.to === null ? t('gateways.stillGoing') : at(x.to)}</td>
                   <td>{span((x.to ?? now) - x.from)}</td>
                 </tr>
               ))}
@@ -94,7 +94,7 @@ function Incidents({ rows, now }: Props) {
           </table>
         </div>
       ) : (
-        <p className="muted">No incidents.</p>
+        <p className="muted">{t('gateways.noIncidents')}</p>
       )}
     </>
   )
@@ -104,16 +104,16 @@ function Versions({ rows, now }: Props) {
   const list = versionChanges(rows, now)
   return (
     <>
-      <h3>Versions</h3>
+      <h3>{t('gateways.versions')}</h3>
       {list.length ? (
         <div className="table-scroll">
-          <table aria-label="Version changes">
+          <table aria-label={t('gateways.versionChanges')}>
             <thead>
               <tr>
-                <th>When</th>
-                <th>What</th>
-                <th>From</th>
-                <th>To</th>
+                <th>{t('gateways.colWhen')}</th>
+                <th>{t('gateways.colWhat')}</th>
+                <th>{t('gateways.colFrom')}</th>
+                <th>{t('gateways.colTo')}</th>
               </tr>
             </thead>
             <tbody>
@@ -129,7 +129,7 @@ function Versions({ rows, now }: Props) {
           </table>
         </div>
       ) : (
-        <p className="muted">No version changes.</p>
+        <p className="muted">{t('gateways.noVersionChanges')}</p>
       )}
     </>
   )
@@ -141,16 +141,16 @@ const percent = (n: number | null) => (n === null ? '' : pct.format(n / 100))
 function Peaks({ rows, now }: Props) {
   return (
     <>
-      <h3>Daily peaks</h3>
+      <h3>{t('gateways.dailyPeaks')}</h3>
       <div className="table-scroll">
-        <table aria-label="Daily peaks">
+        <table aria-label={t('gateways.dailyPeaks')}>
           <thead>
             <tr>
-              <th>Day</th>
-              <th>Tunnels</th>
-              <th>Transcodes</th>
-              <th>CPU</th>
-              <th>Memory</th>
+              <th>{t('gateways.colDay')}</th>
+              <th>{t('gateways.colTunnels')}</th>
+              <th>{t('gateways.colTranscodes')}</th>
+              <th>{t('gateways.colCpu')}</th>
+              <th>{t('gateways.colMemory')}</th>
             </tr>
           </thead>
           <tbody>

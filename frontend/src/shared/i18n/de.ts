@@ -338,6 +338,9 @@ export const de: Messages = {
   'gateways.askAdmin': 'Bitte einen Admin des Haushalts, eines hinzuzufügen.',
   'gateways.installIntro':
     'Führe einen dieser Befehle auf deinem NAS oder PC aus. Der Token gilt einmal und läuft um {time} ab.',
+  'gateways.newInstall': 'Neu installieren',
+  'gateways.enrollInstalled':
+    'Gateway schon auf diesem Rechner (hier entfernt, oder von Hand heruntergeladen: vorher in gateway / gateway.exe umbenennen, unter Linux/macOS chmod +x): in seinem Ordner',
   'gateways.fromDir': '(aus {dir})',
   'gateways.copy': 'Kopieren',
   'gateways.copied': 'Kopiert',

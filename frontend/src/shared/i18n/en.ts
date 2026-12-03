@@ -327,6 +327,9 @@ export const en = {
   'gateways.askAdmin': 'Ask a household admin to add one.',
   'gateways.installIntro':
     'Run one of these on your NAS or PC. The token works once and expires at {time}.',
+  'gateways.newInstall': 'New install',
+  'gateways.enrollInstalled':
+    'Gateway already on this machine (removed here, or downloaded by hand: rename it to gateway / gateway.exe first, chmod +x on Linux/macOS): in its folder',
   'gateways.fromDir': '(from {dir})',
   'gateways.copy': 'Copy',
   'gateways.copied': 'Copied',

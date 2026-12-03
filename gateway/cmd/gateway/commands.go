@@ -213,6 +213,7 @@ leak; docs/install.md). Refuses while the gateway runs.`,
 			Example: "  gateway reset-identity",
 			RunE:    func(*cobra.Command, []string) error { return resetIdentity() },
 		},
+		enrollCmd(ctx, exe),
 	}
 }
 

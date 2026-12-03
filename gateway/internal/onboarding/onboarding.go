@@ -4,6 +4,7 @@ package onboarding
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -139,10 +140,22 @@ func LoadOrEnroll(ctx context.Context, dir, api, token string) (*State, error) {
 		return nil, err
 	}
 	if token == "" {
-		return nil, errors.New("not enrolled: set STREAMIQ_ENROLL_TOKEN (web app → Add gateway)")
+		return nil, errors.New("not enrolled: run gateway enroll (web app → Add gateway)")
 	}
+	return Enroll(ctx, dir, api, token)
+}
 
-	name := os.Getenv("STREAMIQ_NAME") // install command may set it
+// Enroll spends the enrollment token and stores the new credential, replacing
+// gateway.json only once the API accepted the token: a bad token keeps the old one.
+// The relay setting stays; the name: the stored one (a rename in the web app), else
+// STREAMIQ_NAME, else the hostname.
+func Enroll(ctx context.Context, dir, api, token string) (*State, error) {
+	path := filepath.Join(dir, "gateway.json")
+	var old State
+	if b, err := os.ReadFile(path); err == nil {
+		_ = json.Unmarshal(b, &old)
+	}
+	name := cmp.Or(old.Name, os.Getenv("STREAMIQ_NAME")) // install command may set it
 	if name == "" {
 		name, _ = os.Hostname()
 	}
@@ -151,7 +164,10 @@ func LoadOrEnroll(ctx context.Context, dir, api, token string) (*State, error) {
 		return nil, err
 	}
 	body, _ := json.Marshal(map[string]string{"token": token, "name": name})
-	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, api+"/api/gateways/enroll", bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, api+"/api/gateways/enroll", bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("enroll: %w", err)
+	}
 	req.Header.Set("Content-Type", "application/json")
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -161,11 +177,11 @@ func LoadOrEnroll(ctx context.Context, dir, api, token string) (*State, error) {
 	if res.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("enroll: %s (token expired or already used? create a new one)", res.Status)
 	}
-	st := State{Name: name, path: path, beat: make(chan struct{}, 1)}
+	st := State{Name: name, RelayOff: old.RelayOff, path: path, beat: make(chan struct{}, 1)}
 	if err := json.NewDecoder(res.Body).Decode(&st); err != nil {
 		return nil, fmt.Errorf("enroll: %w", err)
 	}
-	if err := writeAtomic(path, st.GatewayID, st.Credential, st.Name, false); err != nil {
+	if err := writeAtomic(path, st.GatewayID, st.Credential, st.Name, st.RelayOff); err != nil {
 		return nil, err
 	}
 	log.Printf("gateway: enrolled as gateway %s", st.GatewayID)
@@ -194,9 +210,9 @@ func RunControl(
 	cancelDial()
 	if res != nil && res.StatusCode == http.StatusUnauthorized {
 		// Removed in the web app (or enrolled against another API). Keeps retrying,
-		// harmlessly, until someone re-enrolls; the state dir's cert (pins) survives.
+		// harmlessly, until someone re-enrolls (gateway enroll).
 		return fmt.Errorf("credential revoked or unknown: this gateway was removed in the web app. " +
-			"To add it again: delete gateway.json in the state dir, then run a new install command (web app → Add gateway)")
+			"To add it again: stop it, then run gateway enroll with a new token (web app → Add gateway)")
 	}
 	if err != nil {
 		return fmt.Errorf("dial control: %w", err)

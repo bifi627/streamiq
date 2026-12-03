@@ -46,6 +46,12 @@ Pick one:
 2. Run it on the media machine:
    - Linux / macOS: `curl -fsSL …/install.sh | STREAMIQ_API_URL=… STREAMIQ_ENROLL_TOKEN=… sh`
    - Windows (PowerShell): `$env:STREAMIQ_API_URL='…'; $env:STREAMIQ_ENROLL_TOKEN='…'; irm …/install.ps1 | iex`
+
+   Already have the gateway binary (downloaded from GitHub Releases by hand)? Rename
+   it to `gateway` (Linux/macOS: also `chmod +x gateway`) or `gateway.exe`, and use the
+   card's second command in its folder instead: `./gateway enroll --api … -- <token>`
+   (Windows: `.\gateway.exe enroll …`). It saves the URL to `gateway.env` next to the
+   binary; then start it (`gateway service install` on Windows, or `gateway run`).
 3. Open the local gateway page it prints (`http://localhost:8097`). On Windows, allow
    the firewall prompt for private networks. The web app now lists the gateway.
 
@@ -337,19 +343,21 @@ Each gateway pairs and shows up in the web app like a gateway on its own machine
 **Gateways → Remove** in the web app revokes the gateway's credential at once:
 it disconnects, any open streams through it stop, and it logs
 `credential revoked or unknown` while it keeps retrying. To add the same box
-again, stop the gateway, delete `gateway.json` in its state directory, and run a
-new install command (**Add gateway**). The identity key in the state directory
-is kept, so paired browsers don't need to pair again.
+again, stop the gateway (Windows: `gateway service uninstall`), run the
+`gateway enroll` command from **Add gateway** in the install dir, and start it
+again. The old credential is replaced only once the new token is accepted. The
+web app sees a new gateway, so each browser shows a pairing code again: approve
+it on the local gateway page.
 
 ### If the gateway or a backup of its state may have leaked
 
 Whoever has a copy of `state/` can pose as your gateway. Replace its identity:
 
 1. **Gateways → Remove** in the web app (revokes the leaked credential).
-2. Stop the gateway (Windows: `gateway service uninstall`), delete `gateway.json`
-   in its state directory, and run a new install command (**Add gateway**).
-3. Stop it again and run `gateway reset-identity`: a new identity key, and every
-   paired browser is removed. Start the gateway (`gateway service install`).
+2. Stop the gateway (Windows: `gateway service uninstall`) and run the
+   `gateway enroll` command from **Add gateway** in the install dir.
+3. Run `gateway reset-identity`: a new identity key, and every paired browser is
+   removed. Start the gateway (`gateway service install`, or `gateway run`).
 4. Open StreamIQ on each browser: it shows a pairing code, approve it on the
    local gateway page.
 5. A leaked backup with Jellyfin's data also holds the password hashes of

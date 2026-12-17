@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -369,6 +370,17 @@ func TestAdminOnly(t *testing.T) {
 	}
 }
 
+// loopback keeps ICE on 127.0.0.1: a host firewall (Portmaster on Windows) drops
+// UDP between the LAN or WSL host candidates of a test binary it doesn't know,
+// so the connection never comes up (#1157).
+func loopback() webrtc.SettingEngine {
+	var se webrtc.SettingEngine
+	se.SetIncludeLoopbackCandidate(true)
+	se.SetIPFilter(func(ip net.IP) bool { return ip.IsLoopback() })
+	se.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4})
+	return se
+}
+
 // A response blocked on a full send buffer (the browser stopped reading) ends
 // when its channel or connection does: the send loop returns, the upstream
 // response is closed and the channel's slot is free again.
@@ -396,10 +408,10 @@ func TestBlockedStreamEndsOnClose(t *testing.T) {
 			// The browser takes at most 64 KB (+ the frame its stuck handler holds)
 			// before its window closes, so the gateway's buffer, once past
 			// 3/4 MaxBuffered, can't drain to the low-water mark again.
-			var se webrtc.SettingEngine
+			se := loopback()
 			se.SetSCTPMaxReceiveBufferSize(64 << 10)
 			browser, _ := webrtc.NewAPI(webrtc.WithSettingEngine(se)).NewPeerConnection(webrtc.Configuration{})
-			gateway, _ := webrtc.NewPeerConnection(webrtc.Configuration{})
+			gateway, _ := webrtc.NewAPI(webrtc.WithSettingEngine(loopback())).NewPeerConnection(webrtc.Configuration{})
 			hold := make(chan struct{})
 			t.Cleanup(func() { close(hold); browser.Close(); gateway.Close() })
 			slots := make(chan struct{}, MaxChannels)

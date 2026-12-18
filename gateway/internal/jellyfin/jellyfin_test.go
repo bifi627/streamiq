@@ -704,10 +704,30 @@ func TestHWAccelFollowsEnv(t *testing.T) {
 		s.View().Transcoding() != "nvenc" {
 		t.Fatalf("nvenc: %v", enc)
 	}
-	s.HWAccel = "" // e.g. no GPU in the container after all
+	// qsv: the decode codecs vainfo listed, its device, low power off; the
+	// NVENC-only fields stay as they were
+	s.HWAccel, s.HWDecode = "qsv", []string{"h264", "hevc", "hevc-10bit", "vp9"}
+	s.poll(context.Background())
+	enc, _ = f.encoding()
+	if enc["HardwareAccelerationType"] != "qsv" || fmt.Sprint(enc["HardwareDecodingCodecs"]) != "[h264 hevc vp9]" ||
+		enc["EnableDecodingColorDepth10Hevc"] != true || enc["EnableDecodingColorDepth10Vp9"] != false ||
+		enc["QsvDevice"] != "/dev/dri/renderD128" || enc["VaapiDevice"] != "/dev/dri/renderD128" ||
+		enc["EnableIntelLowPowerH264HwEncoder"] != false || enc["EnableIntelLowPowerHevcHwEncoder"] != false ||
+		enc["EnableHardwareEncoding"] != true || enc["AllowHevcEncoding"] != false || enc["EnableTonemapping"] != true ||
+		enc["EncoderPreset"] != "fast" || enc["EnableEnhancedNvdecDecoder"] != true ||
+		s.View().Transcoding() != "qsv" {
+		t.Fatalf("qsv: %v", enc)
+	}
+	s.HWDecode = []string{"h264"} // another GPU check result: applied again
+	s.poll(context.Background())
+	if enc, _ = f.encoding(); fmt.Sprint(enc["HardwareDecodingCodecs"]) != "[h264]" ||
+		enc["EnableDecodingColorDepth10Hevc"] != false {
+		t.Fatalf("qsv, h264 only: %v", enc)
+	}
+	s.HWAccel, s.HWDecode = "", nil // e.g. no GPU in the container after all
 	s.poll(context.Background())
 	enc, n := f.encoding()
-	if n != 2 || enc["HardwareAccelerationType"] != "none" || enc["EncoderPreset"] != "fast" ||
+	if n != 4 || enc["HardwareAccelerationType"] != "none" || enc["EncoderPreset"] != "fast" ||
 		s.View().HWAccel != "" ||
 		s.View().Transcoding() != "none" {
 		t.Fatalf("off: %d posts, %v", n, enc)
@@ -1060,7 +1080,7 @@ func TestTranscodingLoggedOnce(t *testing.T) {
 	s := newSetup(t, srv.URL, &got)
 	s.poll(context.Background())
 	s.poll(context.Background())
-	if count("transcodes on the CPU") != 1 || count("STREAMIQ_JELLYFIN_HWACCEL=nvenc") != 1 ||
+	if count("transcodes on the CPU") != 1 || count("gateway jellyfin gpu nvidia|intel") != 1 ||
 		count("hwaccel=off") != 1 {
 		t.Fatalf("managed, off:\n%s", buf.String())
 	}

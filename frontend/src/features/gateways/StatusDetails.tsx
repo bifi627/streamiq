@@ -61,6 +61,7 @@ export function StatusDetails({ g, manage }: { g: Gateway; manage: boolean }) {
 
 const transcodingText: Record<string, string> = {
   nvenc: 'GPU (nvenc)',
+  qsv: 'GPU (qsv)',
   none: 'CPU',
   unmanaged: t('gateways.unmanaged'),
 }

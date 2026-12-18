@@ -60,6 +60,7 @@ type Creds struct {
 	ConfigSteps    int               `json:"configSteps,omitempty"`    // len(configSteps) applied (managed Jellyfin only)
 	ServerSteps    int               `json:"serverSteps,omitempty"`    // len(serverSteps) applied (managed Jellyfin only)
 	HWAccel        string            `json:"hwAccel,omitempty"`        // STREAMIQ_JELLYFIN_HWACCEL last applied
+	HWDecode       string            `json:"hwDecode,omitempty"`       // STREAMIQ_JELLYFIN_HWDECODE last applied
 	Users          map[string]Viewer `json:"users,omitempty"`          // StreamIQ users.id → their own viewer
 }
 
@@ -92,7 +93,8 @@ type Setup struct {
 	URL      string // e.g. http://localhost:8096
 	StateDir string
 	OnKey    func(token, userID string)
-	HWAccel  string // STREAMIQ_JELLYFIN_HWACCEL, one of HWAccels
+	HWAccel  string   // STREAMIQ_JELLYFIN_HWACCEL, one of HWAccels
+	HWDecode []string // STREAMIQ_JELLYFIN_HWDECODE (qsv), each one of HWDecodes
 
 	vmu       sync.Mutex // held by whoever rewrites creds or signs in as the gateway's admin: EnsureViewer, check, configure, Login, bootstrap, Load
 	mu        sync.Mutex
@@ -278,7 +280,7 @@ func logTranscoding(v View) {
 		)
 	case v.HWAccel == "":
 		slog.Info(
-			"gateway: Jellyfin transcodes on the CPU; for an NVIDIA GPU set STREAMIQ_JELLYFIN_HWACCEL=nvenc in gateway.env (docs/install.md, \"GPU transcoding\")",
+			"gateway: Jellyfin transcodes on the CPU; for a GPU run `gateway jellyfin gpu nvidia|intel` (docs/install.md, \"GPU transcoding\")",
 			"managed",
 			true,
 			"hwaccel",
@@ -288,6 +290,8 @@ func logTranscoding(v View) {
 		slog.Info("gateway: Jellyfin transcodes on the GPU", "managed", true, "hwaccel", v.HWAccel)
 	}
 }
+
+func (s *Setup) hwDecode() string { return strings.Join(s.HWDecode, ",") }
 
 func (s *Setup) setErr(e string) {
 	s.mu.Lock()
@@ -352,7 +356,7 @@ func (s *Setup) Login(ctx context.Context, user, pw string) error {
 		return err
 	}
 	if !byo { // keep the bootstrapped admin's password for the human (and configure)
-		c.User, c.Password, c.ConfigSteps, c.ServerSteps, c.HWAccel = old.User, old.Password, old.ConfigSteps, old.ServerSteps, old.HWAccel
+		c.User, c.Password, c.ConfigSteps, c.ServerSteps, c.HWAccel, c.HWDecode = old.User, old.Password, old.ConfigSteps, old.ServerSteps, old.HWAccel, old.HWDecode
 		if pw != "" && strings.EqualFold(user, old.User) { // "" would make the gateway unmanaged (managed())
 			c.Password = pw
 		}
@@ -495,7 +499,7 @@ func (s *Setup) View() View {
 }
 
 // Transcoding is the gateway API's transcoding setting: the applied
-// STREAMIQ_JELLYFIN_HWACCEL ("nvenc", or "none") on a Jellyfin the gateway set
+// STREAMIQ_JELLYFIN_HWACCEL ("nvenc", "qsv", or "none") on a Jellyfin the gateway set
 // up, else "unmanaged". The setting is the honest answer: Jellyfin doesn't fall
 // back to the CPU silently (a broken GPU setup fails the transcode).
 func (v View) Transcoding() string {

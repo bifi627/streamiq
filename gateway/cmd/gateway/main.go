@@ -397,7 +397,13 @@ func run(ctx context.Context, compose string, recent *recentlog.Log) {
 	if !slices.Contains(jellyfin.HWAccels, hw) {
 		log.Fatalf("gateway: STREAMIQ_JELLYFIN_HWACCEL=%q, want one of %q", hw, jellyfin.HWAccels)
 	}
-	setup := &jellyfin.Setup{Client: &http.Client{}, URL: jf.URL, StateDir: stateDir, OnKey: jf.SetKey, HWAccel: hw}
+	decode, err := jellyfin.ParseHWDecode(os.Getenv(jellyfin.HWDecodeKey))
+	if err != nil {
+		log.Fatalf("gateway: %v", err)
+	}
+	setup := &jellyfin.Setup{
+		Client: &http.Client{}, URL: jf.URL, StateDir: stateDir, OnKey: jf.SetKey, HWAccel: hw, HWDecode: decode,
+	}
 	jf.Viewer = setup.ViewerFor
 	root := &tunnel.Root{Jellyfin: jf}
 	if err := setup.Load(); err != nil {

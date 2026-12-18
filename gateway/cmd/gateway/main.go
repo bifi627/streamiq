@@ -537,11 +537,14 @@ func loadEnvFile(path string) {
 	for sc.Scan() {
 		line := strings.TrimSpace(sc.Text())
 		k, v, ok := strings.Cut(line, "=")
-		if !ok || strings.HasPrefix(line, "#") {
+		k = strings.TrimSpace(k)
+		// Only ours: `sudo gateway service install` loads it as root, and its
+		// children (systemctl, pkill) inherit the environment.
+		if !ok || !strings.HasPrefix(k, "STREAMIQ_") {
 			continue
 		}
-		if _, set := os.LookupEnv(strings.TrimSpace(k)); !set {
-			os.Setenv(strings.TrimSpace(k), strings.TrimSpace(v))
+		if _, set := os.LookupEnv(k); !set {
+			os.Setenv(k, strings.TrimSpace(v))
 		}
 	}
 }

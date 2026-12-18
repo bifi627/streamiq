@@ -474,7 +474,8 @@ first name: later, a household admin renames the gateway on the web app's Gatewa
 ## gateway.env
 
 The gateway reads its settings from the environment, or from `gateway.env` next to the
-binary (or in the working dir); a real environment variable wins over the file. The
+binary (or in the working dir); a real environment variable wins over the file. Only
+`STREAMIQ_*` lines count; any other line is ignored. The
 installer writes `STREAMIQ_API_URL`, `STREAMIQ_STATE_DIR`, `STREAMIQ_ORIGIN` and `STREAMIQ_PAGE_PORT`
 there on the first install (the ports: the first free pair from 8096/8097 on, unless set on
 the install command; plus `STREAMIQ_NAME` when set).

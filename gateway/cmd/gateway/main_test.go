@@ -25,7 +25,7 @@ func TestLoadEnvFile(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "gateway.env")
 	if err := os.WriteFile(
 		p,
-		[]byte("# comment\n\nSTREAMIQ_T_A = from-file\nSTREAMIQ_T_B=from-file\nnot a pair\n"),
+		[]byte("# comment\n\nSTREAMIQ_T_A = from-file\nSTREAMIQ_T_B=from-file\nnot a pair\nT_OTHER=x\n"),
 		0o600,
 	); err != nil {
 		t.Fatal(err)
@@ -39,6 +39,9 @@ func TestLoadEnvFile(t *testing.T) {
 	}
 	if got := os.Getenv("STREAMIQ_T_B"); got != "from-env" {
 		t.Errorf("STREAMIQ_T_B = %q, want from-env (real env wins)", got)
+	}
+	if _, set := os.LookupEnv("T_OTHER"); set {
+		t.Error("T_OTHER set: only STREAMIQ_* keys load")
 	}
 	loadEnvFile(filepath.Join(t.TempDir(), "missing")) // no-op, no panic
 }

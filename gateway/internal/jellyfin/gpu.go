@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"runtime"
+	"slices"
 	"strings"
 
 	"streamiq/gateway/internal/atomicfile"
@@ -213,6 +214,9 @@ func GPUCLI(ctx context.Context, compose, envFile, name string, restart func() e
 		return err
 	}
 	fmt.Fprintln(out, "Jellyfin now", state)
+	if name == "intel" {
+		fmt.Fprint(out, decodeReport(decode))
+	}
 	// A gateway restarted from here (install.sh's nohup) inherits this
 	// environment, which loadEnvFile filled from the old gateway.env and which
 	// wins over the file: give it the new values.
@@ -234,7 +238,7 @@ func readGPUFiles(compose, envFile string) (gpuFiles, error) {
 }
 
 // gpuEnv is eb with name's HWAccelKey; HWDecodeKey stays only for intel,
-// whose GPU check rewrites it.
+// whose GPU check sets it (apply).
 func gpuEnv(eb []byte, name string) (ne []byte, hw string) {
 	for _, g := range gpus {
 		if g.name == name {
@@ -248,10 +252,11 @@ func gpuEnv(eb []byte, name string) (ne []byte, hw string) {
 	return ne, hw
 }
 
-// apply writes nc and ne, restarts Jellyfin and checks name's GPU (intel: its
-// codecs into HWDecodeKey); a failure undoes it all.
+// apply writes nc, restarts Jellyfin and checks name's GPU, then writes ne
+// with the codecs the check found (intel) once: the gateway reads it only
+// on its restart, after this. A failure undoes it all.
 func (f gpuFiles) apply(ctx context.Context, nc, ne []byte, name string, out io.Writer) ([]string, error) {
-	if err := f.put(nc, ne); err != nil {
+	if err := atomicfile.Write(f.compose, nc, 0o644); err != nil {
 		return nil, f.undo(ctx, err, out)
 	}
 	if err := Compose(ctx, f.compose, "up", "-d"); err != nil {
@@ -261,12 +266,23 @@ func (f gpuFiles) apply(ctx context.Context, nc, ne []byte, name string, out io.
 	if err != nil {
 		return nil, f.undo(ctx, err, out)
 	}
-	if name == "intel" {
-		if err := f.put(nc, SetEnv(ne, HWDecodeKey, strings.Join(decode, ","))); err != nil {
-			return nil, f.undo(ctx, err, out)
-		}
+	if err := atomicfile.Write(f.env, SetEnv(ne, HWDecodeKey, strings.Join(decode, ",")), 0o600); err != nil {
+		return nil, f.undo(ctx, err, out)
 	}
 	return decode, nil
+}
+
+// decodeReport says what the Intel GPU decodes, and warns when HEVC (most
+// files that need a GPU on a NAS) is left to the CPU.
+func decodeReport(decode []string) string {
+	s := "Hardware decoding: none (vainfo lists no decoder)\n"
+	if len(decode) > 0 {
+		s = "Hardware decoding: " + strings.Join(decode, ", ") + "\n"
+	}
+	if !slices.Contains(decode, "hevc") {
+		s += "Warning: this GPU decodes no HEVC, so HEVC files are decoded on the CPU (encoding stays on the GPU).\n"
+	}
+	return s
 }
 
 // gpuFiles are the compose file and gateway.env GPUCLI edits, with what they held before.

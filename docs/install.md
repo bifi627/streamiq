@@ -208,8 +208,9 @@ gateway jellyfin gpu intel
 It switches on the Intel block (`devices: /dev/dri`) in `jellyfin-compose.yml`,
 sets `STREAMIQ_JELLYFIN_HWACCEL=qsv` in `gateway.env`, restarts Jellyfin, checks
 with `vainfo` that the container's GPU (`/dev/dri/renderD128`) encodes H.264,
-writes the codecs it decodes to `STREAMIQ_JELLYFIN_HWDECODE` and restarts the
-gateway. If the check fails (no `/dev/dri` on the host, an iGPU switched off in
+writes the codecs it decodes to `STREAMIQ_JELLYFIN_HWDECODE` (and prints them,
+with a warning if HEVC isn't among them: those files then decode on the CPU)
+and restarts the gateway. If the check fails (no `/dev/dri` on the host, an iGPU switched off in
 the BIOS, no H.264 encoder) it puts both files back and says why. Not on
 Windows: Docker there has no Quick Sync (see the manual steps below).
 

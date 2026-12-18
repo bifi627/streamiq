@@ -292,3 +292,20 @@ func TestParseHWDecode(t *testing.T) {
 		t.Fatal("x265 accepted")
 	}
 }
+
+// gpu intel names what the GPU decodes and warns when HEVC is left to the CPU.
+func TestDecodeReport(t *testing.T) {
+	const warn = "Warning: this GPU decodes no HEVC, so HEVC files are decoded on the CPU (encoding stays on the GPU).\n"
+	for _, c := range []struct {
+		decode []string
+		want   string
+	}{
+		{[]string{"h264", "hevc", "hevc-10bit"}, "Hardware decoding: h264, hevc, hevc-10bit\n"},
+		{[]string{"h264", "vc1"}, "Hardware decoding: h264, vc1\n" + warn},
+		{nil, "Hardware decoding: none (vainfo lists no decoder)\n" + warn},
+	} {
+		if got := decodeReport(c.decode); got != c.want {
+			t.Errorf("%v: %q, want %q", c.decode, got, c.want)
+		}
+	}
+}

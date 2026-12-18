@@ -119,7 +119,9 @@ Per task:
   screenshot of every screen touched as `shots\<task>-<n>.png`.
 - At done-when, check the state with `preview_evaluate` (read only) or the API,
   as the journey says.
-- Then run the task's **edge scenarios** from the journey.
+- Then run the task's **edge scenarios** from the journey. Each one ends as
+  `passed`, `failed` (a finding, source `white`) or `not run` with the reason,
+  and gets its row in the report's Edge scenarios table: none is left out.
 - Reproduce every black-box finding of that task and name its cause (component,
   file, or the request that failed).
 
@@ -151,6 +153,14 @@ Date · commit <sha> · journey v<version> · tester <model> · black-box valid:
 | ID | Task | Lens | Rule | Severity | Source | Repro | Screenshot | Issue |
 |---|---|---|---|---|---|---|---|---|
 | F1 | E2 | UI | ATV: focus visible | Medium | both | … | shots/E2-3.png | |
+
+## Edge scenarios
+One row per scenario in the journey, in its order.
+| Task | Scenario | Result | Previous run |
+|---|---|---|---|
+| E6 | the heart's state survives a reload | passed | not run |
+| E6 | un-favouriting removes it from Favorites | failed (F4) | passed |
+| E8 | a second phone tab sees the same screen | not run: one phone tab in this preview | — |
 
 ## Compared to <previous run ID>
 Fixed, new, still open (by finding rule + task, since IDs restart each run).

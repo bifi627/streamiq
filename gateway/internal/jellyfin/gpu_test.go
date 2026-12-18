@@ -257,3 +257,16 @@ func TestGPUCLIIntelWindows(t *testing.T) {
 		t.Fatalf("err %v", err)
 	}
 }
+
+// A hand-written line may carry spaces or a trailing comma; an unknown codec stops the gateway.
+func TestParseHWDecode(t *testing.T) {
+	if got, err := ParseHWDecode(" h264, hevc-10bit,"); err != nil || strings.Join(got, ",") != "h264,hevc-10bit" {
+		t.Fatalf("%v %v", got, err)
+	}
+	if got, err := ParseHWDecode(""); err != nil || got != nil {
+		t.Fatalf("empty: %v %v", got, err)
+	}
+	if _, err := ParseHWDecode("h264,x265"); err == nil {
+		t.Fatal("x265 accepted")
+	}
+}

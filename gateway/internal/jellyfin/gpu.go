@@ -312,7 +312,7 @@ func checkGPU(ctx context.Context, compose, name string) ([]string, error) {
 		decode, encode := parseVainfo(b)
 		if !encode {
 			return nil, fmt.Errorf(
-				"the Intel GPU at %s has no H.264 encoder (vainfo lists no VAProfileH264… VAEntrypointEncSlice)",
+				"the Intel GPU at %s has no full H.264 encoder (vainfo lists no VAProfileH264… VAEntrypointEncSlice; a GPU with only the low-power one, EncSliceLP, is not supported yet)",
 				qsvDevice,
 			)
 		}

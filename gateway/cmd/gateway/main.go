@@ -397,14 +397,9 @@ func run(ctx context.Context, compose string, recent *recentlog.Log) {
 	if !slices.Contains(jellyfin.HWAccels, hw) {
 		log.Fatalf("gateway: STREAMIQ_JELLYFIN_HWACCEL=%q, want one of %q", hw, jellyfin.HWAccels)
 	}
-	var decode []string
-	if d := os.Getenv(jellyfin.HWDecodeKey); d != "" {
-		decode = strings.Split(d, ",")
-	}
-	for _, c := range decode {
-		if !slices.Contains(jellyfin.HWDecodes, c) {
-			log.Fatalf("gateway: %s: %q is not one of %q", jellyfin.HWDecodeKey, c, jellyfin.HWDecodes)
-		}
+	decode, err := jellyfin.ParseHWDecode(os.Getenv(jellyfin.HWDecodeKey))
+	if err != nil {
+		log.Fatalf("gateway: %v", err)
 	}
 	setup := &jellyfin.Setup{
 		Client: &http.Client{}, URL: jf.URL, StateDir: stateDir, OnKey: jf.SetKey, HWAccel: hw, HWDecode: decode,

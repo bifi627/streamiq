@@ -5,6 +5,7 @@ package jellyfin
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"slices"
 	"strings"
@@ -51,6 +52,22 @@ var HWAccels = []string{"", "nvenc", "qsv"}
 // HWDecodes are the STREAMIQ_JELLYFIN_HWDECODE entries: Jellyfin's
 // HardwareDecodingCodecs, plus the two 10-bit flags.
 var HWDecodes = []string{"h264", "hevc", "hevc-10bit", "mpeg2video", "vc1", "vp8", "vp9", "vp9-10bit", "av1"}
+
+// ParseHWDecode reads a STREAMIQ_JELLYFIN_HWDECODE value: comma-separated
+// HWDecodes, spaces and empty entries ignored.
+func ParseHWDecode(v string) ([]string, error) {
+	var decode []string
+	for c := range strings.SplitSeq(v, ",") {
+		if c = strings.TrimSpace(c); c == "" {
+			continue
+		}
+		if !slices.Contains(HWDecodes, c) {
+			return nil, fmt.Errorf("%s: %q is not one of %q", HWDecodeKey, c, HWDecodes)
+		}
+		decode = append(decode, c)
+	}
+	return decode, nil
+}
 
 // qsvDevice is the render node QSV uses (Jellyfin's default VA-API device).
 const qsvDevice = "/dev/dri/renderD128"

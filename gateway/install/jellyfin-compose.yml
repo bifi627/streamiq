@@ -55,7 +55,8 @@ services:
     #           capabilities: [gpu]
     # streamiq:gpu-nvidia end
     # Intel on Linux (Quick Sync): `gateway jellyfin gpu intel` switches this
-    # block on. AMD on Linux: uncomment it by hand. Not available in Docker on Windows.
+    # block on. AMD on Linux: copy its two lines below the end marker, uncommented
+    # (`gpu off` comments the marked ones). Not available in Docker on Windows.
     # streamiq:gpu-intel
     # devices:
     #   - /dev/dri:/dev/dri

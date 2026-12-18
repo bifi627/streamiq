@@ -90,6 +90,7 @@ After=network-online.target docker.service
 RequiresMountsFor=` + quote(dir) + `
 
 [Service]
+Type=exec
 User=` + user + `
 WorkingDirectory=` + escape(dir) + `
 Environment=GODEBUG=

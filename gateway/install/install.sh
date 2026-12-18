@@ -109,9 +109,11 @@ if [ -d /run/systemd/system ]; then
   if (cd "$DIR" && ./gateway service install); then
     service=1
     # The crontab line older installers printed would start a second copy at boot.
+    # As the installer printed it, and as docs/install.md did (~ for $HOME).
     old="@reboot cd $DIR && ./gateway"
-    if crontab -l 2>/dev/null | grep -qF "$old"; then
-      crontab -l | grep -vF "$old" | crontab - && echo "StreamIQ: removed your @reboot crontab line, the service replaces it"
+    tilde="@reboot cd ~${DIR#"$HOME"} && ./gateway"
+    if crontab -l 2>/dev/null | grep -qF -e "$old" -e "$tilde"; then
+      crontab -l | grep -vF -e "$old" -e "$tilde" | crontab - && echo "StreamIQ: removed your @reboot crontab line, the service replaces it"
     fi
   else
     echo "StreamIQ: no systemd service (above), starting it without one" >&2

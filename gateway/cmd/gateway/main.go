@@ -85,7 +85,7 @@ func notRunning() error {
 	if c, err := net.DialTimeout("tcp", "127.0.0.1:"+pagePort(), time.Second); err == nil {
 		c.Close()
 		return fmt.Errorf(
-			"the gateway is running (port %s answers): stop it first (Windows: gateway service uninstall, or close its window)",
+			"the gateway is running (port %s answers): stop it first (gateway service uninstall, or close its window / end its process)",
 			pagePort(),
 		)
 	}

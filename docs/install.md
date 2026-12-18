@@ -344,7 +344,7 @@ Each gateway pairs and shows up in the web app like a gateway on its own machine
 **Gateways → Remove** in the web app revokes the gateway's credential at once:
 it disconnects, any open streams through it stop, and it logs
 `credential revoked or unknown` while it keeps retrying. To add the same box
-again, stop the gateway (Windows: `gateway service uninstall`), run the
+again, stop the gateway (Windows, Linux with the service: `gateway service uninstall`), run the
 `gateway enroll` command from **Add gateway** in the install dir, and start it
 again. The old credential is replaced only once the new token is accepted. The
 web app sees a new gateway, so each browser shows a pairing code again: approve
@@ -355,7 +355,7 @@ it on the local gateway page.
 Whoever has a copy of `state/` can pose as your gateway. Replace its identity:
 
 1. **Gateways → Remove** in the web app (revokes the leaked credential).
-2. Stop the gateway (Windows: `gateway service uninstall`) and run the
+2. Stop the gateway (Windows, Linux with the service: `gateway service uninstall`) and run the
    `gateway enroll` command from **Add gateway** in the install dir.
 3. Run `gateway reset-identity`: a new identity key, and every paired browser is
    removed. Start the gateway (`gateway service install`, or `gateway run`).
@@ -388,8 +388,9 @@ your gateway. Keep it like a password: not in a shared or synced folder, not in
 email. If it leaks, see
 [If the gateway or a backup of its state may have leaked](#if-the-gateway-or-a-backup-of-its-state-may-have-leaked).
 
-First stop or uninstall the old gateway if it still runs (Windows: `gateway
-service uninstall`). Two copies of the same gateway fight over its connection:
+First stop or uninstall the old gateway if it still runs (Windows, Linux with the
+service: `gateway service uninstall`; else stopping the process is not enough after a
+reboot if something starts it again). Two copies of the same gateway fight over its connection:
 the one that connected last wins, the other one keeps reconnecting.
 
 **Onto a new machine** (or after deleting the install dir): run the installer with
@@ -598,8 +599,9 @@ enrolled) or over the same release.
   `sudo systemctl status streamiq-gateway` shows it, `journalctl -u streamiq-gateway` its
   output (also in `gateway.log`). `gateway service uninstall` stops it and removes the
   unit; `state/` and `gateway.env` stay. Without `sudo` rights the installer starts the
-  gateway without the unit (as below). An `@reboot` crontab line from an older install
-  is removed with it (it would start a second copy).
+  gateway without the unit (as below). An `@reboot cd <install dir> && ./gateway` crontab
+  line from an older install (as printed, or with `~`) is removed with it (it would start
+  a second copy); one you wrote differently: remove it yourself (`crontab -e`).
   - UGOS (UGREEN NAS): the unit clears `GODEBUG`, which UGOS sets for every service and
     which stops the gateway at startup otherwise (`fatal error: removed GODEBUG`); a user
     crontab doesn't work there (`Permission denied`).

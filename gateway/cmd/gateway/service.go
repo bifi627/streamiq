@@ -78,6 +78,12 @@ func asRoot(exe string, args ...string) (sudo bool, err error) {
 	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
 		return false, nil
 	}
+	// root runs exe: nobody else may be able to replace it
+	for _, p := range []string{filepath.Dir(exe), exe} {
+		if fi, err := os.Stat(p); err != nil || fi.Mode().Perm()&0o022 != 0 {
+			return true, fmt.Errorf("%s is writable by others (or missing): chmod go-w it first", p)
+		}
+	}
 	c := exec.Command("sudo", append([]string{exe}, args...)...)
 	c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := c.Run(); err != nil {

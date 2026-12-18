@@ -484,7 +484,7 @@ func newRemote(newer *atomic.Pointer[string]) *update.Remote {
 	exe, _ := os.Executable()
 	return &update.Remote{
 		Version:   version,
-		Supported: runtime.GOOS == "windows", // Linux: not from the web app yet (#1171 out of scope)
+		Supported: runtime.GOOS == "windows", // Linux: the unit restarts only under sudo
 		Task:      func() bool { return service.Installed(exe) },
 		Newer:     func() string { return *newer.Load() },
 		Start:     startUpdater,

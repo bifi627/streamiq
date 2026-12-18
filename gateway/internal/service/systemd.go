@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"streamiq/gateway/internal/atomicfile"
 )
 
 // systemd reports whether systemd runs this machine (what sd_booted checks).
@@ -27,7 +29,8 @@ func installUnit(exe string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(UnitPath(exe), []byte(Unit(owner, exe, dir)), 0o644); err != nil { //nolint:gosec // a unit file is world-readable, as systemd expects
+	// a unit file is world-readable, as systemd expects
+	if err := atomicfile.Write(UnitPath(exe), []byte(Unit(owner, exe, dir)), 0o644); err != nil {
 		return err
 	}
 	if err := systemctl("daemon-reload"); err != nil {
@@ -57,7 +60,10 @@ func Owner(dir string) (string, error) {
 	}
 	id, ok := uid(fi)
 	if !ok || id == 0 {
-		return "", fmt.Errorf("%s belongs to root: install the gateway as a normal user (the service runs it as the install dir's owner)", dir)
+		return "", fmt.Errorf(
+			"%s belongs to root: install the gateway as a normal user (the service runs it as the install dir's owner)",
+			dir,
+		)
 	}
 	n := strconv.FormatUint(uint64(id), 10)
 	if u, err := user.LookupId(n); err == nil {

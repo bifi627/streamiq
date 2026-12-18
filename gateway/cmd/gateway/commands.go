@@ -182,11 +182,13 @@ already running from this dir first). Enrolls the gateway first if it isn't yet
 				RunE:    func(*cobra.Command, []string) error { return serviceInstall(ctx, exe) },
 			},
 			&cobra.Command{
-				Use: "uninstall", Args: none, ValidArgsFunction: noFiles,
-				Short:   "Remove the logon task (Linux: the unit) and stop the gateway",
-				Long:    "Remove the logon task (Linux: the systemd unit) and stop the gateway. state/ and gateway.env are kept.",
-				Example: "  gateway service uninstall",
-				RunE:    func(*cobra.Command, []string) error { return serviceUninstall(exe) },
+				Use:               "uninstall",
+				Args:              none,
+				ValidArgsFunction: noFiles,
+				Short:             "Remove the logon task (Linux: the unit) and stop the gateway",
+				Long:              "Remove the logon task (Linux: the systemd unit) and stop the gateway. state/ and gateway.env are kept.",
+				Example:           "  gateway service uninstall",
+				RunE:              func(*cobra.Command, []string) error { return serviceUninstall(exe) },
 			},
 		),
 		{

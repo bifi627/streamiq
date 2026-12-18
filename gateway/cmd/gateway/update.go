@@ -31,7 +31,9 @@ func selfUpdate(ctx context.Context, exe string) error {
 		return service.ErrUnsupported
 	}
 	if runtime.GOOS != "windows" && !service.Installed(exe) {
-		return errors.New("no systemd unit restarts it here: update with install.sh, or run gateway service install first")
+		return errors.New(
+			"no systemd unit restarts it here: update with install.sh, or run gateway service install first",
+		)
 	}
 	latest, ok, err := checkUpdate(ctx, version, env("STREAMIQ_LATEST", update.LatestURL))
 	if err != nil || !ok {

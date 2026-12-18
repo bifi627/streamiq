@@ -31,7 +31,11 @@ func serviceInstall(ctx context.Context, exe string) error {
 		if err := service.Install(exe); err != nil {
 			return err
 		}
-		fmt.Printf("Gateway %q runs now and at every logon, in its own console window (task %s).\n", st.Name, service.Task(exe))
+		fmt.Printf(
+			"Gateway %q runs now and at every logon, in its own console window (task %s).\n",
+			st.Name,
+			service.Task(exe),
+		)
 		return nil
 	}
 	if sudo, err := asRoot(exe, "service", "install"); sudo {

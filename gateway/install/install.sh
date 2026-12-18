@@ -113,7 +113,11 @@ if [ -d /run/systemd/system ]; then
     old="@reboot cd $DIR && ./gateway"
     tilde="@reboot cd ~${DIR#"$HOME"} && ./gateway"
     if crontab -l 2>/dev/null | grep -qF -e "$old" -e "$tilde"; then
-      crontab -l | grep -vF -e "$old" -e "$tilde" | crontab - && echo "StreamIQ: removed your @reboot crontab line, the service replaces it"
+      if crontab -l | grep -vF -e "$old" -e "$tilde" | crontab -; then
+        echo "StreamIQ: removed your @reboot crontab line, the service replaces it"
+      else
+        echo "StreamIQ: remove the @reboot line for $DIR yourself (crontab -e): it would start a second copy" >&2
+      fi
     fi
   else
     echo "StreamIQ: no systemd service (above), starting it without one" >&2

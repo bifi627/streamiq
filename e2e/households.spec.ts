@@ -53,6 +53,8 @@ async function adminWithMember(browser: Browser) {
   const B = await signUp(uniqueEmail('house-b'), { alias: 'Bob' })
   await join(A, B)
   const a = await signedInPage(browser, A, '/settings/household')
+  // signIn only clicks Sign in: a reload before the page shows drops the session.
+  await expect(h1(a)).toHaveText(label(A))
   return { A, B, a }
 }
 

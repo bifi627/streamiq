@@ -197,8 +197,23 @@ Most files play as-is (stream copy). Jellyfin re-encodes the video when a
 device can't play it that way (some older TVs fall back to this automatically).
 On the CPU that can max out a small NAS; a GPU does it almost for free.
 
-**NVIDIA, with the Jellyfin the gateway set up** (`gateway jellyfin up`): one
+**Intel (Quick Sync) on Linux, with the Jellyfin the gateway set up**
+(`gateway jellyfin up`; most NAS units: N100, Pentium Gold, Core i3): one
 command, run next to the gateway binary:
+
+```
+gateway jellyfin gpu intel
+```
+
+It switches on the Intel block (`devices: /dev/dri`) in `jellyfin-compose.yml`,
+sets `STREAMIQ_JELLYFIN_HWACCEL=qsv` in `gateway.env`, restarts Jellyfin, checks
+with `vainfo` that the container's GPU (`/dev/dri/renderD128`) encodes H.264,
+writes the codecs it decodes to `STREAMIQ_JELLYFIN_HWDECODE` and restarts the
+gateway. If the check fails (no `/dev/dri` on the host, an iGPU switched off in
+the BIOS, no H.264 encoder) it puts both files back and says why. Not on
+Windows: Docker there has no Quick Sync (see the manual steps below).
+
+**NVIDIA, with the Jellyfin the gateway set up:** also one command:
 
 ```
 gateway jellyfin gpu nvidia
@@ -211,8 +226,9 @@ you started by hand on Windows: close its window and start it again). If the
 check fails it puts both files back and says why: on Windows you need Docker
 Desktop with the WSL 2 backend and a current NVIDIA driver, on Linux the
 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
-`gateway jellyfin gpu off` goes back to the CPU. A `jellyfin-compose.yml` from
-an older release needs `gateway jellyfin upgrade` first. Then check it works
+`gateway jellyfin gpu off` goes back to the CPU; `gpu intel` and `gpu nvidia`
+switch the other GPU off. A `jellyfin-compose.yml` from an older release needs
+`gateway jellyfin upgrade` first. Then check it works
 (step 3).
 
 Otherwise, by hand:
@@ -238,12 +254,14 @@ the gateway:
 STREAMIQ_JELLYFIN_HWACCEL=nvenc
 ```
 
-The gateway sets NVENC, hardware decoding, tone mapping and the encoder preset
-for you. With NVENC on but no GPU in the container, every transcode fails:
+(`qsv` for Intel, with `STREAMIQ_JELLYFIN_HWDECODE=h264,hevc,…` for the codecs
+its `vainfo` lists; without that line Intel only encodes.) The gateway sets the
+GPU type, hardware decoding, tone mapping and (NVENC) the encoder preset for
+you. With a GPU type on but no GPU in the container, every transcode fails:
 remove the line (or leave it empty) and restart, and the gateway turns it off
-again. Only NVIDIA is automated so far.
+again. NVIDIA and Intel are automated; AMD is not.
 
-Your own Jellyfin (**not managed**), or Intel / AMD: **Dashboard → Playback →
+Your own Jellyfin (**not managed**), or AMD: **Dashboard → Playback →
 Transcoding**:
 
 - **Hardware acceleration:** NVIDIA NVENC (Intel: QSV or VA-API; AMD: VA-API
@@ -259,6 +277,9 @@ app always asks for H.264):
 
 - NVIDIA: `docker exec streamiq-jellyfin-jellyfin-1 nvidia-smi` lists the GPU,
   and shows an `ffmpeg` process while it plays.
+- Intel on Linux: `sudo intel_gpu_top` on the host (package `intel-gpu-tools`);
+  the **Video** engine moves while it plays. Or in Jellyfin, the playback info
+  says hardware transcoding.
 - Windows: **Task Manager → Performance → GPU**; the **Video Encode** graph
   moves while it plays.
 
@@ -487,7 +508,8 @@ Installer-only variables are set on the install command, not in `gateway.env`.
 | `STREAMIQ_PAGE_PORT` | `8097` | Port of the local gateway page. |
 | `STREAMIQ_LAN_URL` | first private IPv4 + page port | The local gateway page's address on your LAN; needed in Docker, where the container's IP is useless. |
 | `STREAMIQ_ORIGIN` | `http://localhost:8096` | Your Jellyfin's address (another machine: its LAN address). |
-| `STREAMIQ_JELLYFIN_HWACCEL` | unset (CPU) | `nvenc` = NVIDIA GPU transcoding on a Jellyfin the gateway set up ([GPU transcoding](#gpu-transcoding-optional)). |
+| `STREAMIQ_JELLYFIN_HWACCEL` | unset (CPU) | `nvenc` = NVIDIA, `qsv` = Intel GPU transcoding on a Jellyfin the gateway set up ([GPU transcoding](#gpu-transcoding-optional)). |
+| `STREAMIQ_JELLYFIN_HWDECODE` | unset (no hardware decoding) | With `qsv`: the codecs the GPU decodes, comma-separated, from `h264`, `hevc`, `hevc-10bit`, `mpeg2video`, `vc1`, `vp8`, `vp9`, `vp9-10bit`, `av1`; `gateway jellyfin gpu intel` writes it. |
 | `STREAMIQ_ICE_URLS` | — (STUN only) | Comma-separated TURN URLs for the gateway's side of the tunnel; unused with the relay off ([Direct connections only](#direct-connections-only)). |
 | `STREAMIQ_ICE_USERNAME` | — | TURN username for `STREAMIQ_ICE_URLS`. |
 | `STREAMIQ_ICE_CREDENTIAL` | — | TURN credential for `STREAMIQ_ICE_URLS`. |

@@ -277,15 +277,21 @@ off: online lookups (posters, descriptions) allowed. Restarts Jellyfin.`,
 				},
 			},
 			&cobra.Command{
-				Use: "gpu nvidia|off", Args: args(cobra.MatchAll(cobra.ExactArgs(1), cobra.OnlyValidArgs)),
-				ValidArgs: []string{"nvidia", "off"},
-				Short:     "Transcode on an NVIDIA GPU, or on the CPU again",
-				Long: `nvidia: transcode on an NVIDIA GPU (checks Jellyfin sees it, else changes nothing).
+				Use: "gpu nvidia|intel|off", Args: args(cobra.MatchAll(cobra.ExactArgs(1), cobra.OnlyValidArgs)),
+				ValidArgs: []string{"nvidia", "intel", "off"},
+				Short:     "Transcode on an NVIDIA or Intel GPU, or on the CPU again",
+				Long: `nvidia: transcode on an NVIDIA GPU (NVENC).
+intel: transcode on an Intel GPU (Quick Sync; Linux only).
+Both check Jellyfin sees the GPU, else change nothing.
 off: on the CPU again. Restarts Jellyfin and the gateway.`,
-				Example: "  gateway jellyfin gpu nvidia\n  gateway jellyfin gpu off",
+				Example: "  gateway jellyfin gpu nvidia\n  gateway jellyfin gpu intel\n  gateway jellyfin gpu off",
 				RunE: func(_ *cobra.Command, a []string) error {
+					name := a[0]
+					if name == "off" {
+						name = ""
+					}
 					return jellyfin.GPUCLI(ctx, compose, filepath.Join(filepath.Dir(exe), "gateway.env"),
-						a[0] == "nvidia", func() error { return restartGateway(exe) }, os.Stdout)
+						name, func() error { return restartGateway(exe) }, os.Stdout)
 				},
 			},
 			&cobra.Command{

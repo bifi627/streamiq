@@ -49,7 +49,7 @@ func Pin(b []byte) (out []byte, changed bool, err error) {
 
 // Upgrade pins file to Image, moves a file from an older release into the jail
 // (Jail; a file it can't read is only pinned, with the manual steps printed),
-// marks the NVIDIA block (MarkGPU) and restarts Jellyfin if anything changed.
+// marks the GPU blocks (MarkGPU) and restarts Jellyfin if anything changed.
 func Upgrade(ctx context.Context, file string, out io.Writer) error {
 	b, err := os.ReadFile(file)
 	if errors.Is(err, os.ErrNotExist) {
@@ -90,7 +90,7 @@ func Upgrade(ctx context.Context, file string, out io.Writer) error {
 	}
 	fmt.Fprintln(out, "Jellyfin now runs", Image)
 	if marked {
-		fmt.Fprintln(out, "`gateway jellyfin gpu nvidia` can now switch the NVIDIA GPU on.")
+		fmt.Fprintln(out, "`gateway jellyfin gpu nvidia|intel` can now switch a GPU on.")
 	}
 	if migrated {
 		fmt.Fprintln(
@@ -123,6 +123,22 @@ func composeQuiet(ctx context.Context, file string, args ...string) error {
 		return fmt.Errorf("docker compose %s: %w: %s", args[0], err, bytes.TrimSpace(out))
 	}
 	return nil
+}
+
+// composeOutput is composeQuiet that returns the command's stdout.
+func composeOutput(ctx context.Context, file string, args ...string) ([]byte, error) {
+	if err := haveCompose(ctx); err != nil {
+		return nil, err
+	}
+	cmd := exec.CommandContext(ctx, "docker", append([]string{"compose", "-f", file}, args...)...)
+	cmd.WaitDelay = time.Second
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("docker compose %s: %w: %s", args[0], err, bytes.TrimSpace(stderr.Bytes()))
+	}
+	return out, nil
 }
 
 func haveCompose(ctx context.Context) error {

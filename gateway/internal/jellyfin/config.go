@@ -6,6 +6,8 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"slices"
+	"strings"
 )
 
 // configSteps are the encoding settings the gateway owns, applied in order and
@@ -44,26 +46,53 @@ var serverSteps = []func(cfg map[string]any){
 }
 
 // HWAccels are the STREAMIQ_JELLYFIN_HWACCEL values ("" = none).
-var HWAccels = []string{"", "nvenc"}
+var HWAccels = []string{"", "nvenc", "qsv"}
 
-// hwAccel switches hardware transcoding. NVENC without a GPU in the container
-// makes every transcode fail (no CPU fallback), so it is opt-in. Turning it
-// off leaves the other fields alone: they do nothing without an accelerator.
-func hwAccel(enc map[string]any, kind string) {
+// HWDecodes are the STREAMIQ_JELLYFIN_HWDECODE entries: Jellyfin's
+// HardwareDecodingCodecs, plus the two 10-bit flags.
+var HWDecodes = []string{"h264", "hevc", "hevc-10bit", "mpeg2video", "vc1", "vp8", "vp9", "vp9-10bit", "av1"}
+
+// qsvDevice is the render node QSV uses (Jellyfin's default VA-API device).
+const qsvDevice = "/dev/dri/renderD128"
+
+// hwAccel switches hardware transcoding. A GPU type without that GPU in the
+// container makes every transcode fail (no CPU fallback), so it is opt-in.
+// Turning it off leaves the other fields alone: they do nothing without an
+// accelerator. decode (HWDecodes) is qsv's: what vainfo said the GPU decodes.
+func hwAccel(enc map[string]any, kind string, decode []string) {
 	if kind == "" {
 		enc["HardwareAccelerationType"] = "none"
 		return
 	}
-	for k, v := range map[string]any{
-		"HardwareAccelerationType":       kind,
-		"HardwareDecodingCodecs":         []string{"h264", "hevc", "mpeg2video", "vc1", "vp8", "vp9", "av1"},
-		"EnableDecodingColorDepth10Hevc": true, "EnableDecodingColorDepth10Vp9": true,
+	set := map[string]any{
+		"HardwareAccelerationType":           kind,
 		"EnableDecodingColorDepth10HevcRext": false, "EnableDecodingColorDepth12HevcRext": false,
-		"EnableEnhancedNvdecDecoder": true, "EnableHardwareEncoding": true,
-		"AllowHevcEncoding": false, "AllowAv1Encoding": false, // the browser may not play what comes out
+		"EnableHardwareEncoding": true,
+		"AllowHevcEncoding":      false, "AllowAv1Encoding": false, // the browser may not play what comes out
 		"EnableTonemapping": true,
-		"EncoderPreset":     "fast", // "auto" is NVENC's lowest quality (p1)
-	} {
+	}
+	switch kind {
+	case "nvenc":
+		set["HardwareDecodingCodecs"] = []string{"h264", "hevc", "mpeg2video", "vc1", "vp8", "vp9", "av1"}
+		set["EnableDecodingColorDepth10Hevc"], set["EnableDecodingColorDepth10Vp9"] = true, true
+		set["EnableEnhancedNvdecDecoder"] = true
+		set["EncoderPreset"] = "fast" // "auto" is NVENC's lowest quality (p1)
+	case "qsv":
+		codecs := []string{} // never null: Jellyfin's list
+		for _, c := range decode {
+			if !strings.HasSuffix(c, "-10bit") {
+				codecs = append(codecs, c)
+			}
+		}
+		set["HardwareDecodingCodecs"] = codecs
+		set["EnableDecodingColorDepth10Hevc"] = slices.Contains(decode, "hevc-10bit")
+		set["EnableDecodingColorDepth10Vp9"] = slices.Contains(decode, "vp9-10bit")
+		// ponytail: both device fields, since which one QSV on Linux reads moved between Jellyfin releases
+		set["VaapiDevice"], set["QsvDevice"] = qsvDevice, qsvDevice
+		// low power needs GuC/HuC firmware on the host
+		set["EnableIntelLowPowerH264HwEncoder"], set["EnableIntelLowPowerHevcHwEncoder"] = false, false
+	}
+	for k, v := range set {
 		enc[k] = v
 	}
 }
@@ -79,7 +108,7 @@ func (s *Setup) configure(ctx context.Context) {
 	c := s.creds
 	s.mu.Unlock()
 	if c.Token == "" || !c.managed() ||
-		(c.ConfigSteps >= len(configSteps) && c.ServerSteps >= len(serverSteps) && c.HWAccel == s.HWAccel) {
+		(c.ConfigSteps >= len(configSteps) && c.ServerSteps >= len(serverSteps) && c.HWAccel == s.HWAccel && c.HWDecode == s.hwDecode()) {
 		return
 	}
 	if err := s.applyConfig(ctx, c); err != nil {
@@ -118,8 +147,11 @@ func (s *Setup) applyConfig(ctx context.Context, c Creds) error {
 		}
 	}
 	steps := configSteps[min(c.ConfigSteps, len(configSteps)):]
-	if c.HWAccel != s.HWAccel {
-		steps = append(steps[:len(steps):len(steps)], func(enc map[string]any) { hwAccel(enc, s.HWAccel) })
+	if c.HWAccel != s.HWAccel || c.HWDecode != s.hwDecode() {
+		steps = append(
+			steps[:len(steps):len(steps)],
+			func(enc map[string]any) { hwAccel(enc, s.HWAccel, s.HWDecode) },
+		)
 	}
 	if len(steps) == 0 {
 		return nil
@@ -130,7 +162,7 @@ func (s *Setup) applyConfig(ctx context.Context, c Creds) error {
 	s.mu.Lock()
 	c = s.creds
 	s.mu.Unlock()
-	c.ConfigSteps, c.HWAccel = len(configSteps), s.HWAccel
+	c.ConfigSteps, c.HWAccel, c.HWDecode = len(configSteps), s.HWAccel, s.hwDecode()
 	return s.save(c)
 }
 

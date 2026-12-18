@@ -445,7 +445,7 @@ Fields are added over time; a client ignores ones it doesn't know.
 
 | Field | Values |
 |---|---|
-| `transcoding` | `"nvenc"` / `"none"`: the `STREAMIQ_JELLYFIN_HWACCEL` the gateway applied to a Jellyfin it set up; `"unmanaged"`: a Jellyfin the user brought (the gateway doesn't own its settings) |
+| `transcoding` | `"nvenc"` / `"qsv"` / `"none"`: the `STREAMIQ_JELLYFIN_HWACCEL` the gateway applied to a Jellyfin it set up; `"unmanaged"`: a Jellyfin the user brought (the gateway doesn't own its settings) |
 | `os`, `arch` | Go's `GOOS` / `GOARCH` |
 | `startedAt` | gateway process start, ISO 8601 UTC |
 | `jellyfin` | `reachable`, `untested` (version outside the tested line), `version`, `token`: `ok` / `missing`, `offline` (#321, from `jellyfin-compose.yml` on each request): `enforced` (the jail is on: Jellyfin has no internet access) / `allowed` (online lookups possible); absent when the gateway has no compose file (a Jellyfin the user brought, or native) |

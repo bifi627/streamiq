@@ -280,8 +280,9 @@ func TestComposeVariantsParse(t *testing.T) {
 	on := []byte(readFile(t, shipped))
 	off, _, _ := SetOffline(on, false)
 	migrated, _, _ := Jail([]byte(readFile(t, "testdata/jellyfin-compose-pre321.yml")))
-	gpu, _, _ := SetGPU(on, true)
-	for name, b := range map[string][]byte{"on": on, "off": off, "migrated": migrated, "gpu": gpu} {
+	gpu, _, _ := SetGPU(on, "nvidia")
+	intel, _, _ := SetGPU(on, "intel")
+	for name, b := range map[string][]byte{"on": on, "off": off, "migrated": migrated, "gpu": gpu, "intel": intel} {
 		if out, err := exec.Command("docker", "compose", "-f", write(t, b), "config", "--quiet").
 			CombinedOutput(); err != nil {
 			t.Errorf("%s: %v: %s", name, err, out)

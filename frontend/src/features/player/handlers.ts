@@ -103,7 +103,7 @@ export function makeUi(
       setShown(true)
       clearTimeout(r.timer.current)
       r.timer.current = window.setTimeout(() => {
-        // An open menu stays up while it's read (#1159)
+        // an open popover stays up while it's being read
         if (!r.blocked.current && !r.menuRow.current) ui.hide()
       }, HIDE_MS)
     },

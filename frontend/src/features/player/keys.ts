@@ -80,7 +80,7 @@ export function keyAction(x: KeyAt): Action | null {
   if (!vertical) return null
   if (x.volume) return { do: 'volume', by: -by * 0.1 }
   if (x.dock && by === 1 && x.lastRow) return { do: 'dock' }
-  // No wrap: Down from the last row would land on Back (#1159).
+  // No wrap: Down from the last row would land on Back, ↓ ↓ OK leaving the player.
   if (by === 1 ? x.lastRow : x.firstRow) return { do: 'stay' }
   return { do: 'row', by }
 }

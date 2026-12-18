@@ -174,6 +174,23 @@ function Seek({
   )
 }
 
+/** The popover's page and the setting whose page was open last. */
+function usePopover() {
+  const [page, setPage] = useState<Page>(null)
+  const [from, setFrom] = useState(0)
+  const open = (p: 'main' | number) => {
+    if (p !== 'main') setFrom(p)
+    setPage(p)
+  }
+  // The gear opens on the first row: never one ↓ above Report a problem,
+  // which sends at once.
+  const gear = () => {
+    setFrom(0)
+    setPage(page === null ? 'main' : null)
+  }
+  return { page, setPage, from, open, gear }
+}
+
 /** The popover: the main page (one row per setting) or one setting's options. */
 function Menu({
   settings,
@@ -395,8 +412,7 @@ export function Controls({
     isBlocked.current = blocked
   })
   const [shown, setShown] = useState(true)
-  const [page, setPage] = useState<Page>(null)
-  const [from, setFrom] = useState(0) // setting whose page was open last
+  const { page, setPage, from, open, gear } = usePopover()
   const visible = useSharedBar(shown || blocked)
   const [time, setTime] = useTime(video, visible)
   const [r] = useState<Refs>(() => ({
@@ -424,7 +440,7 @@ export function Controls({
       window.removeEventListener('keydown', key)
       ui.stop()
     }
-  }, [video, r, ui, inline])
+  }, [video, r, ui, inline, setPage])
 
   // Autoplay blocked: the bar stays up (paused) with Play focused, so one
   // Enter/tap starts playback.
@@ -494,10 +510,7 @@ export function Controls({
             page={page}
             from={from}
             menuRow={menuRow}
-            open={(p) => {
-              if (p !== 'main') setFrom(p)
-              setPage(p)
-            }}
+            open={open}
             close={ui.close}
           />
           <Buttons
@@ -506,10 +519,7 @@ export function Controls({
             play={play}
             qBtn={qBtn}
             menuOpen={page !== null}
-            onGear={() => {
-              setFrom(0) // the gear always opens on the first row (#1159)
-              setPage(page === null ? 'main' : null)
-            }}
+            onGear={gear}
             onVolume={(x) => video.current && setVol(video.current, x)}
             onNext={nextButton(time, duration) ? onNext : undefined}
           />

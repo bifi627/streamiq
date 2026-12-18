@@ -793,7 +793,7 @@ test('Report a problem (#1033): from the menu by remote, the last minutes to the
   const subtitles = page.getByRole('menuitem', { name: /^Subtitles/ })
   await expect(quality).toBeFocused()
   // Back from Subtitles' page lands on Subtitles; the gear (Enter, by remote)
-  // opens on the first row again, not one ↓ above the entry (#1159).
+  // opens on the first row again, not one ↓ above the entry.
   for (const key of ['ArrowDown', 'ArrowDown', 'Enter', 'Escape'])
     await page.keyboard.press(key)
   await expect(subtitles).toBeFocused()
@@ -801,7 +801,7 @@ test('Report a problem (#1033): from the menu by remote, the last minutes to the
   await expect(subtitles).toBeHidden()
   await page.keyboard.press('Enter')
   await expect(quality).toBeFocused()
-  // Read past HIDE_MS without a key: the menu and the bar stay up (#1159).
+  // Read past HIDE_MS without a key: the menu and the bar stay up.
   const t0 = await videoTime(page)
   await expect.poll(() => videoTime(page)).toBeGreaterThan(t0 + 5)
   await expect(quality).toBeFocused()

@@ -103,8 +103,10 @@ export function makeUi(
       setShown(true)
       clearTimeout(r.timer.current)
       r.timer.current = window.setTimeout(() => {
-        // an open popover stays up while it's being read
-        if (!r.blocked.current && !r.menuRow.current) ui.hide()
+        // An open popover stays up while it's being read; re-armed, so the
+        // bar still hides after it closes by Back (which doesn't poke).
+        if (r.menuRow.current) ui.poke()
+        else if (!r.blocked.current) ui.hide()
       }, HIDE_MS)
     },
     /** Close the popover, focus back on the gear. */

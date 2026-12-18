@@ -20,8 +20,9 @@
 //   page with one row per setting (name + current value), each opening its
 //   options page. The gear opens it on its first row; Back from an options
 //   page lands on the setting just left. ↑/↓ move, Enter opens / picks (and
-//   closes), Back goes up one page, then closes. A click outside closes it. One button for every setting,
-//   so the bar stays one row on a phone and the remote model stays ↑/↓ + Enter.
+//   closes), Back goes up one page, then closes. A click outside closes it.
+//   One button for every setting, so the bar stays one row on a phone and
+//   the remote model stays ↑/↓ + Enter.
 // - Overlay: the bar covers the picture (clicks pass through its gaps);
 //   its top row (Back unless `inline`, then `top`: title, privacy badge) is one
 //   more row for ↑/↓, after the button row; none when both are absent.

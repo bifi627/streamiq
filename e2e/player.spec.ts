@@ -805,7 +805,13 @@ test('Report a problem (#1033): from the menu by remote, the last minutes to the
   const t0 = await videoTime(page)
   await expect.poll(() => videoTime(page)).toBeGreaterThan(t0 + 5)
   await expect(quality).toBeFocused()
-  await expect(page.locator('.bar')).toHaveAttribute('data-shown', 'true')
+  const bar = page.locator('.bar')
+  await expect(bar).toHaveAttribute('data-shown', 'true')
+  // Closed by Back (no poke), the bar still hides.
+  await page.keyboard.press('Escape')
+  await expect(bar).toHaveAttribute('data-shown', 'false', { timeout: 10_000 })
+  await page.keyboard.press('ArrowDown') // the bar up again
+  await menu(page)
   const entry = page.getByRole('menuitem', { name: /^Report a problem/ })
   // The remote's ↓ from Quality: Audio, Subtitles (the clip has both), then the entry.
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown')

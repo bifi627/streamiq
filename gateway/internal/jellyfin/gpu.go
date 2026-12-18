@@ -49,12 +49,19 @@ var (
 )
 
 // MarkGPU wraps the old shipped GPU blocks in `# streamiq:gpu-…` markers (the
-// `upgrade` migration); any other file comes back as it is.
+// `upgrade` migration), commented or switched on by hand (the old manual
+// step); any other file comes back as it is.
 func MarkGPU(b []byte) (out []byte, changed bool) {
 	for _, g := range gpus {
-		var c bool
-		b, c = markBlock(b, g.block, g.old)
-		changed = changed || c
+		on := make([]string, len(g.old))
+		for i, l := range g.old {
+			on[i] = strings.Replace(l, "# ", "", 1)
+		}
+		for _, old := range [][]string{g.old, on} {
+			var c bool
+			b, c = markBlock(b, g.block, old)
+			changed = changed || c
+		}
 	}
 	return b, changed
 }

@@ -96,6 +96,29 @@ func TestMarkGPU(t *testing.T) {
 	if got, changed := MarkGPU([]byte(bare)); !changed || string(got) != readFile(t, shipped) {
 		t.Fatalf("both: changed %v\n%s", changed, got)
 	}
+	// switched on by hand before the markers (the old manual step): marked as
+	// on, so `gpu intel` finds it and `gpu off` comments it
+	for name, l := range map[string][2]string{
+		"intel":  {"    # devices:\n    #   - /dev/dri:/dev/dri\n", "    devices:\n      - /dev/dri:/dev/dri\n"},
+		"nvidia": {"    # deploy:\n    #   resources:\n", "    deploy:\n      resources:\n"},
+	} {
+		in := strings.Replace(bare, l[0], l[1], 1)
+		if name == "nvidia" {
+			for _, o := range oldNvidia[2:] {
+				in = strings.Replace(in, o, "    "+strings.TrimPrefix(o, "    # "), 1)
+			}
+		}
+		got, changed := MarkGPU([]byte(in))
+		if !changed || !strings.Contains(string(got), "    # streamiq:gpu-"+name+"\n"+l[1]) {
+			t.Fatalf("%s on by hand: changed %v\n%s", name, changed, got)
+		}
+		if _, changed, err := SetGPU(got, name); err != nil || changed {
+			t.Fatalf("%s on by hand, then gpu %s: changed %v, err %v", name, name, changed, err)
+		}
+		if _, changed, err := SetGPU(got, ""); err != nil || !changed {
+			t.Fatalf("%s on by hand, then gpu off: changed %v, err %v", name, changed, err)
+		}
+	}
 	crlf := strings.ReplaceAll(unmarked, "\n", "\r\n")
 	if got, _ := MarkGPU(
 		[]byte(crlf),
@@ -119,15 +142,14 @@ func TestMarkGPU(t *testing.T) {
 		"marked":   readFile(t, shipped),
 		"edited":   strings.Replace(unmarked, "count: all", "count: 1", 1),
 		"switched": strings.Replace(unmarked, "    # deploy:", "    deploy:", 1),
-		// the user turned the Intel block on by hand before the markers
-		"intel on": strings.Replace(
-			bare, "    # devices:\n    #   - /dev/dri", "    devices:\n      - /dev/dri", 1,
+		"intel edited": strings.Replace(
+			strings.Replace(
+				strings.Replace(readFile(t, shipped), "    # streamiq:gpu-intel\n", "", 1),
+				"    # streamiq:gpu-intel end\n", "", 1,
+			),
+			"    #   - /dev/dri:/dev/dri", "    #   - /dev/dri/renderD129", 1,
 		),
 	} {
-		if name == "intel on" {
-			in = strings.Replace(in, "    # deploy:", "    # streamiq:gpu-nvidia\n    # deploy:", 1)
-			in = strings.Replace(in, "[gpu]\n", "[gpu]\n    # streamiq:gpu-nvidia end\n", 1)
-		}
 		if got, changed := MarkGPU([]byte(in)); changed || string(got) != in {
 			t.Errorf("%s: changed", name)
 		}

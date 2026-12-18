@@ -13,6 +13,7 @@ export type KeyAt = {
   shown: boolean // the bar is up
   seek: boolean // focus on the seek bar
   volume: boolean // focus on the volume slider
+  firstRow: boolean // focus in the bar's first row
   lastRow: boolean // focus in the bar's last row
   dock: boolean // the diagnostics dock is there to go down to
   ctrl: boolean // modifiers held (e.ctrlKey, e.metaKey, e.altKey)
@@ -79,6 +80,8 @@ export function keyAction(x: KeyAt): Action | null {
   if (!vertical) return null
   if (x.volume) return { do: 'volume', by: -by * 0.1 }
   if (x.dock && by === 1 && x.lastRow) return { do: 'dock' }
+  // No wrap: Down from the last row would land on Back (#1159).
+  if (by === 1 ? x.lastRow : x.firstRow) return { do: 'stay' }
   return { do: 'row', by }
 }
 

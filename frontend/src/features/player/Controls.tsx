@@ -4,21 +4,23 @@
 // - Focus outside the bar (bar hidden, or shown by a pointer/seek key):
 //   ←/→ seek ±10 s, Enter/Space play-pause, ↑/↓ focus play/pause.
 // - Focus inside the bar: ←/→ move focus within a row (on the seek bar: seek),
-//   ↑/↓ switch rows (on volume: ±10 %; down from the last row: the
-//   diagnostics dock, if it's on).
+//   ↑/↓ switch rows, no wrap (on volume: ±10 %; down from the last row:
+//   the diagnostics dock, if it's on).
 // - Back (Escape, webOS 461/GoBack): in the popover goes up one page, then
 //   closes it; else hides the bar if shown, else exits.
 // - With Ctrl, Cmd or Alt held a key is the browser's (Ctrl+F find, …); held
 //   down, a toggle (F, M, K, Enter/Space) fires once, arrows repeat.
 // - F fullscreen, M mute, K play-pause, anywhere (the popover too). Any key
 //   the player takes / mouse move shows the bar; it hides after HIDE_MS
-//   (playing or paused; it stays only while autoplay is blocked).
+//   (playing or paused; it stays while autoplay is blocked or the settings
+//   popover is open).
 // - Mouse (and Magic Remote pointer) on the picture: click play-pause, double
 //   click fullscreen. Touch: tap toggles the bar.
 // - Settings: the gear opens a popover over the picture: a main
 //   page with one row per setting (name + current value), each opening its
-//   options page. ↑/↓ move, Enter opens / picks (and closes), Back goes up one
-//   page, then closes. A click outside closes it. One button for every setting,
+//   options page. The gear opens it on its first row; Back from an options
+//   page lands on the setting just left. ↑/↓ move, Enter opens / picks (and
+//   closes), Back goes up one page, then closes. A click outside closes it. One button for every setting,
 //   so the bar stays one row on a phone and the remote model stays ↑/↓ + Enter.
 // - Overlay: the bar covers the picture (clicks pass through its gaps);
 //   its top row (Back unless `inline`, then `top`: title, privacy badge) is one
@@ -504,7 +506,10 @@ export function Controls({
             play={play}
             qBtn={qBtn}
             menuOpen={page !== null}
-            onGear={() => setPage(page === null ? 'main' : null)}
+            onGear={() => {
+              setFrom(0) // the gear always opens on the first row (#1159)
+              setPage(page === null ? 'main' : null)
+            }}
             onVolume={(x) => video.current && setVol(video.current, x)}
             onNext={nextButton(time, duration) ? onNext : undefined}
           />

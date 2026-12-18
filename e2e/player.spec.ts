@@ -789,6 +789,23 @@ test('Report a problem (#1033): from the menu by remote, the last minutes to the
   const { page, gateway } = paired
   await play(page, CLIP, 5) // a few samples, every 2 s
   await menu(page)
+  const quality = page.getByRole('menuitem', { name: /^Quality/ })
+  const subtitles = page.getByRole('menuitem', { name: /^Subtitles/ })
+  await expect(quality).toBeFocused()
+  // Back from Subtitles' page lands on Subtitles; the gear (Enter, by remote)
+  // opens on the first row again, not one ↓ above the entry (#1159).
+  for (const key of ['ArrowDown', 'ArrowDown', 'Enter', 'Escape'])
+    await page.keyboard.press(key)
+  await expect(subtitles).toBeFocused()
+  await page.keyboard.press('Escape') // closes, the gear focused
+  await expect(subtitles).toBeHidden()
+  await page.keyboard.press('Enter')
+  await expect(quality).toBeFocused()
+  // Read past HIDE_MS without a key: the menu and the bar stay up (#1159).
+  const t0 = await videoTime(page)
+  await expect.poll(() => videoTime(page)).toBeGreaterThan(t0 + 5)
+  await expect(quality).toBeFocused()
+  await expect(page.locator('.bar')).toHaveAttribute('data-shown', 'true')
   const entry = page.getByRole('menuitem', { name: /^Report a problem/ })
   // The remote's ↓ from Quality: Audio, Subtitles (the clip has both), then the entry.
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown')

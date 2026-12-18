@@ -12,6 +12,7 @@ const at = (x: Partial<KeyAt>): KeyAt => ({
   shown: false,
   seek: false,
   volume: false,
+  firstRow: false,
   lastRow: false,
   dock: false,
   ctrl: false,
@@ -82,8 +83,17 @@ test('in the bar: ↑/↓ switch rows, change volume, or go down to the dock', (
   })
   const last = { inBar: true, lastRow: true }
   assert.deepEqual(k('arrowdown', { ...last, dock: true }), { do: 'dock' })
-  assert.deepEqual(k('arrowdown', last), { do: 'row', by: 1 }) // no dock: wraps
   assert.deepEqual(k('arrowup', { ...last, dock: true }), { do: 'row', by: -1 })
+})
+
+test("in the bar: ↑/↓ don't wrap past the first or last row (#1159)", () => {
+  const last = { inBar: true, lastRow: true }
+  assert.deepEqual(k('arrowdown', last), { do: 'stay' }) // not Back on top
+  const first = { inBar: true, firstRow: true }
+  assert.deepEqual(k('arrowup', first), { do: 'stay' })
+  assert.deepEqual(k('arrowdown', first), { do: 'row', by: 1 })
+  const only = { inBar: true, firstRow: true, lastRow: true }
+  assert.deepEqual(k('arrowdown', { ...only, dock: true }), { do: 'dock' })
 })
 
 test('a modifier leaves the key to the browser; Back still works (#549)', () => {

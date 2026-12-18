@@ -639,7 +639,7 @@ starts the task again (the update in `docs/install.md`). The gateway goes down a
 after the reply and comes back on its own; its heartbeat `version` is the result (no API
 change). `409 { "reason": "<code>" }` = nothing started, the same codes as `remoteUpdate`
 above (one updater at a time). A failure to start the process is `500`. Windows with the
-logon task only: Linux/macOS have no service that would start the gateway again (#119, #277).
+logon task only: on Linux the systemd unit's restart needs `sudo`, macOS has no service (#277).
 The updater installs the latest release when it runs, which can be newer than the
 `version` in the reply (the daily check's); the web app counts any other version as done.
 A gateway older than this answers `404`.

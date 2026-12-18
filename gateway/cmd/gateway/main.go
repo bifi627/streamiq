@@ -21,6 +21,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -78,36 +79,13 @@ func stateDir() string { return env("STREAMIQ_STATE_DIR", "streamiq-state") }
 func pagePort() string { return env("STREAMIQ_PAGE_PORT", "8097") }               // Jellyfin owns 8096
 func origin() string   { return env("STREAMIQ_ORIGIN", "http://localhost:8096") } // local Jellyfin
 
-// serviceInstall enrolls first if needed (a scheduled task doesn't inherit the
-// installer's env, so the token is spent here and never stored), then installs
-// and starts the logon task.
-func serviceInstall(ctx context.Context, exe string) error {
-	if !service.Supported() {
-		return service.ErrUnsupported
-	}
-	api := strings.TrimRight(os.Getenv("STREAMIQ_API_URL"), "/")
-	st, err := onboarding.LoadOrEnroll(ctx, stateDir(), api, os.Getenv("STREAMIQ_ENROLL_TOKEN"))
-	if err != nil {
-		return err
-	}
-	if err := service.Install(exe); err != nil {
-		return err
-	}
-	fmt.Printf(
-		"Gateway %q runs now and at every logon, in its own console window (task %s).\n",
-		st.Name,
-		service.Task(exe),
-	)
-	return nil
-}
-
 // notRunning refuses while the local page answers: a running gateway holds its
 // state in memory (and rewrites allowlist.json).
 func notRunning() error {
 	if c, err := net.DialTimeout("tcp", "127.0.0.1:"+pagePort(), time.Second); err == nil {
 		c.Close()
 		return fmt.Errorf(
-			"the gateway is running (port %s answers): stop it first (Windows: gateway service uninstall, or close its window)",
+			"the gateway is running (port %s answers): stop it first (gateway service uninstall, or close its window / end its process)",
 			pagePort(),
 		)
 	}
@@ -512,7 +490,7 @@ func newRemote(newer *atomic.Pointer[string]) *update.Remote {
 	exe, _ := os.Executable()
 	return &update.Remote{
 		Version:   version,
-		Supported: service.Supported(),
+		Supported: runtime.GOOS == "windows", // Linux: the unit restarts only under sudo
 		Task:      func() bool { return service.Installed(exe) },
 		Newer:     func() string { return *newer.Load() },
 		Start:     startUpdater,
@@ -565,11 +543,14 @@ func loadEnvFile(path string) {
 	for sc.Scan() {
 		line := strings.TrimSpace(sc.Text())
 		k, v, ok := strings.Cut(line, "=")
-		if !ok || strings.HasPrefix(line, "#") {
+		k = strings.TrimSpace(k)
+		// Only ours: `sudo gateway service install` loads it as root, and its
+		// children (systemctl, pkill) inherit the environment.
+		if !ok || !strings.HasPrefix(k, "STREAMIQ_") {
 			continue
 		}
-		if _, set := os.LookupEnv(strings.TrimSpace(k)); !set {
-			os.Setenv(strings.TrimSpace(k), strings.TrimSpace(v))
+		if _, set := os.LookupEnv(k); !set {
+			os.Setenv(k, strings.TrimSpace(v))
 		}
 	}
 }

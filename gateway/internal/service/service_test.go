@@ -65,3 +65,45 @@ func TestName(t *testing.T) {
 		}
 	}
 }
+
+// The unit runs the gateway as the dir's owner after the data volume is
+// mounted, with the host's GODEBUG cleared (UGOS), under the install dir's name.
+func TestUnit(t *testing.T) {
+	for _, c := range []struct{ dir, name string }{
+		{"/volume1/home/jo/streamiq", "streamiq-gateway"},
+		{"/volume1/home/jo/streamiq-p", "streamiq-gateway-streamiq-p"},
+	} {
+		exe := c.dir + "/gateway"
+		if got := UnitPath(exe); got != "/etc/systemd/system/"+c.name+".service" {
+			t.Errorf("UnitPath = %q", got)
+		}
+		u := Unit("jo", exe, c.dir)
+		for _, line := range []string{
+			"User=jo",
+			"WorkingDirectory=" + c.dir,
+			"Environment=GODEBUG=",
+			`RequiresMountsFor="` + c.dir + `"`,
+			"After=network-online.target docker.service",
+			"Restart=on-failure",
+			`ExecStart="` + exe + `" run`,
+			"WantedBy=multi-user.target",
+		} {
+			if !strings.Contains(u, "\n"+line+"\n") {
+				t.Errorf("%s: no line %q in\n%s", c.dir, line, u)
+			}
+		}
+	}
+}
+
+// A path with a space, a quote or systemd's % stays one literal argument.
+func TestUnitEscapes(t *testing.T) {
+	u := Unit("jo", `/srv/Kids "50%"/gateway`, `/srv/Kids "50%"`)
+	for _, line := range []string{
+		`ExecStart="/srv/Kids \"50%%\"/gateway" run`,
+		`WorkingDirectory=/srv/Kids "50%%"`,
+	} {
+		if !strings.Contains(u, "\n"+line+"\n") {
+			t.Errorf("no line %q in\n%s", line, u)
+		}
+	}
+}

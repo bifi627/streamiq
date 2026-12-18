@@ -25,10 +25,18 @@ import (
 )
 
 // selfUpdate installs the latest release over exe (the user, or a remote update: startUpdater) and
-// restarts the logon task if there is one.
+// restarts the logon task (Linux: the unit) if there is one.
 func selfUpdate(ctx context.Context, exe string) error {
 	if !service.Supported() {
 		return service.ErrUnsupported
+	}
+	if runtime.GOOS != "windows" && os.Getenv("SUDO_UID") != "" {
+		return errors.New("run it without sudo: the gateway's user must own the new binary (it asks for sudo itself)")
+	}
+	if runtime.GOOS != "windows" && !service.Installed(exe) {
+		return errors.New(
+			"no systemd unit restarts it here: update with install.sh, or run gateway service install first",
+		)
 	}
 	latest, ok, err := checkUpdate(ctx, version, env("STREAMIQ_LATEST", update.LatestURL))
 	if err != nil || !ok {
@@ -263,12 +271,15 @@ func restartGateway(exe string) error {
 }
 
 // stopGateway ends a gateway running from exe (not this process): the logon
-// task on Windows, else the pid in exe.pid, and what install.sh started (its
+// task on Windows, else its unit if installed, the pid in exe.pid, and what install.sh started (its
 // pkill pattern) for a gateway older than the pid file. install.sh does the same.
 func stopGateway(exe string) {
 	if runtime.GOOS == "windows" {
 		service.Stop(exe)
 		return
+	}
+	if service.Installed(exe) {
+		service.Stop(exe)
 	}
 	if pid, ok := gatewayPid(exe); ok {
 		p, _ := os.FindProcess(pid) // never fails on Unix

@@ -51,11 +51,12 @@ Pick one:
    it to `gateway` (Linux/macOS: also `chmod +x gateway`) or `gateway.exe`, and use the
    card's second command in its folder instead: `./gateway enroll --api … -- <token>`
    (Windows: `.\gateway.exe enroll …`). It saves the URL to `gateway.env` next to the
-   binary; then start it (`gateway service install` on Windows, or `gateway run`).
+   binary; then start it (`gateway service install` on Windows and Linux with systemd, or `gateway run`).
 3. Open the local gateway page it prints (`http://localhost:8097`). On Windows, allow
    the firewall prompt for private networks. The web app now lists the gateway.
 
-On Windows the installer also sets the gateway to start at every logon (see
+On Windows the installer also sets the gateway to start at every logon, on Linux
+with systemd at every boot (it asks for your `sudo` password; see
 [Start on boot](#start-on-boot)). `gateway status` (in the install dir) shows
 whether it is connected, Jellyfin, the version and the local gateway page link.
 
@@ -348,7 +349,7 @@ Then, in that folder, `gateway jellyfin up` as in step 1 (its own
 
 The folder is the gateway's identity on the machine: everything run from it
 (`gateway update`, `rollback`, `backup`, `jellyfin …`, `service …`) acts on that
-gateway only. Its Windows logon task is `streamiq-gateway-<folder name>` and its
+gateway only. Its Windows logon task (Linux: systemd unit) is `streamiq-gateway-<folder name>` and its
 Docker Compose project `streamiq-jellyfin-<folder name>` (the default folder,
 `streamiq`, keeps the plain names), so give each install a folder with its own
 name. On a fresh install the installer takes the first free pair of ports from
@@ -365,7 +366,7 @@ Each gateway pairs and shows up in the web app like a gateway on its own machine
 **Gateways → Remove** in the web app revokes the gateway's credential at once:
 it disconnects, any open streams through it stop, and it logs
 `credential revoked or unknown` while it keeps retrying. To add the same box
-again, stop the gateway (Windows: `gateway service uninstall`), run the
+again, stop the gateway (Windows, Linux with the service: `gateway service uninstall`), run the
 `gateway enroll` command from **Add gateway** in the install dir, and start it
 again. The old credential is replaced only once the new token is accepted. The
 web app sees a new gateway, so each browser shows a pairing code again: approve
@@ -376,7 +377,7 @@ it on the local gateway page.
 Whoever has a copy of `state/` can pose as your gateway. Replace its identity:
 
 1. **Gateways → Remove** in the web app (revokes the leaked credential).
-2. Stop the gateway (Windows: `gateway service uninstall`) and run the
+2. Stop the gateway (Windows, Linux with the service: `gateway service uninstall`) and run the
    `gateway enroll` command from **Add gateway** in the install dir.
 3. Run `gateway reset-identity`: a new identity key, and every paired browser is
    removed. Start the gateway (`gateway service install`, or `gateway run`).
@@ -409,8 +410,9 @@ your gateway. Keep it like a password: not in a shared or synced folder, not in
 email. If it leaks, see
 [If the gateway or a backup of its state may have leaked](#if-the-gateway-or-a-backup-of-its-state-may-have-leaked).
 
-First stop or uninstall the old gateway if it still runs (Windows: `gateway
-service uninstall`). Two copies of the same gateway fight over its connection:
+First stop or uninstall the old gateway if it still runs (Windows, Linux with the
+service: `gateway service uninstall`; else stopping the process is not enough after a
+reboot if something starts it again). Two copies of the same gateway fight over its connection:
 the one that connected last wins, the other one keeps reconnecting.
 
 **Onto a new machine** (or after deleting the install dir): run the installer with
@@ -448,8 +450,8 @@ leave Jellyfin's data in the zip: `gateway jellyfin restore <file>` puts it back
 **Jellyfin onto a new machine**, in this order:
 
 1. Install with `STREAMIQ_RESTORE` (above).
-2. Stop the gateway (Windows: `gateway service uninstall`; Linux / macOS: stop the
-   `gateway run` process).
+2. Stop the gateway (Windows and Linux with the service: `gateway service uninstall`;
+   otherwise stop the `gateway run` process).
 3. Fix the media folder paths in `jellyfin-compose.yml`.
 4. `gateway jellyfin up`
 5. `gateway jellyfin restore <file>`: it replaces whatever users, libraries and
@@ -482,7 +484,7 @@ gateway) has its own backups: **Dashboard → Backups**.
 | Settings | `gateway.env` (yours, kept on updates) | same |
 | Identity, paired browsers, Jellyfin token, page token | `state\` (never touched by updates; [`gateway backup`](#back-up-and-restore-the-gateway) copies it) | `state/` |
 | Log | `gateway.log` and the console window (closing it stops the gateway); at 10 MB it becomes `gateway.log.1` (one previous file kept) | `gateway.log` (same rotation) |
-| Autostart | scheduled task `streamiq-gateway` (`gateway service install`; [another folder's](#a-second-gateway-on-the-same-machine): `streamiq-gateway-<folder name>`) | your crontab line |
+| Autostart | scheduled task `streamiq-gateway` (`gateway service install`; [another folder's](#a-second-gateway-on-the-same-machine): `streamiq-gateway-<folder name>`) | Linux with systemd: unit `streamiq-gateway` (same names); else [by hand](#start-on-boot) |
 | Running gateway's process id (an update, `rollback` and `jellyfin gpu` stop the copy it names) | — | `gateway.pid` |
 | Previous binaries + their state, for [`gateway rollback`](#roll-back-an-update) | `backups\` (the last 3 updates) | `backups/` |
 
@@ -494,7 +496,8 @@ first name: later, a household admin renames the gateway on the web app's Gatewa
 ## gateway.env
 
 The gateway reads its settings from the environment, or from `gateway.env` next to the
-binary (or in the working dir); a real environment variable wins over the file. The
+binary (or in the working dir); a real environment variable wins over the file. Only
+`STREAMIQ_*` lines count; any other line is ignored. The
 installer writes `STREAMIQ_API_URL`, `STREAMIQ_STATE_DIR`, `STREAMIQ_ORIGIN` and `STREAMIQ_PAGE_PORT`
 there on the first install (the ports: the first free pair from 8096/8097 on, unless set on
 the install command; plus `STREAMIQ_NAME` when set).
@@ -548,8 +551,10 @@ that command:
   the release, checks it against `SHA256SUMS` (a mismatch installs nothing),
   swaps the binary and restarts the `streamiq-gateway` task. Without the task it
   tells you to restart the gateway yourself.
+- Linux with the systemd unit: `<install dir>/gateway update` (as yourself, not with
+  `sudo`) does the same and restarts the unit (`sudo` asks for your password).
 - Linux / macOS: `curl -fsSL https://github.com/bifi627/streamiq/releases/latest/download/install.sh | STREAMIQ_DIR='<install dir>' sh`
-  stops the running gateway, swaps the binary and starts it again. The printed command
+  stops the running gateway, swaps the binary and starts it again (with systemd: installs the unit again). The printed command
   names this gateway's install dir, so it updates only that one
   ([a second gateway](#a-second-gateway-on-the-same-machine)).
 
@@ -562,7 +567,7 @@ start the gateway again. If after about 2 minutes the gateway still runs the old
 update failed (or is still backing up): `update.log` says which; don't roll back, nothing
 changed; **Try again** on the card starts it once more. If it isn't back at all, check `update.log` at home and run
 [`gateway rollback`](#roll-back-an-update).
-Linux / macOS: by hand as above for now.
+Linux / macOS: from the install dir as above for now.
 
 Your settings and paired browsers stay. Nothing updates without you (or an admin in the web app) starting it.
 Before it replaces anything, an update backs up the gateway with the installed
@@ -609,4 +614,21 @@ enrolled) or over the same release.
   console window (closing it stops the gateway until the next logon). Start it
   again now with `schtasks /Run /TN streamiq-gateway`. `gateway service uninstall`
   stops it and removes the task; `state\` and `gateway.env` stay.
-- Linux / macOS (manual for now): `crontab -e`, add `@reboot cd ~/.local/share/streamiq && ./gateway >> gateway.log 2>&1`
+- Linux with systemd (most distributions, NAS systems like UGOS): the installer runs
+  `gateway service install`, which re-runs itself under `sudo` and writes the system unit
+  `/etc/systemd/system/streamiq-gateway.service` (another install folder's:
+  `streamiq-gateway-<folder name>`). It stops a gateway already running from that folder,
+  then starts the unit now and at every boot, as the user who owns the install folder
+  (never root), once the folder's volume is mounted and after Docker. A crash restarts it.
+  `sudo systemctl status streamiq-gateway` shows it, `journalctl -u streamiq-gateway` its
+  output (also in `gateway.log`). `gateway service uninstall` stops it and removes the
+  unit; `state/` and `gateway.env` stay. Without `sudo` rights the installer starts the
+  gateway without the unit (as below). An `@reboot cd <install dir> && ./gateway` crontab
+  line from an older install (as printed, or with `~`) is removed with it (it would start
+  a second copy); one you wrote differently: remove it yourself (`crontab -e`).
+  - UGOS (UGREEN NAS): the unit clears `GODEBUG`, which UGOS sets for every service and
+    which stops the gateway at startup otherwise (`fatal error: removed GODEBUG`); a user
+    crontab doesn't work there (`Permission denied`).
+- Without systemd (macOS, some minimal Linux): the installer starts the gateway with
+  `nohup`; after a reboot start it again: `cd ~/.local/share/streamiq && nohup ./gateway >> gateway.log 2>&1 &`
+  (or your system's own autostart).

@@ -137,7 +137,9 @@ func Download(ctx context.Context, dl, asset, dst string, bar io.Writer) error {
 		return err
 	}
 	defer res.Body.Close()
-	f, err := os.Create(dst) //nolint:forbidigo // checked against SHA256SUMS, removed on a mismatch
+	// Not atomic: checked against SHA256SUMS, removed on a mismatch. Executable:
+	// on Linux it runs in place after the swap.
+	f, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o700)
 	if err != nil {
 		return err
 	}

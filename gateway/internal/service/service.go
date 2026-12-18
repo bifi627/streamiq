@@ -1,7 +1,7 @@
 // Package service runs the gateway at logon on Windows: a scheduled task that
 // starts it in a visible console window (cmd /k keeps the window open after a
 // fatal error so it stays readable; a hidden start trips antivirus heuristics).
-// TODO(#119), TODO(#277): Linux and macOS.
+// On Linux with systemd: a system unit (systemd.go). TODO(#277): macOS.
 package service
 
 import (
@@ -18,7 +18,7 @@ import (
 	"unicode/utf16"
 )
 
-// Task is the scheduled task's name for the gateway installed at exe.
+// Task is the scheduled task's (Linux: unit's) name for the gateway installed at exe.
 func Task(exe string) string { return Name("streamiq-gateway", filepath.Dir(exe)) }
 
 // Name is prefix for the default install dir (named streamiq), else
@@ -43,16 +43,19 @@ func Name(prefix, dir string) string {
 	return prefix + "-" + n
 }
 
-// ErrUnsupported is what `service` and `update` say outside Windows.
+// ErrUnsupported is what `service` and `update` say outside Windows and Linux with systemd.
 var ErrUnsupported = fmt.Errorf("not supported yet on %s, use install.sh", runtime.GOOS)
 
 // Supported reports whether this OS has a service implementation.
-func Supported() bool { return runtime.GOOS == "windows" }
+func Supported() bool { return runtime.GOOS == "windows" || systemd() }
 
-// Install creates (or replaces) the logon task for exe, then (re)starts it now.
+// Install creates (or replaces) the logon task (Linux: the unit, as root) for exe, then (re)starts it now.
 func Install(exe string) error {
 	if !Supported() {
 		return ErrUnsupported
+	}
+	if runtime.GOOS != "windows" {
+		return installUnit(exe)
 	}
 	u, err := user.Current()
 	if err != nil {
@@ -78,24 +81,39 @@ func Uninstall(exe string) error {
 		return ErrUnsupported
 	}
 	if !Installed(exe) {
-		return fmt.Errorf("task %s is not installed", Task(exe))
+		return fmt.Errorf("%s is not installed", Task(exe))
+	}
+	if runtime.GOOS != "windows" {
+		return uninstallUnit(exe)
 	}
 	Stop(exe)
 	return schtasks("/Delete", "/F", "/TN", Task(exe))
 }
 
-// Installed reports whether exe's logon task exists.
+// Installed reports whether exe's logon task (Linux: unit) exists.
 func Installed(exe string) bool {
+	if runtime.GOOS != "windows" {
+		return systemd() && exists(UnitPath(exe))
+	}
 	return Supported() && exec.Command("schtasks", "/Query", "/TN", Task(exe)).Run() == nil
 }
 
 // Start runs exe's task now.
-func Start(exe string) error { return schtasks("/Run", "/TN", Task(exe)) }
+func Start(exe string) error {
+	if runtime.GOOS != "windows" {
+		return systemctl("start", Task(exe))
+	}
+	return schtasks("/Run", "/TN", Task(exe))
+}
 
 // Stop ends exe's task (its console window) and any gateway running from exe,
-// except this process. Best effort: nothing running is fine.
+// except this process; Linux: stops its unit only. Best effort: nothing running is fine.
 func Stop(exe string) {
 	if !Supported() {
+		return
+	}
+	if runtime.GOOS != "windows" {
+		_ = systemctl("stop", Task(exe)) // best effort (above)
 		return
 	}
 	_ = exec.Command("schtasks", "/End", "/TN", Task(exe)).Run() // best effort (above)

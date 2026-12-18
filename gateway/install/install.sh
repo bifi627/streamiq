@@ -102,7 +102,17 @@ rm -f "$DIR/state/page-link" # the installer waits for this start's fresh link
 if [ -n "${STREAMIQ_RESTORE:-}" ]; then
   "$DIR/gateway" restore "$STREAMIQ_RESTORE" || exit 1
 fi
-cd "$DIR" && nohup "$DIR/gateway" >> "$DIR/gateway.log" 2>&1 &
+# With systemd: a unit starts it now and at boot (gateway service install, as
+# root via sudo); without, or when that fails: nohup, started by hand after a reboot.
+service=
+if [ -d /run/systemd/system ]; then
+  if (cd "$DIR" && ./gateway service install); then
+    service=1
+  else
+    echo "StreamIQ: no systemd service (above), starting it without one" >&2
+  fi
+fi
+[ -z "$service" ] && (cd "$DIR" && nohup "$DIR/gateway" >> "$DIR/gateway.log" 2>&1 &)
 sleep 2
 echo "StreamIQ gateway started"
 echo "  installed:  $DIR"
@@ -112,5 +122,5 @@ echo "  local page: http://localhost:${port:-8097}"
 for _ in 1 2 3 4 5 6 7 8 9 10; do [ -f "$DIR/state/page-link" ] && break; sleep 1; done
 [ -f "$DIR/state/page-link" ] && echo "  from another device: $(cat "$DIR/state/page-link")"
 echo "  log:        $DIR/gateway.log"
-echo "  autostart (not set up for you): crontab -e, add"
-echo "    @reboot cd $DIR && ./gateway >> gateway.log 2>&1"
+[ -z "$service" ] && echo "  no autostart without systemd: start it again after a reboot (docs/install.md, Start on boot)"
+true

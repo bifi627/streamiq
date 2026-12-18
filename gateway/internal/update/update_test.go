@@ -76,6 +76,9 @@ func TestDownloadVerifiesChecksum(t *testing.T) {
 	if b, _ := os.ReadFile(dst); string(b) != string(bin) {
 		t.Fatalf("downloaded %q", b)
 	}
+	if fi, _ := os.Stat(dst); runtime.GOOS != "windows" && fi.Mode().Perm()&0o100 == 0 {
+		t.Fatalf("mode %v: the owner can't run it", fi.Mode())
+	}
 
 	bin = []byte("tampered")
 	if err := Download(

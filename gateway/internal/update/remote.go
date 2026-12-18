@@ -12,7 +12,7 @@ import (
 // /streamiq/update): only where the logon task brings the new binary back up.
 type Remote struct {
 	Version   string        // this binary's
-	Supported bool          // service.Supported: Windows only for now; TODO(#119), TODO(#277)
+	Supported bool          // Windows only for now: the Linux unit restarts under sudo; TODO(#277) macOS
 	Newer     func() string // the newer release the daily check found, "" = none
 	Task      func() bool   // service.Installed: nothing else would restart the gateway
 	// Start runs the detached `gateway update`; wait returns once it has exited

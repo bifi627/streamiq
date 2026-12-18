@@ -167,29 +167,26 @@ func gatewayCmds(ctx context.Context, exe string, runGateway func(*cobra.Command
 		group(&cobra.Command{
 			Use:     "service",
 			GroupID: "gateway",
-			Short:   "Start the gateway at logon in its own window (Windows)",
-			Long:    "Start the gateway at logon in its own console window, as a Windows scheduled task (" + task + ").",
+			Short:   "Start the gateway at logon (Windows) or boot (Linux with systemd)",
+			Long: `Windows: start the gateway at logon in its own console window, as a scheduled task (` + task + `).
+Linux with systemd: start it at boot, as the systemd unit ` + task + ` (runs as the install
+dir's owner; needs root to install, so it re-runs itself under sudo).`,
 		},
 			&cobra.Command{
 				Use: "install", Args: none, ValidArgsFunction: noFiles,
-				Short: "Install and start the logon task",
-				Long: `Install and start the logon task. Enrolls the gateway first if it isn't yet
+				Short: "Install and start the logon task (Linux: the systemd unit)",
+				Long: `Install and start the logon task (Linux: the systemd unit, stopping a gateway
+already running from this dir first). Enrolls the gateway first if it isn't yet
 (STREAMIQ_ENROLL_TOKEN; the installer does this).`,
 				Example: "  gateway service install",
 				RunE:    func(*cobra.Command, []string) error { return serviceInstall(ctx, exe) },
 			},
 			&cobra.Command{
 				Use: "uninstall", Args: none, ValidArgsFunction: noFiles,
-				Short:   "Remove the logon task and stop the gateway",
-				Long:    "Remove the logon task and stop the gateway. state/ and gateway.env are kept.",
+				Short:   "Remove the logon task (Linux: the unit) and stop the gateway",
+				Long:    "Remove the logon task (Linux: the systemd unit) and stop the gateway. state/ and gateway.env are kept.",
 				Example: "  gateway service uninstall",
-				RunE: func(*cobra.Command, []string) error {
-					if err := service.Uninstall(exe); err != nil {
-						return err
-					}
-					fmt.Println("Removed the logon task and stopped the gateway. state/ and gateway.env are kept.")
-					return nil
-				},
+				RunE:    func(*cobra.Command, []string) error { return serviceUninstall(exe) },
 			},
 		),
 		{
@@ -222,8 +219,9 @@ func updateCmds(ctx context.Context, exe string) []*cobra.Command {
 	return []*cobra.Command{
 		{
 			Use: "update", GroupID: "update", Args: none, ValidArgsFunction: noFiles,
-			Short: "Install the latest release (Windows)",
-			Long: `Install the latest release (Windows). Keeps the old binary and a state backup
+			Short: "Install the latest release (Windows, Linux with the service)",
+			Long: `Install the latest release and restart the gateway: Windows, or Linux with
+gateway service installed (else install.sh updates it). Keeps the old binary and a state backup
 in backups/ (the last 3 updates), for "gateway rollback".`,
 			Example: "  gateway update",
 			RunE:    func(*cobra.Command, []string) error { return selfUpdate(ctx, exe) },

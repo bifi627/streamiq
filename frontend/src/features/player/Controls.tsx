@@ -4,22 +4,25 @@
 // - Focus outside the bar (bar hidden, or shown by a pointer/seek key):
 //   ←/→ seek ±10 s, Enter/Space play-pause, ↑/↓ focus play/pause.
 // - Focus inside the bar: ←/→ move focus within a row (on the seek bar: seek),
-//   ↑/↓ switch rows (on volume: ±10 %; down from the last row: the
-//   diagnostics dock, if it's on).
+//   ↑/↓ switch rows, no wrap (on volume: ±10 %; down from the last row:
+//   the diagnostics dock, if it's on).
 // - Back (Escape, webOS 461/GoBack): in the popover goes up one page, then
 //   closes it; else hides the bar if shown, else exits.
 // - With Ctrl, Cmd or Alt held a key is the browser's (Ctrl+F find, …); held
 //   down, a toggle (F, M, K, Enter/Space) fires once, arrows repeat.
 // - F fullscreen, M mute, K play-pause, anywhere (the popover too). Any key
 //   the player takes / mouse move shows the bar; it hides after HIDE_MS
-//   (playing or paused; it stays only while autoplay is blocked).
+//   (playing or paused; it stays while autoplay is blocked or the settings
+//   popover is open).
 // - Mouse (and Magic Remote pointer) on the picture: click play-pause, double
 //   click fullscreen. Touch: tap toggles the bar.
 // - Settings: the gear opens a popover over the picture: a main
 //   page with one row per setting (name + current value), each opening its
-//   options page. ↑/↓ move, Enter opens / picks (and closes), Back goes up one
-//   page, then closes. A click outside closes it. One button for every setting,
-//   so the bar stays one row on a phone and the remote model stays ↑/↓ + Enter.
+//   options page. The gear opens it on its first row; Back from an options
+//   page lands on the setting just left. ↑/↓ move, Enter opens / picks (and
+//   closes), Back goes up one page, then closes. A click outside closes it.
+//   One button for every setting, so the bar stays one row on a phone and
+//   the remote model stays ↑/↓ + Enter.
 // - Overlay: the bar covers the picture (clicks pass through its gaps);
 //   its top row (Back unless `inline`, then `top`: title, privacy badge) is one
 //   more row for ↑/↓, after the button row; none when both are absent.
@@ -170,6 +173,23 @@ function Seek({
       </span>
     </div>
   )
+}
+
+/** The popover's page and the setting whose page was open last. */
+function usePopover() {
+  const [page, setPage] = useState<Page>(null)
+  const [from, setFrom] = useState(0)
+  const open = (p: 'main' | number) => {
+    if (p !== 'main') setFrom(p)
+    setPage(p)
+  }
+  // The gear opens on the first row: never one ↓ above Report a problem,
+  // which sends at once.
+  const gear = () => {
+    setFrom(0)
+    setPage(page === null ? 'main' : null)
+  }
+  return { page, setPage, from, open, gear }
 }
 
 /** The popover: the main page (one row per setting) or one setting's options. */
@@ -393,8 +413,7 @@ export function Controls({
     isBlocked.current = blocked
   })
   const [shown, setShown] = useState(true)
-  const [page, setPage] = useState<Page>(null)
-  const [from, setFrom] = useState(0) // setting whose page was open last
+  const { page, setPage, from, open, gear } = usePopover()
   const visible = useSharedBar(shown || blocked)
   const [time, setTime] = useTime(video, visible)
   const [r] = useState<Refs>(() => ({
@@ -422,7 +441,7 @@ export function Controls({
       window.removeEventListener('keydown', key)
       ui.stop()
     }
-  }, [video, r, ui, inline])
+  }, [video, r, ui, inline, setPage])
 
   // Autoplay blocked: the bar stays up (paused) with Play focused, so one
   // Enter/tap starts playback.
@@ -492,10 +511,7 @@ export function Controls({
             page={page}
             from={from}
             menuRow={menuRow}
-            open={(p) => {
-              if (p !== 'main') setFrom(p)
-              setPage(p)
-            }}
+            open={open}
             close={ui.close}
           />
           <Buttons
@@ -504,7 +520,7 @@ export function Controls({
             play={play}
             qBtn={qBtn}
             menuOpen={page !== null}
-            onGear={() => setPage(page === null ? 'main' : null)}
+            onGear={gear}
             onVolume={(x) => video.current && setVol(video.current, x)}
             onNext={nextButton(time, duration) ? onNext : undefined}
           />

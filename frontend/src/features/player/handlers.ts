@@ -103,7 +103,10 @@ export function makeUi(
       setShown(true)
       clearTimeout(r.timer.current)
       r.timer.current = window.setTimeout(() => {
-        if (!r.blocked.current) ui.hide()
+        // An open popover stays up while it's being read; re-armed, so the
+        // bar still hides after it closes by Back (which doesn't poke).
+        if (r.menuRow.current) ui.poke()
+        else if (!r.blocked.current) ui.hide()
       }, HIDE_MS)
     },
     /** Close the popover, focus back on the gear. */
@@ -176,6 +179,7 @@ export function onKey(
     shown: bar?.dataset.shown === 'true',
     seek: !!a.dataset.seek,
     volume: !!a.dataset.volume,
+    firstRow: row === 0,
     lastRow: row === rows.length - 1,
     dock: !!dock && !document.fullscreenElement,
     ctrl: e.ctrlKey,
@@ -210,8 +214,7 @@ export function onKey(
         x.by,
       ),
     item: (x) => move(items(rows[row]), x.by),
-    row: (x) =>
-      items(rows[(row + x.by + rows.length) % rows.length])[0].focus(),
+    row: (x) => items(rows[clamp(row + x.by, rows.length)])[0].focus(),
     volume: (x) => setVol(v, v.volume + x.by),
     dock: () => dock?.focus(),
   }

@@ -427,8 +427,8 @@ leave Jellyfin's data in the zip: `gateway jellyfin restore <file>` puts it back
 **Jellyfin onto a new machine**, in this order:
 
 1. Install with `STREAMIQ_RESTORE` (above).
-2. Stop the gateway (Windows: `gateway service uninstall`; Linux / macOS: stop the
-   `gateway run` process).
+2. Stop the gateway (Windows and Linux with the service: `gateway service uninstall`;
+   otherwise stop the `gateway run` process).
 3. Fix the media folder paths in `jellyfin-compose.yml`.
 4. `gateway jellyfin up`
 5. `gateway jellyfin restore <file>`: it replaces whatever users, libraries and
@@ -526,8 +526,8 @@ that command:
   the release, checks it against `SHA256SUMS` (a mismatch installs nothing),
   swaps the binary and restarts the `streamiq-gateway` task. Without the task it
   tells you to restart the gateway yourself.
-- Linux with the systemd unit: `<install dir>/gateway update` does the same and restarts
-  the unit (`sudo` asks for your password).
+- Linux with the systemd unit: `<install dir>/gateway update` (as yourself, not with
+  `sudo`) does the same and restarts the unit (`sudo` asks for your password).
 - Linux / macOS: `curl -fsSL https://github.com/bifi627/streamiq/releases/latest/download/install.sh | STREAMIQ_DIR='<install dir>' sh`
   stops the running gateway, swaps the binary and starts it again (with systemd: installs the unit again). The printed command
   names this gateway's install dir, so it updates only that one
@@ -598,7 +598,8 @@ enrolled) or over the same release.
   `sudo systemctl status streamiq-gateway` shows it, `journalctl -u streamiq-gateway` its
   output (also in `gateway.log`). `gateway service uninstall` stops it and removes the
   unit; `state/` and `gateway.env` stay. Without `sudo` rights the installer starts the
-  gateway without the unit (as below).
+  gateway without the unit (as below). An `@reboot` crontab line from an older install
+  is removed with it (it would start a second copy).
   - UGOS (UGREEN NAS): the unit clears `GODEBUG`, which UGOS sets for every service and
     which stops the gateway at startup otherwise (`fatal error: removed GODEBUG`); a user
     crontab doesn't work there (`Permission denied`).

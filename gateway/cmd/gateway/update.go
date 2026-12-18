@@ -30,6 +30,9 @@ func selfUpdate(ctx context.Context, exe string) error {
 	if !service.Supported() {
 		return service.ErrUnsupported
 	}
+	if runtime.GOOS != "windows" && os.Getenv("SUDO_UID") != "" {
+		return errors.New("run it without sudo: the gateway's user must own the new binary (it asks for sudo itself)")
+	}
 	if runtime.GOOS != "windows" && !service.Installed(exe) {
 		return errors.New(
 			"no systemd unit restarts it here: update with install.sh, or run gateway service install first",

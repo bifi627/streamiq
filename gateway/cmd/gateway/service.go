@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
 
@@ -41,6 +42,9 @@ func serviceInstall(ctx context.Context, exe string) error {
 	if sudo, err := asRoot(exe, "service", "install"); sudo {
 		return err
 	}
+	if _, err := service.Owner(filepath.Dir(exe)); err != nil { // before the gateway stops
+		return err
+	}
 	stopGateway(exe) // the copy install.sh started with nohup
 	if err := waitStopped(); err != nil {
 		return err
@@ -55,6 +59,9 @@ func serviceInstall(ctx context.Context, exe string) error {
 
 // serviceUninstall is `gateway service uninstall`.
 func serviceUninstall(exe string) error {
+	if !service.Installed(exe) { // before sudo asks for a password
+		return service.Uninstall(exe)
+	}
 	if sudo, err := asRoot(exe, "service", "uninstall"); sudo {
 		return err
 	}

@@ -52,7 +52,9 @@ func uninstallUnit(exe string) error {
 }
 
 // Owner is the user name owning dir: who the unit runs the gateway as. Root is
-// refused: the gateway never runs as root.
+// refused: the gateway never runs as root. Under sudo dir must be the sudoer's:
+// root runs this binary and its gateway.env, so whoever can change them could
+// otherwise run code as root.
 func Owner(dir string) (string, error) {
 	fi, err := os.Stat(dir)
 	if err != nil {
@@ -66,6 +68,9 @@ func Owner(dir string) (string, error) {
 		)
 	}
 	n := strconv.FormatUint(uint64(id), 10)
+	if sudoer := os.Getenv("SUDO_UID"); sudoer != "" && sudoer != n {
+		return "", fmt.Errorf("%s belongs to another user (uid %s): run it as that user", dir, n)
+	}
 	if u, err := user.LookupId(n); err == nil {
 		return u.Username, nil
 	}

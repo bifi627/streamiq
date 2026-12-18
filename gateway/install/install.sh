@@ -108,6 +108,11 @@ service=
 if [ -d /run/systemd/system ]; then
   if (cd "$DIR" && ./gateway service install); then
     service=1
+    # The crontab line older installers printed would start a second copy at boot.
+    old="@reboot cd $DIR && ./gateway"
+    if crontab -l 2>/dev/null | grep -qF "$old"; then
+      crontab -l | grep -vF "$old" | crontab - && echo "StreamIQ: removed your @reboot crontab line, the service replaces it"
+    fi
   else
     echo "StreamIQ: no systemd service (above), starting it without one" >&2
   fi
@@ -122,5 +127,5 @@ echo "  local page: http://localhost:${port:-8097}"
 for _ in 1 2 3 4 5 6 7 8 9 10; do [ -f "$DIR/state/page-link" ] && break; sleep 1; done
 [ -f "$DIR/state/page-link" ] && echo "  from another device: $(cat "$DIR/state/page-link")"
 echo "  log:        $DIR/gateway.log"
-[ -z "$service" ] && echo "  no autostart without systemd: start it again after a reboot (docs/install.md, Start on boot)"
+[ -z "$service" ] && echo "  no autostart: start it again after a reboot (docs/install.md, Start on boot)"
 true

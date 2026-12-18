@@ -43,13 +43,13 @@ func Name(prefix, dir string) string {
 	return prefix + "-" + n
 }
 
-// ErrUnsupported is what `service` and `update` say outside Windows.
+// ErrUnsupported is what `service` and `update` say outside Windows and Linux with systemd.
 var ErrUnsupported = fmt.Errorf("not supported yet on %s, use install.sh", runtime.GOOS)
 
 // Supported reports whether this OS has a service implementation.
 func Supported() bool { return runtime.GOOS == "windows" || systemd() }
 
-// Install creates (or replaces) the logon task for exe, then (re)starts it now.
+// Install creates (or replaces) the logon task (Linux: the unit, as root) for exe, then (re)starts it now.
 func Install(exe string) error {
 	if !Supported() {
 		return ErrUnsupported
@@ -90,7 +90,7 @@ func Uninstall(exe string) error {
 	return schtasks("/Delete", "/F", "/TN", Task(exe))
 }
 
-// Installed reports whether exe's logon task exists.
+// Installed reports whether exe's logon task (Linux: unit) exists.
 func Installed(exe string) bool {
 	if runtime.GOOS != "windows" {
 		return systemd() && exists(UnitPath(exe))
@@ -106,8 +106,8 @@ func Start(exe string) error {
 	return schtasks("/Run", "/TN", Task(exe))
 }
 
-// Stop ends exe's task (its console window; Linux: its unit) and any gateway running from exe,
-// except this process. Best effort: nothing running is fine.
+// Stop ends exe's task (its console window) and any gateway running from exe,
+// except this process; Linux: stops its unit only. Best effort: nothing running is fine.
 func Stop(exe string) {
 	if !Supported() {
 		return

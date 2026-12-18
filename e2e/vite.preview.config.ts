@@ -55,6 +55,7 @@ export default {
   ...base,
   plugins: [...(base.plugins ?? []), tvRedirect],
   define: {
+    ...base.define,
     'import.meta.env.VITE_API_URL': 'location.origin',
     'import.meta.env.VITE_FIREBASE_AUTH_EMULATOR': 'location.origin',
   },

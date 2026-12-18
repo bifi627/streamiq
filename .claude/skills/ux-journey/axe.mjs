@@ -25,6 +25,7 @@ if (createHash('sha512').update(axe).digest('base64') !== AXE_SHA512)
 const browser = await chromium.launch({ channel: 'chrome' })
 const ctx = await browser.newContext({
   ignoreHTTPSErrors: true,
+  locale: 'en-US', // the labels below are the English UI's; the app follows navigator.language
   viewport: device === 'tv' ? { width: 1920, height: 1080 } : { width: 430, height: 932 },
 })
 const page = await ctx.newPage()

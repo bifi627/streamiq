@@ -62,10 +62,16 @@ export function Shelves() {
   const [next, setNext] = useState<Shelf | null>(null)
   const [resets, setResets] = useState(0) // each reads both rows again
   useEffect(() => {
+    let live = true // a late answer from before a reset has the old rows
     const read = (url: string, set: (s: Shelf) => void) =>
-      items(pc, gatewayId, url).then(set, (e) => set(toAppError(e)))
+      items(pc, gatewayId, url)
+        .catch(toAppError)
+        .then((s) => live && set(s))
     void read(jf.resume, setResume)
     void read(jf.nextUp, setNext)
+    return () => {
+      live = false
+    }
   }, [pc, gatewayId, resets])
   const favorites = shelf(useTunnelQuery(jf.favorites))
   const added = shelf(useTunnelQuery(jf.recentlyAdded))

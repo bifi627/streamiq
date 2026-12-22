@@ -552,6 +552,15 @@ test('mark as unwatched: from Continue watching (spot and card), a title page an
   const spot = a.locator('.spot')
   const cards = a.locator('.resume .more li')
   await expect(cards).toHaveCount(1)
+  // A long title on a phone: cut off, the button stays on the screen.
+  await a.setViewportSize({ width: 390, height: 844 })
+  await cards
+    .locator('b')
+    .evaluate((e) => (e.textContent = 'An overly long title '.repeat(8)))
+  const button = cards.getByRole('button', unwatch)
+  const box = must(await button.boundingBox(), 'button box')
+  expect(box.x + box.width).toBeLessThanOrEqual(390)
+  await a.setViewportSize({ width: 1280, height: 720 })
   // The card's icon button: the card leaves, the spot stays.
   await cards.getByRole('button', unwatch).click()
   await expect(cards).toHaveCount(0)

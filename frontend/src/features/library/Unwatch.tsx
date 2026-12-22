@@ -4,7 +4,7 @@
 import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { tunnelJson } from '../../shared/tunnel'
-import { useTunnel } from './art'
+import { playback, useTunnel } from './art'
 import type { Item } from './items'
 import * as jf from './jellyfin'
 import { resettable, unwatch, UNWATCHED } from './reset'
@@ -29,9 +29,11 @@ export function Unwatch({
   if (hidden || !resettable(item)) return null
   const click = async () => {
     setBusy(true)
-    const m = await unwatch(() =>
-      tunnelJson(pc, jf.userData(item.Id), UNWATCHED),
-    )
+    setMsg('')
+    const m = await unwatch(async () => {
+      await playback.get(gatewayId)?.saved // the player's exit save goes first
+      await tunnelJson(pc, jf.userData(item.Id), UNWATCHED)
+    })
     setMsg(m)
     setBusy(false)
     if (m) return

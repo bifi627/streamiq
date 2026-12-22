@@ -54,6 +54,7 @@ import {
 import { folderView } from './paging'
 import { Artwork, PosterTile, Watched } from './Home'
 import { Favorite } from './Favorite'
+import { Unwatch } from './Unwatch'
 import { Tags } from './TagChips'
 import { itemViews, viewCount, type View } from './views'
 import { tvOn } from '../../shared/settings'
@@ -168,15 +169,18 @@ export function ItemPage({ itemId, play }: { itemId: string; play?: string }) {
   return <Browse item={item} />
 }
 
-// The title's info column: the heart, the tags, the facts line, the overview and
-// genres (phone: behind More), then `children` (Play on…).
+// The title's info column: the heart, Mark as unwatched (not while playing: the
+// player would save the position again), the tags, the facts line, the overview
+// and genres (phone: behind More), then `children` (Play on…).
 function TitleInfo({
   item,
   seasons,
+  playing,
   children,
 }: {
   item: Item
   seasons?: number
+  playing: boolean
   children: ReactNode
 }) {
   const [more, setMore] = useState(false)
@@ -192,6 +196,7 @@ function TitleInfo({
     <div className="title-info">
       <div className="title-actions">
         <Favorite item={item} />
+        <Unwatch item={item} hidden={playing} />
         <Tags item={item} />
       </div>
       {info && <p className="muted">{info}</p>}
@@ -321,7 +326,11 @@ function Title({
         ) : (
           <div className="hero">{art}</div>
         )}
-        <TitleInfo item={item} seasons={lists?.seasons.length}>
+        <TitleInfo
+          item={item}
+          seasons={lists?.seasons.length}
+          playing={!!playing}
+        >
           {go && <PlayOn pc={pc} item={go} />}
         </TitleInfo>
       </div>

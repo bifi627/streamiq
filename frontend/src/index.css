@@ -1365,11 +1365,21 @@ button.secondary:hover {
   flex: none;
 }
 
-/* The title page's heart: an outline, filled once it's a favorite. */
+/* The title page's heart: an outline, filled once it's a favorite. Mark as
+   unwatched beside it (and on Continue watching) has the same shape. */
+.unwatch button,
 .favorite button {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
+}
+.unwatch svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: currentColor;
+}
+.unwatch p {
+  margin: var(--sp-2) 0 0;
 }
 .favorite svg {
   width: 1.25rem;
@@ -2106,6 +2116,15 @@ progress::-moz-progress-bar {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+/* A card and its Mark as unwatched icon button beside it. */
+.more li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.more .unwatch button {
+  padding: 0 var(--sp-3);
 }
 .side {
   display: flex;

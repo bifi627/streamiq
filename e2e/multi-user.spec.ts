@@ -1,5 +1,5 @@
 // Two users of one household over the real tunnel: B joins over the API
-// (the invite UI is households.spec.ts), each plays as their own Jellyfin viewer,
+// (the invite UI is households.spec.ts), each plays (and marks unwatched) as their own Jellyfin viewer,
 // and switching accounts in one tab reloads, so no open tunnel carries
 // the old user into the new one (App.tsx).
 import type { Page } from '@playwright/test'
@@ -56,20 +56,20 @@ test(
     await signIn(b, B, A.tenantId)
     await connect(a)
     await connect(b)
+    const jf = (p: string) => jellyfinAdminGet(envVar('E2E_JELLYFIN_URL'), p)
+    const position = async (u: typeof A) => {
+      const users: { Name: string; Id: string }[] = await jf('/Users')
+      const viewer = users.find((x) => x.Name === `streamiq-${u.userId}`)
+      if (!viewer) return -1
+      const items = await jf(
+        `/Items?userId=${viewer.Id}&recursive=true&includeItemTypes=Movie`,
+      )
+      return items.Items[0].UserData.PlaybackPositionTicks / 1e7
+    }
 
     await test.step('A and B play to different positions: one Jellyfin viewer each (#195)', async () => {
       await playTo(a, 5)
       await playTo(b, 15)
-      const jf = (p: string) => jellyfinAdminGet(envVar('E2E_JELLYFIN_URL'), p)
-      const position = async (u: typeof A) => {
-        const users: { Name: string; Id: string }[] = await jf('/Users')
-        const viewer = users.find((x) => x.Name === `streamiq-${u.userId}`)
-        if (!viewer) return -1
-        const items = await jf(
-          `/Items?userId=${viewer.Id}&recursive=true&includeItemTypes=Movie`,
-        )
-        return items.Items[0].UserData.PlaybackPositionTicks / 1e7
-      }
       await expect.poll(() => position(A)).toBeGreaterThanOrEqual(5)
       await expect.poll(() => position(B)).toBeGreaterThanOrEqual(15)
       expect(await position(A)).toBeLessThan(15)
@@ -137,6 +137,16 @@ test(
       await signIn(a, B, A.tenantId) // same URL: Settings
       await a.goBack() // the gateway's library home, freshly loaded
       await resume(/0:1[5-9]/)
+    })
+
+    await test.step("B's Mark as unwatched resets B's progress only (#1176)", async () => {
+      await a
+        .locator('.spot')
+        .getByRole('button', { name: 'Mark as unwatched' })
+        .click()
+      await expect(a.locator('.spot')).toHaveCount(0)
+      await expect.poll(() => position(B)).toBe(0)
+      expect(await position(A)).toBeGreaterThanOrEqual(5)
     })
 
     // The one test with a paired member: no Libraries tile, its list shows only itself (the 403 on another's key: pairing/api_test.go).

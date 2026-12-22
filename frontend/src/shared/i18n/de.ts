@@ -142,6 +142,7 @@ export const de: Messages = {
   'library.play': 'Abspielen',
   'library.favorite': 'Favorit',
   'library.watched': 'Gesehen',
+  'library.markUnwatched': 'Als ungesehen markieren',
   'library.watchedOf': '{title} gesehen',
   'library.timeOf': '{at} von {total}',
   'library.timeLeft': 'noch {time}',

@@ -372,6 +372,9 @@ test('quality (#108, #161): Auto and Source only; Source reloads at the playhead
   await expect(
     page.getByRole('menuitem', { name: /^Quality.*Source · Original 360p/ }),
   ).toBeVisible() // remembered
+  // The subtitle codec too: debug mode is on.
+  await page.getByRole('menuitem', { name: /^Subtitles/ }).click()
+  await expect(page.getByRole('menuitemradio', { name: /SRT$/ })).toBeVisible()
 })
 
 test('a dropped tunnel (#598): a new one, playback goes on at the playhead with the same audio @player', async ({
@@ -633,11 +636,15 @@ test('subtitles (#136, #269): off at first; the SRT cue at its own time; Off cle
   // Mid-clip first (cues landed seconds off after a start past 0): an
   // audio switch restarts the stream at the playhead.
   await menu(page)
+  // Outside debug mode the menu names no codec and no bitrate.
+  await expect(
+    page.getByRole('menuitem', { name: /^Quality.*360p \(original\)/ }),
+  ).toBeVisible()
   await page
     .getByRole('menuitem', { name: new RegExp(`^Audio.*${en}`) })
     .click()
   await page
-    .getByRole('menuitemradio', { name: new RegExp(`^${de}.*AAC mono`) })
+    .getByRole('menuitemradio', { name: new RegExp(`^${de} ?mono$`) })
     .click()
   await expect.poll(() => pitch(page), { timeout: 30_000 }).toBeCloseTo(880, -2)
   const cue = () =>
@@ -651,9 +658,7 @@ test('subtitles (#136, #269): off at first; the SRT cue at its own time; Off cle
   expect(await cue()).toBe('')
   await menu(page)
   await page.getByRole('menuitem', { name: /^Subtitles.*Off/ }).click()
-  await page
-    .getByRole('menuitemradio', { name: new RegExp(`^${en}.*SRT`) })
-    .click()
+  await page.getByRole('menuitemradio', { name: new RegExp(`^${en}$`) }).click()
   await expect.poll(cue, { timeout: 15_000 }).toBe('streamiq e2e subtitle')
   // At its own time (0–30 s), not shifted by the mid-clip start.
   expect(

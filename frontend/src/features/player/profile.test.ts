@@ -176,45 +176,77 @@ test('picker labels: size names and the Source hint', () => {
   assert.equal(sourceHint({ width: 0, height: 0 }), '')
 })
 
-test('picker status: original, or the transcode size', () => {
+test('picker status in debug mode: original, or the transcode size', () => {
   const uhd = { width: 3840, height: 2160 }
   const qs = (s: string) => new URLSearchParams(s)
-  assert.equal(nowPlaying(true, qs(''), uhd), 'Original 4K')
+  assert.equal(nowPlaying(true, qs(''), uhd, true), 'Original 4K')
   assert.equal(
-    nowPlaying(false, qs('MaxWidth=1280&MaxHeight=720'), uhd),
+    nowPlaying(false, qs('MaxWidth=1280&MaxHeight=720'), uhd, true),
     'Transcoded to 720p',
   )
   // never upscaled; aspect kept within both caps
   assert.equal(
-    nowPlaying(false, qs('MaxWidth=1920&MaxHeight=1080'), {
-      width: 640,
-      height: 360,
-    }),
+    nowPlaying(
+      false,
+      qs('MaxWidth=1920&MaxHeight=1080'),
+      {
+        width: 640,
+        height: 360,
+      },
+      true,
+    ),
     'Transcoded to 360p',
   )
   assert.equal(
-    nowPlaying(false, qs('MaxWidth=1280&MaxHeight=720'), {
-      width: 3840,
-      height: 1600,
-    }),
+    nowPlaying(
+      false,
+      qs('MaxWidth=1280&MaxHeight=720'),
+      {
+        width: 3840,
+        height: 1600,
+      },
+      true,
+    ),
     'Transcoded to 720p', // 1280x533: named by its width
   )
   // the axis that binds sets the scale: width for scope, height for 4:3
   assert.equal(
-    nowPlaying(false, qs('MaxWidth=1920&MaxHeight=1080'), {
-      width: 3840,
-      height: 1600,
-    }),
+    nowPlaying(
+      false,
+      qs('MaxWidth=1920&MaxHeight=1080'),
+      {
+        width: 3840,
+        height: 1600,
+      },
+      true,
+    ),
     'Transcoded to 1080p', // 1920x800, not 2592x1080
   )
   assert.equal(
-    nowPlaying(false, qs('MaxWidth=1920&MaxHeight=1080'), {
-      width: 2880,
-      height: 2160,
-    }),
+    nowPlaying(
+      false,
+      qs('MaxWidth=1920&MaxHeight=1080'),
+      {
+        width: 2880,
+        height: 2160,
+      },
+      true,
+    ),
     'Transcoded to 1080p', // 1440x1080, not 1920x1440
   )
-  assert.equal(nowPlaying(false, qs(''), { width: 0, height: 0 }), 'Transcoded')
+  const none = { width: 0, height: 0 }
+  assert.equal(nowPlaying(false, qs(''), none, true), 'Transcoded')
+})
+
+test('picker status outside debug mode: the size, (original) when it plays', () => {
+  const uhd = { width: 3840, height: 2160 }
+  const none = { width: 0, height: 0 }
+  const hd = new URLSearchParams('MaxWidth=1280&MaxHeight=720')
+  assert.equal(nowPlaying(true, hd, uhd, false), '4K (original)')
+  assert.equal(nowPlaying(false, hd, uhd, false), '720p')
+  assert.equal(nowPlaying(true, hd, none, false), 'Original')
+  assert.equal(nowPlaying(false, hd, none, false), '')
+  assert.equal(message('de', 'player.sizeOriginal'), '{size} (Original)')
 })
 
 test('no H.264: clear error', () => {

@@ -72,8 +72,9 @@ export const de: Messages = {
   'settings.untrustedHint':
     'Für ein Hotel, Café oder anderes Netzwerk, dem du nicht traust: Es sieht die Adresse deines Zuhauses nicht. Jeder Stream läuft über das Relay von Cloudflare, das nicht sieht, was du schaust, aber beide IP-Adressen. Streams können langsamer sein, und zu Hause bringt es nichts. Nur dieses Gerät.',
   'settings.diagnostics': 'Diagnose',
-  'settings.diagnosticsHint':
-    'Verbindungs-, CPU- und Speicherdetails auf jeder Seite, um ein Problem zu melden.',
+  'settings.debug': 'Debug-Modus',
+  'settings.debugHint':
+    'Technische Details im Menü des Players und ein Panel mit Verbindungs-, CPU- und Speicherdetails auf jeder Seite.',
   'settings.clientInfo': 'Client-Info + Verbindungstest',
   'settings.clientInfoHint':
     'Was dieser Browser abspielen kann, und ein Geschwindigkeitstest zu deinem Gateway.',
@@ -270,6 +271,7 @@ export const de: Messages = {
   'player.noStream': 'Jellyfin bietet keinen Stream an ({code})',
   'player.original': 'Original',
   'player.originalSize': 'Original {size}',
+  'player.sizeOriginal': '{size} (Original)',
   'player.transcoded': 'Umgewandelt',
   'player.transcodedTo': 'Umgewandelt in {size}',
   'player.rawStatus': 'Original · {codecs} (ungeprüft)',

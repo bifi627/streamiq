@@ -227,8 +227,8 @@ its own (`STREAMIQ_ICE_*` ignored), the browser's relay candidates dropped (offe
 trickled), and a tunnel that still came up over a relay (a dropped relay reaching it as
 prflx) closed. The browser
 applies them with `setConfiguration` before creating its offer. `?relay` in the
-app URL, or "Force relay" in the Diagnostics panel (turned on in Settings, for TVs
-that can't edit the URL; `?debug` also opens it), sets `iceTransportPolicy: "relay"`
+app URL, or "Force relay" in the Diagnostics panel (shown in debug mode: Settings, for TVs
+that can't edit the URL, or `?debug`), sets `iceTransportPolicy: "relay"`
 (diagnostic; the e2e uses the panel); `?relay=tls` or its toggle also keep only the
 `turns:…:443` URLs. **Untrusted network** (Settings, per device, #1107) is the user's
 version of `?relay=tls`: TLS 443 relay only, and never direct: no TLS 443 relay, or a

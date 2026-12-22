@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { arrowFocus } from '../../shared/focus'
+import { t } from '../../shared/i18n'
 import {
   debugOn,
   diag,
@@ -15,7 +16,7 @@ import {
 } from '../../shared/diag'
 
 /** Settings checkbox: a TV remote can reach it, unlike the URL bar. */
-export function DiagnosticsToggle() {
+export function DebugToggle() {
   useSyncExternalStore(subscribeFlags, flagSnapshot)
   return (
     <label className="setting">
@@ -24,7 +25,7 @@ export function DiagnosticsToggle() {
         checked={debugOn()}
         onChange={(e) => setFlag('debug', e.target.checked)}
       />{' '}
-      Diagnostics panel
+      {t('settings.debug')}
     </label>
   )
 }

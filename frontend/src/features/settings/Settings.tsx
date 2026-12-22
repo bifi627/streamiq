@@ -7,7 +7,7 @@ import { auth } from '../../shared/firebase'
 import { TvToggle } from '../tv/TvMode'
 import { arrowFocus } from '../../shared/focus'
 import { AliasSetting } from '../../shared/Alias'
-import { DiagnosticsToggle } from '../diagnostics/Diagnostics'
+import { DebugToggle } from '../diagnostics/Diagnostics'
 import { DeleteAccount } from './DeleteAccount'
 import {
   lastGateway,
@@ -89,8 +89,8 @@ export function Settings() {
         </Category>
         <Category name={t('settings.diagnostics')}>
           <li>
-            <DiagnosticsToggle />
-            <p className="muted">{t('settings.diagnosticsHint')}</p>
+            <DebugToggle />
+            <p className="muted">{t('settings.debugHint')}</p>
           </li>
           <li>
             <Link to="/diagnostics">{t('settings.clientInfo')}</Link>

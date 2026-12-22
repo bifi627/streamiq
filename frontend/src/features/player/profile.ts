@@ -360,15 +360,18 @@ export const sourceHint = (src: Size, bitrate?: number) =>
 
 /** What plays, for the picker: the original, or the transcode's size from the
  * final TranscodingUrl params (Jellyfin keeps the aspect within MaxWidth/
- * MaxHeight and never upscales). */
+ * MaxHeight and never upscales). Outside debug mode a transcode is its size only. */
 export function nowPlaying(
   videoCopy: boolean,
   params: URLSearchParams,
   src: Size,
+  debug: boolean,
 ) {
   if (videoCopy)
     return src.height
-      ? t('player.originalSize', { size: sizeName(src) })
+      ? t(debug ? 'player.originalSize' : 'player.sizeOriginal', {
+          size: sizeName(src),
+        })
       : t('player.original')
   const num = (k: string) => Number(params.get(k) ?? Infinity)
   const scale = Math.min(
@@ -376,14 +379,14 @@ export function nowPlaying(
     num('MaxHeight') / src.height,
     num('MaxWidth') / src.width,
   )
-  return src.height
-    ? t('player.transcodedTo', {
-        size: sizeName({
-          width: Math.round(src.width * scale),
-          height: Math.round(src.height * scale),
-        }),
-      })
-    : t('player.transcoded')
+  const size =
+    src.height &&
+    sizeName({
+      width: Math.round(src.width * scale),
+      height: Math.round(src.height * scale),
+    })
+  if (!debug) return size || ''
+  return size ? t('player.transcodedTo', { size }) : t('player.transcoded')
 }
 
 // Raw: every codec Jellyfin copies into fMP4 HLS (it drops

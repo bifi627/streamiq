@@ -5,6 +5,7 @@
 // `onState` gets the playback state about once a second and on every change.
 import { useEffect, useRef, useState } from 'react'
 import { ErrorView } from '../../shared/ErrorView'
+import { debugOn } from '../../shared/diag'
 import type { AppError } from '../../shared/errors'
 import { t } from '../../shared/i18n'
 import { compatibleOn, quality, rawOn, setQuality } from '../../shared/settings'
@@ -60,6 +61,7 @@ export function Player({
   const { item, file, link, tracks, subs } = view
   const [q, setQ] = useState(quality)
   const [compat] = useState(compatibleOn) // as the engine reads it: once
+  const [debug] = useState(debugOn)
   const engine = useRef<Engine>(null)
   const series = onNext && item?.Type === 'Episode' ? item.SeriesId : undefined
   const next = useNext(itemId, series)
@@ -103,7 +105,7 @@ export function Player({
             name: t('player.quality'),
             value: q,
             status: view.now,
-            options: qualityOptions(file, q, link, rawOn(), compat),
+            options: qualityOptions(file, q, link, rawOn(), compat, debug),
             pick: (v) => {
               const next = v as Quality
               setQ(next)

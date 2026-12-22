@@ -1366,7 +1366,7 @@ button.secondary:hover {
 }
 
 /* The title page's heart: an outline, filled once it's a favorite. Mark as
-   unwatched beside it (and on Continue watching) has the same shape. */
+   unwatched (also on Continue watching and episode rows) has the same shape. */
 .unwatch button,
 .favorite button {
   display: inline-flex;
@@ -2123,6 +2123,7 @@ progress::-moz-progress-bar {
   align-items: center;
   gap: var(--sp-2);
 }
+.ep-row .unwatch button,
 .more .unwatch button {
   padding: 0 var(--sp-3);
 }

@@ -1,7 +1,7 @@
-// The "Mark as unwatched" button (title page, Continue watching); `icon`: a
-// compact one beside a Continue watching card. Once saved, the gateway's cached
+// The "Mark as unwatched" button (title page, Continue watching, episode rows);
+// `icon`: a compact one beside a card or an episode. Once saved, the gateway's cached
 // lists and pages refetch (as after a playback) and `onDone` runs.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { tunnelJson } from '../../shared/tunnel'
 import { useTunnel } from './art'
@@ -23,6 +23,7 @@ export function Unwatch({
 }) {
   const { gatewayId, pc } = useTunnel()
   const qc = useQueryClient()
+  const button = useRef<HTMLButtonElement>(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   if (hidden || !resettable(item)) return null
@@ -34,6 +35,9 @@ export function Unwatch({
     setMsg(m)
     setBusy(false)
     if (m) return
+    // The button goes away: the D-pad stays in this row, not back at the top.
+    if (document.activeElement === button.current)
+      button.current?.closest('li')?.querySelector('button')?.focus()
     const queryKey = ['tunnel', gatewayId]
     await qc.cancelQueries({ queryKey }) // one in flight has the old state
     void qc.invalidateQueries({ queryKey })
@@ -43,6 +47,7 @@ export function Unwatch({
   return (
     <div className="unwatch">
       <button
+        ref={button}
         type="button"
         aria-disabled={busy}
         aria-label={icon ? label : undefined}

@@ -15,7 +15,7 @@
 // and its keeping of the tags of items Jellyfin leaves out (the gateway's sweep: Go tests).
 // Wishes: the view, wishing from an empty search, the admin's answers and count, the
 // member's view and Home line, TV mode read-only (an old gateway hiding them: unit tests).
-// Mark as unwatched: Continue watching's spot and cards, a title page (per user: multi-user.spec).
+// Mark as unwatched: Continue watching's spot and cards, a title page, an episode row (per user: multi-user.spec).
 // German: Home (its spot's item type too), a title page and the Photos tab read German.
 import type { Page, WebSocket } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
@@ -513,7 +513,7 @@ test('watched marks: a finished episode reads Watched, a part-played one its tim
   ).toBeVisible()
 })
 
-test('mark as unwatched: from Continue watching (spot and card) and a title page, at once; the watch history keeps its views (#1176) @library', async ({
+test('mark as unwatched: from Continue watching (spot and card), a title page and an episode row, at once; the watch history keeps its views (#1176) @library', async ({
   paired,
 }) => {
   const { page: a } = paired
@@ -584,6 +584,29 @@ test('mark as unwatched: from Continue watching (spot and card) and a title page
     await expect(action).toHaveCount(0)
     await expect(hero).toHaveText('Play')
   }
+
+  // A watched episode, on its series page's row: focus stays in the row (D-pad).
+  const { Items: episodes } = JSON.parse(
+    (await viaTunnel(a, '/Items?recursive=true&includeItemTypes=Episode')).body,
+  ) as { Items: { Id: string; Name: string }[] }
+  const e2 = must(
+    episodes.find((e) => e.Name.includes('S01E02')),
+    'S01E02',
+  )
+  expect(
+    (await viaTunnel(a, `/UserItems/${e2.Id}/UserData`, { Played: true }))
+      .status,
+  ).toBe(200)
+  await open(a)
+  await recent(a).getByRole('button', { name: 'StreamIQ Test Series' }).click()
+  const row = a.getByRole('tabpanel').getByRole('listitem').nth(1)
+  await expect(row.getByText('Watched', { exact: true })).toBeVisible()
+  await expect(action).toHaveCount(1) // the unwatched episodes have none
+  await action.focus()
+  await a.keyboard.press('Enter')
+  await expect(action).toHaveCount(0)
+  await expect(row.getByText('Watched', { exact: true })).toHaveCount(0)
+  await expect(row.getByRole('button').first()).toBeFocused()
 })
 
 test('inline playback: in the hero box, Back leaves the page, exit stops and stays (#925); an episode from Continue watching plays on its series page, also on a phone @library', async ({

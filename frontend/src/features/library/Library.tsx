@@ -53,6 +53,7 @@ import {
 import { folderView } from './paging'
 import { Artwork, PosterTile, Watched } from './Home'
 import { TitleInfo } from './TitleInfo'
+import { Unwatch } from './Unwatch'
 import { tvOn } from '../../shared/settings'
 import { t } from '../../shared/i18n'
 export { LibraryHome } from './LibraryHome'
@@ -316,6 +317,7 @@ function Title({
               {episodes.map((e) => (
                 <li key={e.Id} className="ep-row">
                   <Episode item={e} onPlay={play} />
+                  <Unwatch item={e} hidden={e.Id === playing} icon />
                   <PlayOn pc={pc} item={e} />
                 </li>
               ))}

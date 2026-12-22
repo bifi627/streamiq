@@ -69,6 +69,8 @@ unchecked, no fallbacks (#164); the rungs (1080p/720p/480p) cap size + bitrate. 
 mode** = per-device setting for old TVs: H.264 + stereo AAC in .ts, at most 1080p; Source and Raw
 are off while it's on (#113). **Data saver** = per-device Automatic/On/Off (Automatic =
 `saveData` or cellular): Auto stays at 480p and the throughput test is 3 × 1 MiB (#291).
+**debug mode** = per-device setting (Settings → Diagnostics; `?debug` = only while it is
+in the URL), off by default: the diagnostics dock on every page, and codecs and bitrates in the player's menu (#1166).
 **Project name:** StreamIQ (was "r8er" until 2026-11-06): `streamiq` in code (paths, module, DB,
 binaries), `STREAMIQ_` for env vars, "StreamIQ" in user-visible text. Don't reintroduce the old
 name.

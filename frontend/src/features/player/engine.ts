@@ -11,7 +11,14 @@ import { queryClient } from '../../shared/query'
 import { AppError, toAppError } from '../../shared/errors'
 import { tunnelJson } from '../../shared/tunnel'
 import { t } from '../../shared/i18n'
-import { diag, event, failLoads, run, watchVideo } from '../../shared/diag'
+import {
+  debugOn,
+  diag,
+  event,
+  failLoads,
+  run,
+  watchVideo,
+} from '../../shared/diag'
 import { compatibleOn, dataSaverOn, quality } from '../../shared/settings'
 import type { Speed } from '../../shared/speed'
 import type { ProfileIn } from '../../generated/pairing'
@@ -103,6 +110,7 @@ export class Engine {
   // The playback's choices and what the current load plays.
   private caps?: Probe
   private compatible = compatibleOn() // read once: applies from the next playback
+  private debug = debugOn()
   private escalated = false // compatible since a fallback failed
   private q = quality()
   private sub = -1 // the subtitle stream shown, -1 off
@@ -201,7 +209,10 @@ export class Engine {
     deviceProfile(caps, false, this.compatible) // throws without H.264, before anything loads
     const fresh = await tunnelJson<Item>(this.tunnel(), jf.item(this.itemId))
     if (this.gone) return
-    this.set({ item: fresh, subs: subtitleTracks(fresh.MediaStreams) })
+    this.set({
+      item: fresh,
+      subs: subtitleTracks(fresh.MediaStreams, this.debug),
+    })
     this.runTicks = fresh.RunTimeTicks ?? 0
     const ms = fresh.MediaSources?.[0]
     this.bitrate =
@@ -334,7 +345,7 @@ export class Engine {
     this.playing = urlAudio(params)
     this.set({
       file: { size, bitrate: this.bitrate },
-      tracks: audioTracks(src.MediaStreams),
+      tracks: audioTracks(src.MediaStreams, this.debug),
       audio: params.get('AudioStreamIndex') ?? '',
     })
     this.emit()
@@ -348,7 +359,7 @@ export class Engine {
       now:
         o.raw && d.videoCopy
           ? rawStatus(d.codecs)
-          : nowPlaying(d.videoCopy, params, size),
+          : nowPlaying(d.videoCopy, params, size, this.debug),
     })
     const forced = load <= failLoads() // debug: ?fail=<n>
     this.h = newHls(this.tunnel(), this.v, {

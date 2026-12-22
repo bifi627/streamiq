@@ -146,12 +146,12 @@ const clickAtOnce = (el: Locator) =>
     }
   })
 
-test('toggles show at once (#1049): Diagnostics panel, dock open/collapse, Force relay @diagnostics', async ({
+test('toggles show at once (#1049): Debug mode, dock open/collapse, Force relay @diagnostics', async ({
   paired,
 }) => {
   const { page } = paired
   await page.goto(appUrl('/settings'))
-  const panel = page.getByLabel('Diagnostics panel')
+  const panel = page.getByLabel('Debug mode')
   await expect(panel).not.toBeChecked()
   expect(await clickAtOnce(panel)).toMatchObject({ checked: true, dock: true })
   const bar = page.getByRole('button', { name: /^Diagnostics peer:/ })

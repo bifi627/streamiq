@@ -51,24 +51,27 @@ test('covers: video buffered at the playhead (1 s slack)', () => {
   assert.equal(covers(r([0, 12], [300, 312]), 150), false) // seeked into a gap
 })
 
-test('audioTracks: audio streams only, language + title, codec + layout', () => {
+test('audioTracks in debug mode: audio streams only, language + title, codec + layout', () => {
   const name = (c: string) =>
     new Intl.DisplayNames(locale, { type: 'language' }).of(c)
   assert.deepEqual(
-    audioTracks([
-      { Index: 0, Type: 'Video', Codec: 'h264' },
-      { Index: 1, Type: 'Audio', Codec: 'ac3', Channels: 6, Language: 'eng' },
-      {
-        Index: 2,
-        Type: 'Audio',
-        Codec: 'aac',
-        Channels: 2,
-        Language: 'deu',
-        Title: 'Commentary',
-      },
-      { Index: 3, Type: 'Audio', Codec: 'aac', Channels: 1, Language: 'und' },
-      { Index: 4, Type: 'Subtitle', Language: 'eng' },
-    ]),
+    audioTracks(
+      [
+        { Index: 0, Type: 'Video', Codec: 'h264' },
+        { Index: 1, Type: 'Audio', Codec: 'ac3', Channels: 6, Language: 'eng' },
+        {
+          Index: 2,
+          Type: 'Audio',
+          Codec: 'aac',
+          Channels: 2,
+          Language: 'deu',
+          Title: 'Commentary',
+        },
+        { Index: 3, Type: 'Audio', Codec: 'aac', Channels: 1, Language: 'und' },
+        { Index: 4, Type: 'Subtitle', Language: 'eng' },
+      ],
+      true,
+    ),
     [
       { value: '1', label: name('eng'), hint: 'AC3 5.1' },
       { value: '2', label: `${name('deu')} · Commentary`, hint: 'AAC stereo' },
@@ -78,21 +81,24 @@ test('audioTracks: audio streams only, language + title, codec + layout', () => 
   assert.deepEqual(audioTracks(), [])
 })
 
-test('subtitleTracks: Off + text subtitles only', () => {
+test('subtitleTracks in debug mode: Off + text subtitles only', () => {
   const en = new Intl.DisplayNames(locale, { type: 'language' }).of('eng')
   assert.deepEqual(
-    subtitleTracks([
-      { Index: 1, Type: 'Audio', Codec: 'aac', IsTextSubtitleStream: true }, // the flag alone isn't enough
-      { Index: 2, Type: 'Subtitle', Codec: 'pgssub' }, // image: burn-in only
-      {
-        Index: 3,
-        Type: 'Subtitle',
-        Codec: 'subrip',
-        Language: 'eng',
-        IsTextSubtitleStream: true,
-      },
-      { Index: 4, Type: 'Subtitle', IsTextSubtitleStream: true },
-    ]),
+    subtitleTracks(
+      [
+        { Index: 1, Type: 'Audio', Codec: 'aac', IsTextSubtitleStream: true }, // the flag alone isn't enough
+        { Index: 2, Type: 'Subtitle', Codec: 'pgssub' }, // image: burn-in only
+        {
+          Index: 3,
+          Type: 'Subtitle',
+          Codec: 'subrip',
+          Language: 'eng',
+          IsTextSubtitleStream: true,
+        },
+        { Index: 4, Type: 'Subtitle', IsTextSubtitleStream: true },
+      ],
+      true,
+    ),
     [
       { value: '-1', label: 'Off' },
       { value: '3', label: en, hint: 'SRT' },
@@ -100,6 +106,46 @@ test('subtitleTracks: Off + text subtitles only', () => {
     ],
   )
   assert.deepEqual(subtitleTracks(), [{ value: '-1', label: 'Off' }])
+})
+
+test('track hints outside debug mode: no codec, unless two would read the same', () => {
+  const audio = (Index: number, Codec: string, Channels: number) => ({
+    Index,
+    Type: 'Audio',
+    Codec,
+    Channels,
+    Language: 'eng',
+  })
+  const hints = (o: { value: string; hint?: string }[]) => o.map((x) => x.hint)
+  assert.deepEqual(
+    hints(
+      audioTracks([
+        audio(1, 'aac', 1),
+        audio(2, 'aac', 2),
+        audio(3, 'ac3', 6),
+        audio(4, 'dts', 6),
+        { ...audio(5, 'dts', 6), Language: 'deu' },
+      ]),
+    ),
+    ['mono', 'stereo', 'AC3 5.1', 'DTS 5.1', '5.1'],
+  )
+  const sub = (Index: number, Codec: string, Language: string) => ({
+    Index,
+    Type: 'Subtitle',
+    Codec,
+    Language,
+    IsTextSubtitleStream: true,
+  })
+  assert.deepEqual(
+    hints(
+      subtitleTracks([
+        sub(1, 'subrip', 'eng'),
+        sub(2, 'ass', 'eng'),
+        sub(3, 'mov_text', 'deu'),
+      ]),
+    ),
+    [undefined, 'SRT', 'ASS', ''], // Off first
+  )
 })
 
 test('upNext: in progress, else first unwatched (specials last), else first', () => {

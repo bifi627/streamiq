@@ -1,6 +1,7 @@
 // The player's quality picker: which options, their labels and
 // hints. Auto names the measured link and its pick; Source warns
 // when it is faster than the link; compatible mode disables Source and Raw.
+// Bitrates and "no limit" show in debug mode only.
 import {
   QUALITY,
   qualities,
@@ -39,13 +40,19 @@ function label(o: Quality, link: Link) {
   return `Auto${pick} (${why})`
 }
 
-function hint(o: Quality, file: { size: Size; bitrate?: number }, link: Link) {
+function hint(
+  o: Quality,
+  file: { size: Size; bitrate?: number },
+  link: Link,
+  debug: boolean,
+) {
   const r = QUALITY[o]
-  if (r) return `${(r.bitrate / 1e6).toLocaleString(locale)} Mbps`
+  const noLimit = debug ? t('player.noLimit') : ''
   if (o === 'Raw') return t('player.rawHint')
-  if (o !== 'Source') return t('player.noLimit')
+  if (r) return debug ? `${(r.bitrate / 1e6).toLocaleString(locale)} Mbps` : ''
+  if (o !== 'Source') return noLimit
   return [
-    sourceHint(file.size, file.bitrate) || t('player.noLimit'),
+    sourceHint(file.size, debug ? file.bitrate : undefined) || noLimit,
     link.mbps &&
       (file.bitrate ?? 0) > link.mbps * 1e6 &&
       t('player.fasterThanLink'),
@@ -61,11 +68,12 @@ export function qualityOptions(
   link: Link,
   raw: boolean,
   compatible: boolean,
+  debug: boolean,
 ): Option[] {
   return qualities(file.size, current, raw).map((o) => ({
     value: o,
     label: label(o, link),
-    hint: hint(o, file, link),
+    hint: hint(o, file, link, debug),
     ...(compatible &&
       (o === 'Source' || o === 'Raw') && {
         disabled: true,

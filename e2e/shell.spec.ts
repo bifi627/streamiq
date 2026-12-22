@@ -85,6 +85,11 @@ test('language: Deutsch on the sign-in page, then in Settings; English back @she
   await expect(p.getByText('Nur dieses Gerät. Eine Änderung')).toBeVisible()
   await openCategory(p, 'Netzwerk')
   await expect(p.getByLabel('Fremdes Netzwerk')).toBeVisible()
+  await openCategory(p, 'Diagnose')
+  await expect(p.getByLabel('Debug-Modus')).toBeVisible()
+  await expect(
+    p.getByText(/^Technische Details im Menü des Players/),
+  ).toBeVisible()
   await pickLanguage(p, 'Sprache: Deutsch', 'English')
   await expect(p.locator('html')).toHaveAttribute('lang', 'en')
   await expect(p.getByRole('heading', { level: 1 })).toHaveText('Settings')
@@ -447,13 +452,18 @@ test('Settings overview: categories, Playback page, expandables, D-pad @shell', 
 test('Settings toggles persist across a reload @shell', async ({ browser }) => {
   const p = await signedIn(browser, '/settings')
   const tv = p.getByLabel('TV mode')
-  const panel = p.getByLabel('Diagnostics panel')
+  const panel = p.getByLabel('Debug mode')
   const dock = p.getByRole('complementary', { name: 'Diagnostics' })
   const expand = async () => {
     await openCategory(p, 'Display')
     await openCategory(p, 'Diagnostics')
   }
   await expand()
+  await expect(
+    p.getByText(
+      "Technical details in the player's menu, and a panel with connection, CPU and memory details on every page.",
+    ),
+  ).toBeVisible()
   await expect(dock).toHaveCount(0)
   await tv.check()
   await expect(p.locator('html')).toHaveClass(/\btv\b/)

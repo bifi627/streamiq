@@ -100,38 +100,56 @@ const lang = (code?: string) => {
   }
 }
 
-/** The audio menu's options: language (browser locale) + title, the
- * codec and channels as the hint. */
-export function audioTracks(streams: Stream[] = []) {
+/** Track options with their hint: the channel layout, and the codec only in
+ * debug mode or when another option would read the same. */
+const hinted = (
+  tracks: { value: string; label: string; codec: string; layout: string }[],
+  debug: boolean,
+) =>
+  tracks.map(({ value, label, codec, layout }) => {
+    const alike = tracks.filter((o) => o.label === label && o.layout === layout)
+    return {
+      value,
+      label,
+      hint: [(debug || alike.length > 1) && codec, layout]
+        .filter(Boolean)
+        .join(' '),
+    }
+  })
+
+/** The audio menu's options: language (browser locale) + title. */
+export function audioTracks(streams: Stream[] = [], debug = false) {
   const layout = (n?: number) =>
     n === 1 ? 'mono' : n === 2 ? 'stereo' : n ? `${n - 1}.1` : ''
-  return streams
+  const tracks = streams
     .filter((s) => s.Type === 'Audio')
     .map((s, i) => ({
       value: String(s.Index),
       label:
         [lang(s.Language), s.Title].filter(Boolean).join(' · ') ||
         t('library.track', { n: i + 1 }),
-      hint: [s.Codec?.toUpperCase(), layout(s.Channels)]
-        .filter(Boolean)
-        .join(' '),
+      codec: s.Codec?.toUpperCase() ?? '',
+      layout: layout(s.Channels),
     }))
+  return hinted(tracks, debug)
 }
 
 /** The subtitle menu's options: Off, then each text subtitle (image
  * subtitles need burn-in: out of scope), labelled like the audio menu. */
-export function subtitleTracks(streams: Stream[] = []) {
+export function subtitleTracks(streams: Stream[] = [], debug = false) {
+  const tracks = streams
+    .filter((s) => s.Type === 'Subtitle' && s.IsTextSubtitleStream)
+    .map((s, i) => ({
+      value: String(s.Index),
+      label:
+        [lang(s.Language), s.Title].filter(Boolean).join(' · ') ||
+        t('library.track', { n: i + 1 }),
+      codec: (s.Codec === 'subrip' ? 'srt' : (s.Codec ?? '')).toUpperCase(),
+      layout: '',
+    }))
   return [
     { value: '-1', label: t('library.subtitlesOff') },
-    ...streams
-      .filter((s) => s.Type === 'Subtitle' && s.IsTextSubtitleStream)
-      .map((s, i) => ({
-        value: String(s.Index),
-        label:
-          [lang(s.Language), s.Title].filter(Boolean).join(' · ') ||
-          t('library.track', { n: i + 1 }),
-        hint: (s.Codec === 'subrip' ? 'srt' : (s.Codec ?? '')).toUpperCase(),
-      })),
+    ...hinted(tracks, debug),
   ]
 }
 

@@ -546,7 +546,7 @@ test('mark as unwatched: from Continue watching (spot and card) and a title page
     ).toBe(200)
   expect(
     (await viaTunnel(a, '/streamiq/views', { itemId: id(clip) })).status,
-  ).toBe(200)
+  ).toBe(204)
   await a.reload()
   const unwatch = { name: 'Mark as unwatched' }
   const spot = a.locator('.spot')

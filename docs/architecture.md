@@ -434,6 +434,9 @@ At most 500 per gateway; one closed for 30 days goes at start and then daily.
   (`/Shows/NextUp` without in-progress episodes; hidden when empty), Favorites
   (hidden when empty; the heart on a movie/series page sets `IsFavorite` via UserData), Recently
   added, Library (photo libraries left out), each a row that scrolls sideways.
+  "Mark as unwatched" (#1176, `Unwatch.tsx`, decisions in `reset.ts`) on Continue watching,
+  a movie's page and a series page's episode rows (in progress or watched only) clears the viewer's own
+  position and Played via UserData; the gateway's watch history keeps its views.
   Artwork through `art.ts`: loads only on screen, cached per gateway in the Cache API,
   deleted on sign-out and household switch.
 - Photos (#1018, `features/photos/`): the nav's Photos tab, shown while the active gateway's

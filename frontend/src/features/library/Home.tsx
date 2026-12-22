@@ -42,6 +42,7 @@ import {
 import * as jf from './jellyfin'
 import { videoLibraries } from '../photos/gallery'
 import { t } from '../../shared/i18n'
+import { Unwatch } from './Unwatch'
 const title = (i: Item) => i.SeriesName ?? i.Name
 function meta(i: Item) {
   const left = timeLeft(i)
@@ -59,12 +60,19 @@ export function Shelves() {
   // cached queries (the heart refreshes Favorites).
   const [resume, setResume] = useState<Shelf | null>(null)
   const [next, setNext] = useState<Shelf | null>(null)
+  const [resets, setResets] = useState(0) // each reads both rows again
   useEffect(() => {
+    let live = true // a late answer from before a reset has the old rows
     const read = (url: string, set: (s: Shelf) => void) =>
-      items(pc, gatewayId, url).then(set, (e) => set(toAppError(e)))
+      items(pc, gatewayId, url)
+        .catch(toAppError)
+        .then((s) => live && set(s))
     void read(jf.resume, setResume)
     void read(jf.nextUp, setNext)
-  }, [pc, gatewayId])
+    return () => {
+      live = false
+    }
+  }, [pc, gatewayId, resets])
   const favorites = shelf(useTunnelQuery(jf.favorites))
   const added = shelf(useTunnelQuery(jf.recentlyAdded))
   const all = shelf(useTunnelQuery<{ Items: Item[] }>(jf.userViews))
@@ -89,6 +97,10 @@ export function Shelves() {
     })
   const open = (i: Item) => (playable(i) ? play(i) : page(i))
   const pick = usePick() // Next up, Favorites, Recently added + Library: a movie opens its page
+  const drop = (i: Item) => {
+    setResume((r) => (Array.isArray(r) ? r.filter((x) => x.Id !== i.Id) : r))
+    setResets((n) => n + 1)
+  }
   const episodes = (i: Item) =>
     navigate({
       to: '/g/$gatewayId/i/$itemId',
@@ -111,7 +123,7 @@ export function Shelves() {
               <p className="kicker">{titles.resume}</p>
               <h2 className="spot-title">{title(spot)}</h2>
               <p className="spot-meta">{meta(spot)}</p>
-              <p className="spot-actions">
+              <div className="spot-actions">
                 <button
                   type="button"
                   className="primary"
@@ -128,7 +140,9 @@ export function Shelves() {
                     {t('library.episodes')}
                   </button>
                 )}
-              </p>
+                {/* Keyed: the next spot's button must not inherit focus (a second OK press). */}
+                <Unwatch key={spot.Id} item={spot} onDone={() => drop(spot)} />
+              </div>
             </div>
             <Watched item={spot} />
           </article>
@@ -148,6 +162,7 @@ export function Shelves() {
                       <Watched item={i} />
                     </span>
                   </button>
+                  <Unwatch item={i} onDone={() => drop(i)} icon />
                 </li>
               ))}
             </ul>

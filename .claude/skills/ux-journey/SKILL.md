@@ -79,7 +79,7 @@ taps (phone) and the time from the first input to done-when.
 
 1. Launch the tester: `t3_thread_launch` with the `ux-blackbox` project's id,
    `runtimeMode: "approval-required"`, `modelSelection` `{instanceId: "claudeAgent",
-   model: "claude-opus-5-5", options: {effort: "medium"}}` (the report header names
+   model: "claude-opus-5-6", options: {effort: "medium"}}` (the report header names
    it), title `ux-tester <run ID>`, and as message
    only: "Run the `ux-tester` skill." plus the journey's **Black-box brief** block,
    copied as it is (persona, the setup state in user words, the URL, the tasks in

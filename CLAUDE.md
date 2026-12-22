@@ -180,7 +180,7 @@ Railway dev instance); unset → compose Postgres. Copy `.env.example` only to o
     (`gh pr merge N --auto --squash`). Wiring: `docs/tools.md`.
   - **Agent signature:** the agent posts with the owner's login, so everything it writes on
     GitHub says so. Every comment, review, review comment and reply starts with the line
-    `<!-- streamiq-agent -->`, its text with `🤖 <model> · ` (`🤖 Opus 5.5 · **[blocker]** …`),
+    `<!-- streamiq-agent -->`, its text with `🤖 <model> · ` (`🤖 Opus 5.6 · **[blocker]** …`),
     `<model>` = the agent's own model name as its system prompt states it. A PR or issue body it
     writes or rewrites ends with the line `🤖 Written by an agent (<model>) <!-- streamiq-agent -->`
     (once; a rewrite updates the model).

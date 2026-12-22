@@ -231,7 +231,8 @@ home's History button) reads `GET /streamiq/views`, then the items' titles and a
 view count (#1013) reads `GET /streamiq/views?itemId=` and counts them (`viewCount`).
 
 **Diagnostics dock** (`Diagnostics.tsx`, mounted on every page; on in debug mode: the
-Settings checkbox or `?debug`, which also puts codecs and bitrates in the player's menu):
+Settings checkbox, or `?debug` while it is in the URL; it also puts codecs and bitrates in
+the player's menu):
 `diag.ts` records always and calls `changed()` on every event, request step and video tick; its subscribers (the dock, /diagnostics) hear of it at most
 once a second (`pace.ts`, #1049), a flag toggle (the panel, the dock's sheet, Force relay)
 at once. Off, the dock listens to flag toggles and URL changes only, so `changed()` costs

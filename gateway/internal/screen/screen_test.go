@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"streamiq/gateway/internal/tunnel"
@@ -339,19 +340,21 @@ func TestScreenStateAfter(t *testing.T) {
 
 // The same over the endpoints: a phone's polls see a playing TV move between posts.
 func TestScreensMovesPosition(t *testing.T) {
-	closed := make(chan struct{})
-	defer close(closed)
-	tv := Session{ID: "tv-moves", Name: func() string { return "TV" }, Closed: closed}
-	_, body := call(t, "GET", ScreenPath, "", tv)
-	defer body.Close()
-	post := `{"itemId":"` + vid + `","positionTicks":5,"durationTicks":600000000}`
-	if s, _ := call(t, "POST", ScreenPath+"/state", post, tv); s != 204 {
-		t.Fatalf("state: %d", s)
-	}
-	time.Sleep(20 * time.Millisecond)
-	a := list(t)[0].State.PositionTicks
-	time.Sleep(20 * time.Millisecond)
-	if b := list(t)[0].State.PositionTicks; a < 5+200_000 || b < a+200_000 {
-		t.Errorf("positions %d, %d: want both moved on by at least 20 ms", a, b)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		closed := make(chan struct{})
+		defer close(closed)
+		tv := Session{ID: "tv-moves", Name: func() string { return "TV" }, Closed: closed}
+		_, body := call(t, "GET", ScreenPath, "", tv)
+		defer body.Close()
+		post := `{"itemId":"` + vid + `","positionTicks":5,"durationTicks":600000000}`
+		if s, _ := call(t, "POST", ScreenPath+"/state", post, tv); s != 204 {
+			t.Fatalf("state: %d", s)
+		}
+		for _, want := range []int64{10_000_005, 20_000_005} {
+			<-time.After(time.Second)
+			if got := list(t)[0].State.PositionTicks; got != want {
+				t.Errorf("position %d, want %d", got, want)
+			}
+		}
+	})
 }

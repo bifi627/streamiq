@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"slices"
 	"sync"
+	"time"
 
 	"streamiq/gateway/internal/tunnel"
 )
@@ -100,6 +101,7 @@ type screen struct {
 
 	mu    sync.Mutex
 	state *ScreenState
+	at    time.Time // state's arrival
 }
 
 // maxQueued: commands a stalled TV may fall behind by; past it the oldest is
@@ -204,9 +206,24 @@ func serveScreenState(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.mu.Lock()
-	s.state = &st
+	s.state, s.at = &st, time.Now()
 	s.mu.Unlock()
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// after is the state d after its post: while it plays, the position moves on, up
+// to the duration (0 = not known yet). The TV posts a steady playback only
+// every 10 s.
+func (st *ScreenState) after(d time.Duration) *ScreenState {
+	if st == nil || st.Paused || st.ItemID == "" {
+		return st
+	}
+	moved := *st
+	moved.PositionTicks += int64(d / (100 * time.Nanosecond))
+	if st.DurationTicks > 0 {
+		moved.PositionTicks = min(moved.PositionTicks, max(st.DurationTicks, st.PositionTicks))
+	}
+	return &moved
 }
 
 func serveScreens(w http.ResponseWriter, r *http.Request) {
@@ -215,7 +232,7 @@ func serveScreens(w http.ResponseWriter, r *http.Request) {
 	for _, s := range screens.m {
 		if !s.gone() {
 			s.mu.Lock()
-			list = append(list, Screen{s.id, s.name, s.state})
+			list = append(list, Screen{s.id, s.name, s.state.after(time.Since(s.at))})
 			s.mu.Unlock()
 		}
 	}

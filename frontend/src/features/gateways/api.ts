@@ -267,10 +267,7 @@ export const commandScreen = (pc: PC, screenId: string, c: ScreenCommand) =>
   tunnelJson(pc, `/streamiq/screens/${screenId}`, c)
 
 export const postScreenState = (pc: PC, s: ScreenState) =>
-  tunnelFetch(pc, '/streamiq/screen/state', {
-    method: 'POST',
-    body: JSON.stringify(s),
-  })
+  tunnelJson(pc, '/streamiq/screen/state', s)
 
 // GET /streamiq/screen: this browser as a screen, one ScreenCommand per line.
 export const screenFeed = (

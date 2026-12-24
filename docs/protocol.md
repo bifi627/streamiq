@@ -694,8 +694,11 @@ an EOF frame: the TV closing the channel (or its session ending) is the end of
 the screen, and the gateway never closes it first. A session that already holds
 an open screen gets `409`.
 
-**`POST /streamiq/screen/state`** (TV): the screen's playback state, about once a
-second and on every change. `204`. `404` from a session without a screen; `400`
+**`POST /streamiq/screen/state`** (TV): the screen's playback state. The TV checks it
+every second and on every player event, and posts when something other than the
+position changed, when the position is more than 1.5 s off what the last post
+predicts (a seek, a stall), 10 s after the last post, or when the last post failed
+(#1073: each post is a data channel). `204`. `404` from a session without a screen; `400`
 if malformed (negative ticks, `itemId` not a Jellyfin id, `audio` < 0, `subtitle` < -1,
 a `next` without a Jellyfin `itemId` or with `secondsLeft` < 0).
 ```json
@@ -710,7 +713,9 @@ the TV's next-episode countdown card shows (#1098):
 The TV's own Autoplay setting decides: off, no card and no `next`.
 
 **`GET /streamiq/screens`** (phone): the open screens on this gateway, `200`, JSON;
-`state` is `null` until the TV first posts one.
+`state` is `null` until the TV first posts one. While it plays, the gateway moves
+`positionTicks` on by the time since the post arrived, up to `durationTicks`; the
+TV's and the gateway's clocks are never compared.
 ```json
 [ { "id": "K3Q…", "name": "Living room TV", "state": { "itemId": "aad7…", "...": "..." } } ]
 ```

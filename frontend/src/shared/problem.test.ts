@@ -212,14 +212,15 @@ test('request lines: a run of screen posts is one line, a failed one stands alon
     post(3, 0, 'closed before response'),
     post(4, 11),
     post(5, 13),
-    post(20, 9), // a pause: a new run
+    post(15, 12), // steady playback: every 10 s
+    post(31, 9), // a pause: a new run
   ])
   assert.deepEqual(lines, [
     `${at(0)} /streamiq/screen/state x3 until ${at(2)}, slowest 85 ms`,
     `${at(0.5)} /seg1.ts 90 ms HTTP 200 7 B`,
     `${at(3)} /streamiq/screen/state 0 ms closed before response`,
-    `${at(4)} /streamiq/screen/state x2 until ${at(5)}, slowest 13 ms`,
-    `${at(20)} /streamiq/screen/state 9 ms HTTP 204`,
+    `${at(4)} /streamiq/screen/state x3 until ${at(15)}, slowest 13 ms`,
+    `${at(31)} /streamiq/screen/state 9 ms HTTP 204`,
   ])
 })
 

@@ -12,6 +12,7 @@ function channel() {
   const dc: any = {
     sent: [] as string[],
     closed: false,
+    addEventListener: (_: string, f: () => void) => (dc.confirm = f),
     send: (m: string) => dc.sent.push(m),
     close: () => (dc.closed = true),
   }
@@ -144,4 +145,44 @@ test('eof without a head fails; a channel error is logged', async () => {
   assert.equal(lastReq().result, 'channel error: sctp abort')
   dc.onclose()
   await assert.rejects(p, /no response/)
+})
+
+// Chrome 87 has 511 channel ids per tunnel, freed when a close is confirmed.
+test('no channel left on a connected tunnel closes it, with one event line and its counts (#1073)', async () => {
+  const { dc, pc: open } = channel()
+  let closed = 0
+  let error: Error | undefined
+  const pc = {
+    createDataChannel: () => {
+      if (error) throw error
+      return open.createDataChannel('')
+    },
+    close: () => {
+      closed++
+      error = new DOMException('signalingState is closed', 'InvalidStateError')
+    },
+  } as unknown as RTCPeerConnection
+  const get = () => {
+    const p = tunnelFetch(pc, '/x')
+    dc.onopen()
+    play(dc, [head(0), '{"eof":true}'])
+    return p
+  }
+  await get()
+  dc.confirm()
+  await get()
+  await get() // two closes not confirmed
+  const lines = () => diag.events.filter((l) => l.includes('tunnel lost'))
+  error = new Error('some other failure')
+  await assert.rejects(tunnelFetch(pc, '/x'), /some other failure/)
+  assert.deepEqual([closed, lines()], [0, []])
+  error = new DOMException('RTCDataChannel creation failed', 'OperationError')
+  for (let i = 0; i < 3; i++)
+    await assert.rejects(tunnelFetch(pc, '/x'), { kind: 'tunnel-lost' })
+  assert.equal(closed, 1)
+  assert.equal(lines().length, 1)
+  assert.match(
+    lines()[0],
+    /RTCDataChannel creation failed\) · 4 channels opened, 2 closed but not confirmed$/,
+  )
 })

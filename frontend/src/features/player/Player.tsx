@@ -2,7 +2,8 @@
 // controls and settings menus, the next episode button and countdown card
 // (NextCard.tsx). Playback itself (loads, fallbacks, resume, screen mode) is
 // the Engine's (engine.ts); `remote` feeds it a phone's commands and
-// `onState` gets the playback state about once a second and on every change.
+// `onState` gets the playback state about once a second and on every change
+// (what of it is posted: screen/statePoster.ts).
 import { useEffect, useRef, useState } from 'react'
 import { ErrorView } from '../../shared/ErrorView'
 import { debugOn } from '../../shared/diag'

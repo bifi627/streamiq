@@ -125,7 +125,8 @@ down → prompt the user to start Desktop, don't skip.
   minor sweep), run from the repo root (it covers `api/` and `gateway/`), then `go mod tidy`. Commit `go.mod` + `go.sum`
   (at the repo root) together.
 - Pion moves as a family — don't hand-pin one pion module against its
-  siblings; let the resolver pick the coherent set.
+  siblings; let the resolver pick the coherent set. The one exception is the
+  `pion/sctp` replace (#1182): `docs/tools.md`, "Pion", says what a bump does with it.
 
 ## Docker image pins (compose, devcontainer, Dockerfiles)
 

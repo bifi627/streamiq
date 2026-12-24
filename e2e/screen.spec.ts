@@ -1,6 +1,6 @@
 // Screen mode, on a paired browser with its own gateway
 // (fixtures.ts `paired`): the entry, Play on…, the phone remote's commands, two
-// phones, a dropped tunnel, jump scares (marks, hint, list), the remote button, the next-episode countdown (+ its mirror on the phone), closing, the D-pad after Leave. TV = the fixture's page; phones = more tabs of the same
+// phones, few state posts, a dropped tunnel, jump scares (marks, hint, list), the remote button, the next-episode countdown (+ its mirror on the phone), closing, the D-pad after Leave. TV = the fixture's page; phones = more tabs of the same
 // paired browser (each its own tunnel session); German: the waiting screen, the
 // TV's player bar and the remote read German. Refusals, another user's screen
 // and the relay between sessions are Go tests (screen/screen_test.go,
@@ -219,6 +219,38 @@ test('remote commands (#181): play / pause, audio, subtitles, position, ±10 s, 
   await button('Stop').click()
   await expect(tv.getByRole('heading', { name: /^Screen: / })).toBeVisible()
   await expect(phone.getByText('Nothing playing.')).toBeVisible()
+})
+
+test('steady playback posts its state at most twice in 15 s (#1073), the remote still moves every second @player', async ({
+  paired,
+}) => {
+  const { page: tv } = paired
+  await tv.addInitScript(() => {
+    const w = window as { statePosts?: number }
+    w.statePosts = 0
+    const create = RTCPeerConnection.prototype.createDataChannel
+    RTCPeerConnection.prototype.createDataChannel = function (label, o) {
+      if (label === 'req:/streamiq/screen/state')
+        w.statePosts = (w.statePosts ?? 0) + 1
+      return create.call(this, label, o)
+    }
+  })
+  await tv.reload()
+  const { phone } = await cast(tv)
+  await expect.poll(() => videoTime(tv)).toBeGreaterThan(3) // past the start
+  const posts = () =>
+    tv.evaluate(() => (window as { statePosts?: number }).statePosts ?? 0)
+  const before = await posts()
+  expect(before).toBeGreaterThan(0)
+  const clock = phone.getByText(/^0:\d\d \/ 0:30$/)
+  const seen = new Set<string>()
+  const end = Date.now() + 15_000
+  while (Date.now() < end) {
+    seen.add((await clock.textContent()) ?? '')
+    await phone.waitForTimeout(250)
+  }
+  expect((await posts()) - before).toBeLessThanOrEqual(2)
+  expect(seen.size).toBeGreaterThanOrEqual(12)
 })
 
 test("two phones (#181): either one's command reaches the TV, both show it; so does the TV's own key @player", async ({

@@ -1,6 +1,6 @@
 // The player, on a paired browser with its own gateway (fixtures.ts
 // `paired`): the privacy badge (+ inline fullscreen's title), the profile line, the deep link (inline + the old /play/) + Back key,
-// the bar's controls, the OS media controls, volume, quality, a dropped tunnel, compatible mode (+ the transcode report), Auto on a slow link, the
+// the bar's controls, the OS media controls, volume, quality, a dropped tunnel (+ one that says connected but opens no channel), compatible mode (+ the transcode report), Auto on a slow link, the
 // speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode (+ its countdown card at the end), Report a problem (+ the previous run after a reload, the error screen's Send report), the back buffer, the transmux worker, the polls and bar writes a hidden bar pauses, and no diagnostics work while it is off. Per-device settings
 // are arranged in localStorage before the app loads (their toggles on /settings/playback are
 // shell.spec's). Movies → clip → Play and the Resume spot are smoke.spec's;
@@ -414,6 +414,69 @@ test('a dropped tunnel (#598): a new one, playback goes on at the playhead with 
   await expect.poll(() => videoTime(page)).toBeGreaterThan(at + 1) // and plays on
   await expect(page.locator('main').getByRole('alert')).toHaveCount(0)
   await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0) // no spinner left
+})
+
+test('no channel left on a connected tunnel (#1073): one event line, playback goes on over a new tunnel with the same quality, audio and subtitles @player', async ({
+  paired,
+}) => {
+  const { page } = paired
+  await keepPcs(page)
+  await arrange(page, DIAG)
+  await play(page)
+  await openDock(page)
+  const pick = async (row: RegExp, option: RegExp) => {
+    await menu(page)
+    await page.getByRole('menuitem', { name: row }).click()
+    await page.getByRole('menuitemradio', { name: option }).click()
+  }
+  await pick(/^Quality/, /^Source/)
+  await pick(/^Audio/, new RegExp(`^${await language(page, 'deu')}.*AAC mono`))
+  await pick(/^Subtitles/, /SRT$/)
+  const log = page.locator('pre.dock-log') // newest first
+  const switched = /audio copy \(aac 1ch, stream (\d+)\)[\s\S]*audio: switch/
+  await expect(log).toContainText(switched)
+  const stream = must(switched.exec(await log.innerText()), 'switch')[1]
+  await expect.poll(() => videoTime(page)).toBeGreaterThan(3)
+  const at = await videoTime(page)
+  // What Chrome does once its channel ids are used up: this tunnel only.
+  await page.evaluate(() => {
+    const w = window as { pcs?: RTCPeerConnection[]; sameLoad?: boolean }
+    w.sameLoad = true
+    const pc = w.pcs?.findLast((x) => x.connectionState === 'connected')
+    if (!pc) throw new Error('no connected tunnel')
+    pc.createDataChannel = () => {
+      if (pc.connectionState === 'closed')
+        throw new DOMException('closed', 'InvalidStateError')
+      throw new DOMException('RTCDataChannel creation failed', 'OperationError')
+    }
+  })
+  await expect(log).toContainText(
+    new RegExp(
+      String.raw`audio copy \(aac 1ch, stream ${stream}\)[\s\S]*quality: Source[\s\S]*reconnected @([3-9]|[1-9]\d)\.[\s\S]*tunnel dropped: reconnecting`,
+    ),
+    { timeout: 30_000 },
+  )
+  const lost = (await log.innerText()).match(/tunnel lost: .*/g) ?? []
+  expect(lost).toHaveLength(1)
+  expect(lost[0]).toMatch(
+    /creation failed\) · [1-9]\d* channels opened, \d+ closed but not confirmed$/,
+  )
+  await expect.poll(() => videoTime(page)).toBeGreaterThan(at + 1) // and plays on
+  await expect
+    .poll(() =>
+      page
+        .locator('video')
+        .evaluate((v: HTMLVideoElement) =>
+          [...v.textTracks].some(
+            (t) => t.mode === 'showing' && !!t.activeCues?.length,
+          ),
+        ),
+    )
+    .toBe(true)
+  await expect(page.locator('main').getByRole('alert')).toHaveCount(0)
+  expect(
+    await page.evaluate(() => (window as { sameLoad?: boolean }).sameLoad),
+  ).toBe(true) // no page reload
 })
 
 test('compatible mode (#113, #792, #809): an H.264 + AAC file still remuxes; the gateway keeps the profile, the transcode report uses it @player', async ({

@@ -304,3 +304,54 @@ func TestScreenStateBounds(t *testing.T) {
 		}
 	}
 }
+
+// A playing state's position moves on by the time since its post, up to the
+// duration; a paused or idle one, and everything else in it, stays as posted.
+func TestScreenStateAfter(t *testing.T) {
+	const s = int64(10_000_000) // ticks per second
+	for name, c := range map[string]struct {
+		st   ScreenState
+		want int64
+	}{
+		"playing":          {ScreenState{ItemID: vid, PositionTicks: 5 * s, DurationTicks: 60 * s}, 8 * s},
+		"at the end":       {ScreenState{ItemID: vid, PositionTicks: 58 * s, DurationTicks: 60 * s}, 60 * s},
+		"past the end":     {ScreenState{ItemID: vid, PositionTicks: 61 * s, DurationTicks: 60 * s}, 61 * s},
+		"unknown duration": {ScreenState{ItemID: vid, PositionTicks: 5 * s}, 8 * s},
+		"paused":           {ScreenState{ItemID: vid, PositionTicks: 5 * s, DurationTicks: 60 * s, Paused: true}, 5 * s},
+		"nothing playing":  {ScreenState{}, 0},
+	} {
+		posted := c.st
+		got := c.st.after(3 * time.Second)
+		if got.PositionTicks != c.want {
+			t.Errorf("%s: %d, want %d", name, got.PositionTicks, c.want)
+		}
+		if c.st != posted {
+			t.Errorf("%s: the stored state changed", name)
+		}
+		if got.PositionTicks = posted.PositionTicks; *got != posted {
+			t.Errorf("%s: more than the position changed: %+v", name, got)
+		}
+	}
+	if (*ScreenState)(nil).after(time.Second) != nil {
+		t.Error("no state yet: want none")
+	}
+}
+
+// The same over the endpoints: a phone's polls see a playing TV move between posts.
+func TestScreensMovesPosition(t *testing.T) {
+	closed := make(chan struct{})
+	defer close(closed)
+	tv := Session{ID: "tv-moves", Name: func() string { return "TV" }, Closed: closed}
+	_, body := call(t, "GET", ScreenPath, "", tv)
+	defer body.Close()
+	post := `{"itemId":"` + vid + `","positionTicks":5,"durationTicks":600000000}`
+	if s, _ := call(t, "POST", ScreenPath+"/state", post, tv); s != 204 {
+		t.Fatalf("state: %d", s)
+	}
+	time.Sleep(20 * time.Millisecond)
+	a := list(t)[0].State.PositionTicks
+	time.Sleep(20 * time.Millisecond)
+	if b := list(t)[0].State.PositionTicks; a < 5+200_000 || b < a+200_000 {
+		t.Errorf("positions %d, %d: want both moved on by at least 20 ms", a, b)
+	}
+}

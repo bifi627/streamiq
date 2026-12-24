@@ -23,6 +23,7 @@ import {
 } from '../gateways/api'
 import { clampSeek, playOnOptions, polled } from './remote'
 import { serial } from './serial'
+import { statePoster } from './statePoster'
 import { JumpScareMarks, JumpScares } from './JumpScareControls'
 import { UpNext } from './UpNext'
 import { loadJumpScares } from './jumpscares'
@@ -79,16 +80,7 @@ export function ScreenPage() {
     })
     return () => void players.current.delete(apply)
   }, [])
-  // State to the gateway: one POST at a time, in order; while one is
-  // out, only the newest waits.
-  const post = useMemo(
-    () =>
-      serial(
-        (s: ScreenState) => postScreenState(pc, s),
-        () => true,
-      ),
-    [pc],
-  )
+  const post = useMemo(() => statePoster((s) => postScreenState(pc, s)), [pc])
   const router = useRouter()
   const canGoBack = useCanGoBack()
   // Pops the screen off history (or replaces it), so a later Back never

@@ -3,7 +3,7 @@
 // then an `{"eof":true}` text frame, after which the browser closes the channel.
 // A body that broke off ends in `{"error":"…"}` instead: the request fails.
 // Not the gateway: old Chromium (webOS TVs) loses frames on a remote close.
-import { request } from './diag.ts'
+import { event, request } from './diag.ts'
 import { AppError, httpError } from './errors.ts'
 import { noop } from './noop.ts'
 
@@ -11,6 +11,45 @@ export type TunnelResponse = {
   status: number
   headers: Record<string, string>
   body: Uint8Array<ArrayBuffer>
+}
+
+// Per tunnel: channels opened (from 1: the auth channel), and those closed here
+// whose close the browser hasn't confirmed: their ids aren't free again.
+const channels = new WeakMap<object, { opened: number; closing: number }>()
+const countsOf = (pc: object) => {
+  const n = channels.get(pc) ?? { opened: 1, closing: 0 }
+  channels.set(pc, n)
+  return n
+}
+
+/** A new channel on pc; throws the reason. OperationError: the browser is out of
+ * channel ids while the tunnel still says connected. No request can go out
+ * on it again, so it is closed: its users settle and hold() opens a new one. */
+function openChannel(pc: RTCPeerConnection, label: string) {
+  try {
+    const dc = pc.createDataChannel(label)
+    countsOf(pc).opened++
+    return dc
+  } catch (e) {
+    const { name, message } = e as Error
+    if (name === 'OperationError') {
+      const { opened, closing } = countsOf(pc)
+      event(
+        `tunnel lost: no new channel (${message}) · ${opened} channels opened, ${closing} closed but not confirmed`,
+      )
+      pc.close()
+    }
+    throw new AppError('tunnel-lost', `createDataChannel: ${message}`)
+  }
+}
+
+/** Our own close: no failure, so onclose is dropped. */
+function closeChannel(pc: RTCPeerConnection, dc: RTCDataChannel) {
+  const n = countsOf(pc)
+  n.closing++
+  dc.onclose = null
+  dc.addEventListener('close', () => n.closing--, { once: true })
+  dc.close()
 }
 
 export function tunnelFetch(
@@ -26,11 +65,10 @@ export function tunnelFetch(
   return new Promise<TunnelResponse>((resolve, reject) => {
     let dc: RTCDataChannel
     try {
-      dc = pc.createDataChannel(`req:${url.slice(0, 200)}`)
+      dc = openChannel(pc, `req:${url.slice(0, 200)}`)
     } catch (e) {
-      const msg = `createDataChannel: ${e instanceof Error ? e.message : e}`
-      d.done(msg)
-      throw new AppError('tunnel-lost', msg)
+      d.done((e as Error).message)
+      throw e
     }
     dc.binaryType = 'arraybuffer'
     let head: { status: number; headers?: Record<string, string> } | null = null
@@ -60,8 +98,7 @@ export function tunnelFetch(
       }
       const m = JSON.parse(e.data)
       if (!m.eof && !m.error) return void (head = m)
-      dc.onclose = null
-      dc.close()
+      closeChannel(pc, dc)
       if (!head) {
         d.done('EOF without response head', size)
         return reject(
@@ -135,20 +172,17 @@ export function tunnelLines(
 ) {
   let dc: RTCDataChannel
   try {
-    dc = pc.createDataChannel(`req:${url}`)
+    dc = openChannel(pc, `req:${url}`)
   } catch (e) {
-    queueMicrotask(() =>
-      onEnd(`createDataChannel: ${e instanceof Error ? e.message : e}`),
-    )
+    queueMicrotask(() => onEnd((e as Error).message))
     return noop
   }
   dc.binaryType = 'arraybuffer'
   const text = new TextDecoder()
   let buf = ''
   const close = () => {
-    dc.onclose = null
     dc.onmessage = null
-    dc.close()
+    closeChannel(pc, dc)
   }
   const end = (why: string) => {
     close()

@@ -2,6 +2,7 @@ package tunnel
 
 import (
 	"encoding/binary"
+	"hash/crc32"
 	"io"
 	"net"
 	"sync"
@@ -13,7 +14,7 @@ import (
 	"github.com/pion/sctp"
 )
 
-// These two fail when the build loses the patched pion/sctp (go.mod `replace`, #1182;
+// These tests fail when the build loses the patched pion/sctp (go.mod `replace`, #1182;
 // docs/tools.md). Without it one lost packet stops the browser's closed channels from ever
 // giving their ids back.
 
@@ -23,9 +24,27 @@ const (
 	resetResponse = 16
 )
 
-// onReset sees each stream reset packet one end sends (the parameter's type and request
-// number) and returns false to lose it; deliver hands it over later.
-type onReset func(param uint16, rsn uint32, deliver func()) bool
+// resetPacket is a stream reset request or answer on its way.
+type resetPacket struct {
+	param uint16 // resetRequest or resetResponse
+	rsn   uint32 // the request's number
+	data  []byte
+	out   chan<- []byte
+}
+
+// deliver hands over a packet that onReset lost.
+func (r resetPacket) deliver() { r.out <- r.data }
+
+// inProgress turns an answer into "In progress".
+func (r resetPacket) inProgress() {
+	binary.BigEndian.PutUint32(r.data[24:], 6)
+	clear(r.data[8:12])
+	sum := crc32.Checksum(r.data, crc32.MakeTable(crc32.Castagnoli))
+	binary.LittleEndian.PutUint32(r.data[8:], sum)
+}
+
+// onReset sees each stream reset packet one end sends and returns false to lose it.
+type onReset func(resetPacket) bool
 
 // packetConn is one end of an in-memory packet link.
 type packetConn struct {
@@ -49,8 +68,11 @@ func (c *packetConn) Write(b []byte) (int, error) {
 	const header = 12 // SCTP common header, then the first chunk: type, flags, length, parameter
 	p := append([]byte(nil), b...)
 	if len(p) >= header+12 && p[header] == reconfigChunk {
-		param, rsn := binary.BigEndian.Uint16(p[header+4:]), binary.BigEndian.Uint32(p[header+8:])
-		if !c.onReset(param, rsn, func() { c.out <- p }) {
+		r := resetPacket{
+			param: binary.BigEndian.Uint16(p[header+4:]), rsn: binary.BigEndian.Uint32(p[header+8:]),
+			data: p, out: c.out,
+		}
+		if !c.onReset(r) {
 			return len(b), nil
 		}
 	}
@@ -138,6 +160,15 @@ func receive(t *testing.T, s *sctp.Stream) {
 	}
 }
 
+func wantClosed(t *testing.T, streams []*sctp.Stream) {
+	t.Helper()
+	for _, s := range streams {
+		if err := read(t, s); err != io.EOF {
+			t.Fatalf("stream %d after its reset: %v, want EOF", s.StreamIdentifier(), err)
+		}
+	}
+}
+
 func TestSCTPResetsOneAtATime(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var mu sync.Mutex
@@ -145,15 +176,15 @@ func TestSCTPResetsOneAtATime(t *testing.T) {
 		lose.Store(true)
 		sent := map[uint32]bool{}
 		gateway, browser := sctpPair(t,
-			func(param uint16, rsn uint32, _ func()) bool {
+			func(r resetPacket) bool {
 				mu.Lock()
 				defer mu.Unlock()
-				if param == resetRequest {
-					sent[rsn] = true
+				if r.param == resetRequest {
+					sent[r.rsn] = true
 				}
 				return !lose.Load()
 			},
-			func(uint16, uint32, func()) bool { return true })
+			func(resetPacket) bool { return true })
 
 		var open []*sctp.Stream
 		for id := range uint16(5) {
@@ -172,11 +203,33 @@ func TestSCTPResetsOneAtATime(t *testing.T) {
 		}
 
 		lose.Store(false)
-		for _, s := range open {
-			if err := read(t, s); err != io.EOF {
-				t.Fatalf("stream %d after its reset: %v, want EOF", s.StreamIdentifier(), err)
+		wantClosed(t, open)
+	})
+}
+
+// Chrome 108 to 143 repeats "In progress" for a request number forever, also once it has the
+// data it waited for.
+func TestSCTPResetStuckInProgress(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var stuck atomic.Uint32
+		gateway, browser := sctpPair(t,
+			func(resetPacket) bool { return true },
+			func(r resetPacket) bool {
+				if r.param == resetResponse && (stuck.CompareAndSwap(0, r.rsn) || stuck.Load() == r.rsn) {
+					r.inProgress()
+				}
+				return true
+			})
+		var open []*sctp.Stream
+		for id := range uint16(5) {
+			atGateway, atBrowser := request(t, gateway, browser, id, 1)
+			open = append(open, atBrowser)
+			if err := atGateway.Close(); err != nil {
+				t.Fatal(err)
 			}
+			synctest.Wait()
 		}
+		wantClosed(t, open)
 	})
 }
 
@@ -185,8 +238,8 @@ func TestSCTPLateResetResponseKeepsReusedStream(t *testing.T) {
 		answer := make(chan func(), 1)
 		asked := false
 		gateway, browser := sctpPair(t,
-			func(param uint16, _ uint32, _ func()) bool {
-				if param != resetRequest {
+			func(r resetPacket) bool {
+				if r.param != resetRequest {
 					return true
 				}
 				// Only the first: Pion as the peer would run a repeated request again, a browser doesn't.
@@ -194,11 +247,11 @@ func TestSCTPLateResetResponseKeepsReusedStream(t *testing.T) {
 				asked = true
 				return first
 			},
-			func(param uint16, _ uint32, deliver func()) bool {
-				if param == resetResponse {
-					answer <- deliver
+			func(r resetPacket) bool {
+				if r.param == resetResponse {
+					answer <- r.deliver
 				}
-				return param != resetResponse
+				return r.param != resetResponse
 			})
 
 		atGateway, atBrowser := request(t, gateway, browser, 1, 1)

@@ -92,4 +92,4 @@ require (
 
 // #1182: closed data channels never gave their ids back after a lost packet. Why this version only,
 // and what to do on a Pion bump: docs/tools.md, "Pion".
-replace github.com/pion/sctp v1.12.3 => github.com/bifi627/sctp v0.0.0-20261224215614-8cdbcf1494b6
+replace github.com/pion/sctp v1.12.3 => github.com/bifi627/sctp v0.0.0-20261224222839-eb66f77ffe03

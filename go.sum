@@ -32,8 +32,8 @@ github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapp
 github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapping v0.62.0/go.mod h1:sg6Wqbl0BKKZ5zKnQj2q0qic/3ziF894SCx1LpbX37Y=
 github.com/MicahParks/keyfunc v1.9.0 h1:lhKd5xrFHLNOWrDc4Tyb/Q1AJ4LCzQ48GVJyVIID3+o=
 github.com/MicahParks/keyfunc v1.9.0/go.mod h1:IdnCilugA0O/99dW+/MkvlyrsX8+L8+x95xuVNtM5jw=
-github.com/bifi627/sctp v0.0.0-20261224215614-8cdbcf1494b6 h1:2P8fk3yunUpXeHpQtpnewt1hZ+Bjw8+lG3y99K4VkqQ=
-github.com/bifi627/sctp v0.0.0-20261224215614-8cdbcf1494b6/go.mod h1:HpnF//zSEYqPQMbDwDMqUPffpT5n/X+Pio8I8oGP50M=
+github.com/bifi627/sctp v0.0.0-20261224222839-eb66f77ffe03 h1:DdVyyZl5N7jZghoeEMlxn5t3d3Nb01/Utq6RCwRCiV4=
+github.com/bifi627/sctp v0.0.0-20261224222839-eb66f77ffe03/go.mod h1:HpnF//zSEYqPQMbDwDMqUPffpT5n/X+Pio8I8oGP50M=
 github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=
 github.com/cespare/xxhash/v2 v2.3.0/go.mod h1:VGX0DQ3Q6kWi7AoAeZDth3/j3BFtOZR5XLFGgcrjCOs=
 github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2 h1:aBangftG7EVZoUb69Os8IaYg++6uMOdKK83QtkkvJik=

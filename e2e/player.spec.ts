@@ -20,6 +20,7 @@ import {
   problemReports,
   toEnd,
   videoTime,
+  viaTunnel,
   type User,
 } from './helpers.ts'
 import { must } from './must.ts'
@@ -477,6 +478,49 @@ test('no channel left on a connected tunnel (#1073): one event line, playback go
   expect(
     await page.evaluate(() => (window as { sameLoad?: boolean }).sameLoad),
   ).toBe(true) // no page reload
+})
+
+test('no channel left while a title starts (#1073): it starts again over the new tunnel, at its saved position with its subtitles @player', async ({
+  paired,
+}) => {
+  const { page } = paired
+  await keepPcs(page)
+  await arrange(page, DIAG)
+  await openLibrary(page)
+  await page.getByRole('button', { name: /Movies/ }).click()
+  await page.getByRole('button', { name: CLIP }).click()
+  await expect(page).toHaveURL(/\/i\/[^/?]+$/)
+  const id = must(page.url().match(/\/i\/([^/?]+)$/), 'item id')[1]
+  const saved = await viaTunnel(page, `/UserItems/${id}/UserData`, {
+    PlaybackPositionTicks: 12 * 10_000_000,
+  })
+  expect(saved.status).toBe(200)
+  // The first tunnel opens no channel from the player's first request on.
+  await page.addInitScript(() => {
+    const dead = new Set<RTCPeerConnection>()
+    const create = RTCPeerConnection.prototype.createDataChannel
+    RTCPeerConnection.prototype.createDataChannel = function (label, o) {
+      if (label === 'req:/streamiq/clients/profile' && !dead.size)
+        dead.add(this)
+      if (dead.has(this) && this.connectionState !== 'closed')
+        throw new DOMException(
+          'RTCDataChannel creation failed',
+          'OperationError',
+        )
+      return create.call(this, label, o)
+    }
+  })
+  await page.goto(`${page.url()}?play=${id}`)
+  await expect
+    .poll(() => videoTime(page), { timeout: 30_000 })
+    .toBeGreaterThan(11.5)
+  await openDock(page)
+  await expect(page.locator('pre.dock-log')).toContainText(
+    /reconnected while starting[\s\S]*tunnel lost: /,
+  )
+  await menu(page)
+  await expect(page.getByRole('menuitem', { name: /^Subtitles/ })).toBeVisible()
+  await expect(page.locator('main').getByRole('alert')).toHaveCount(0)
 })
 
 test('compatible mode (#113, #792, #809): an H.264 + AAC file still remuxes; the gateway keeps the profile, the transcode report uses it @player', async ({

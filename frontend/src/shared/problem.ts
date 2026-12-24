@@ -202,9 +202,9 @@ export const ok = (r: Req) => /^HTTP [23]\d\d$/.test(r.result ?? '')
 
 const SCREEN = '/streamiq/screen/state'
 /** A pause longer than this between two screen posts starts a new run. */
-const RUN_GAP_MS = 5000
+const RUN_GAP_MS = 15_000 // steady playback posts every 10 s
 
-/** requestLine per request, but a screen's once-a-second state posts as one
+/** requestLine per request, but a screen's state posts as one
  * line per run, at its first post; a failed or unfinished one stands alone and
  * ends the run. */
 export function requestLines(rs: Req[]) {

@@ -107,6 +107,9 @@ function freeze(v: HTMLVideoElement) {
 export class Engine {
   private h: Hls | null = null
   private gone = false
+  private startTicks?: number // where the page asked to start
+  private inits = 0 // only the latest init() goes on
+  private ready = false // init() got to the first load
   // The playback's choices and what the current load plays.
   private caps?: Probe
   private compatible = compatibleOn() // read once: applies from the next playback
@@ -165,7 +168,8 @@ export class Engine {
     // A read still in flight predates this playback: drop its result.
     void queryClient.cancelQueries({ queryKey: ['tunnel', gatewayId] })
     const unremote = remote?.(this.command)
-    this.init(startTicks).catch((e) => this.set({ err: toAppError(e) }))
+    this.startTicks = startTicks
+    this.begin()
     const unwatch = watchVideo(v)
     const unresume = watchResume(this.tunnel, v, this.itemId, () => !!this.h)
     const state = setInterval(() => this.onState() && this.emit(), 1000)
@@ -194,10 +198,18 @@ export class Engine {
 
   // Startup: probe, a fresh item (the listing's resume position may be
   // stale), the audio track, then the first load.
-  private async init(startTicks?: number) {
+  private begin() {
+    const n = ++this.inits
+    this.init(n).catch((e) => {
+      if (n === this.inits) this.set({ err: toAppError(e) })
+    })
+  }
+
+  private async init(n: number) {
     if (!Hls.isSupported()) throw new AppError('playback', t('player.noMse'))
     if (this.compatible) event('compatible mode: on')
     const caps = await probe()
+    if (n !== this.inits) return
     this.caps = caps
     event(`probe: ${describe(caps)}`)
     // Stored on the gateway for its admin's paired clients list; an older
@@ -208,7 +220,7 @@ export class Engine {
     } satisfies ProfileIn).catch((e) => event(`profile: not stored: ${e}`))
     deviceProfile(caps, false, this.compatible) // throws without H.264, before anything loads
     const fresh = await tunnelJson<Item>(this.tunnel(), jf.item(this.itemId))
-    if (this.gone) return
+    if (this.gone || n !== this.inits) return
     this.set({
       item: fresh,
       subs: subtitleTracks(fresh.MediaStreams, this.debug),
@@ -234,8 +246,9 @@ export class Engine {
       auto,
       ms?.Id,
     ))
+    this.ready = true
     await this.start(
-      (startTicks ?? fresh.UserData?.PlaybackPositionTicks ?? 0) /
+      (this.startTicks ?? fresh.UserData?.PlaybackPositionTicks ?? 0) /
         TICKS_PER_SECOND,
       caps,
     )
@@ -415,10 +428,13 @@ export class Engine {
   }
 
   /** The tunnel was replaced (a network change): the next load goes
-   * over the new one, at the playhead, with the same choices. */
-  // ponytail: a drop during startup (before the first load) stays its error.
+   * over the new one, at the playhead, with the same choices. Before the first
+   * load there is no playhead yet: the startup runs again. */
   reconnect() {
-    this.reload('reconnected')
+    if (this.ready) return this.reload('reconnected')
+    event('reconnected while starting')
+    this.set({ err: null })
+    this.begin()
   }
 
   // Restarts at the playhead: with less stream copy (the fallbacks), another

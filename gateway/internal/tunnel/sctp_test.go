@@ -48,9 +48,11 @@ func (c *packetConn) Read(b []byte) (int, error) {
 func (c *packetConn) Write(b []byte) (int, error) {
 	const header = 12 // SCTP common header, then the first chunk: type, flags, length, parameter
 	p := append([]byte(nil), b...)
-	if len(p) >= header+12 && p[header] == reconfigChunk &&
-		!c.onReset(binary.BigEndian.Uint16(p[header+4:]), binary.BigEndian.Uint32(p[header+8:]), func() { c.out <- p }) {
-		return len(b), nil
+	if len(p) >= header+12 && p[header] == reconfigChunk {
+		param, rsn := binary.BigEndian.Uint16(p[header+4:]), binary.BigEndian.Uint32(p[header+8:])
+		if !c.onReset(param, rsn, func() { c.out <- p }) {
+			return len(b), nil
+		}
 	}
 	select {
 	case c.out <- p:
@@ -71,29 +73,24 @@ func (c *packetConn) SetReadDeadline(time.Time) error { return nil }
 func sctpPair(t *testing.T, fromGateway, fromBrowser onReset) (gateway, browser *sctp.Association) {
 	t.Helper()
 	up, down := make(chan []byte, 1024), make(chan []byte, 1024)
-	connect := func(in, out chan []byte, resets onReset,
-		start func(sctp.Config) (*sctp.Association, error),
-	) *sctp.Association {
-		a, err := start(sctp.Config{
-			NetConn: &packetConn{in: in, out: out, closed: make(chan struct{}), onReset: resets},
-		})
-		if err != nil {
-			t.Error(err)
-			return nil
-		}
-		t.Cleanup(func() { _ = a.Close() })
-		return a
+	end := func(in, out chan []byte, resets onReset) net.Conn {
+		return &packetConn{in: in, out: out, closed: make(chan struct{}), onReset: resets}
 	}
+	var gatewayErr error
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		gateway = connect(up, down, fromGateway, sctp.Server)
+		gateway, gatewayErr = sctp.ServerWithOptions(sctp.WithNetConn(end(up, down, fromGateway)))
 	}()
-	browser = connect(down, up, fromBrowser, sctp.Client)
+	browser, err := sctp.ClientWithOptions(sctp.WithNetConn(end(down, up, fromBrowser)))
 	<-done
-	if gateway == nil || browser == nil {
-		t.FailNow()
+	if err != nil || gatewayErr != nil {
+		t.Fatal(err, gatewayErr)
 	}
+	t.Cleanup(func() {
+		_ = gateway.Close()
+		_ = browser.Close()
+	})
 	return gateway, browser
 }
 
@@ -167,7 +164,6 @@ func TestSCTPResetsOneAtATime(t *testing.T) {
 			}
 			synctest.Wait()
 		}
-		time.Sleep(5 * time.Second)
 		mu.Lock()
 		n := len(sent)
 		mu.Unlock()

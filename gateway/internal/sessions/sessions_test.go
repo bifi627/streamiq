@@ -450,12 +450,27 @@ type browser struct {
 // and answers the challenge with a session-bound signature (none if key is nil).
 func connect(t *testing.T, gateway *Sessions, id string, key *ecdsa.PrivateKey, pair bool) *browser {
 	t.Helper()
+	asIs := func(candidate string) string { return candidate }
+	return connectOver(t, link{webrtc.NewAPI(), asIs, asIs}, gateway, id, key, pair)
+}
+
+// link is a browser's WebRTC API and what becomes of the candidates on their way: a
+// trickled one, or a whole SDP (it carries those gathered by then).
+type link struct {
+	api                  *webrtc.API
+	toGateway, toBrowser func(candidates string) string
+}
+
+func connectOver(
+	t *testing.T, l link, gateway *Sessions, id string, key *ecdsa.PrivateKey, pair bool,
+) *browser {
+	t.Helper()
 	certKey := key
 	if certKey == nil {
 		certKey, _ = ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	}
 	bcert, _ := webrtc.GenerateCertificate(certKey) // any cert; its fp is what gets signed
-	pc, err := webrtc.NewPeerConnection(webrtc.Configuration{Certificates: []webrtc.Certificate{*bcert}})
+	pc, err := l.api.NewPeerConnection(webrtc.Configuration{Certificates: []webrtc.Certificate{*bcert}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -466,11 +481,21 @@ func connect(t *testing.T, gateway *Sessions, id string, key *ecdsa.PrivateKey, 
 	// (inOrder); the browser holds candidates that beat the answer (fromGateway).
 	// Without both, candidates got dropped and ICE sometimes never connected (#105).
 	var inOrder sync.Mutex
-	handle := func(m Msg) { raw, _ := json.Marshal(m); gateway.Handle(raw, func(v any) { b.fromGateway(v.(Msg)) }) }
+	toBrowser := func(v any) {
+		m := v.(Msg)
+		if m.Type == "ice" {
+			m.Candidate.Candidate = l.toBrowser(m.Candidate.Candidate)
+		} else if m.SDP != nil {
+			m.SDP = &webrtc.SessionDescription{Type: m.SDP.Type, SDP: l.toBrowser(m.SDP.SDP)}
+		}
+		b.fromGateway(m)
+	}
+	handle := func(m Msg) { raw, _ := json.Marshal(m); gateway.Handle(raw, toBrowser) }
 	toGateway := func(m Msg) { inOrder.Lock(); defer inOrder.Unlock(); handle(m) }
 	pc.OnICECandidate(func(c *webrtc.ICECandidate) {
 		if c != nil {
 			init := c.ToJSON()
+			init.Candidate = l.toGateway(init.Candidate)
 			toGateway(Msg{Type: "ice", Session: id, Candidate: &init})
 		}
 	})
@@ -491,7 +516,8 @@ func connect(t *testing.T, gateway *Sessions, id string, key *ecdsa.PrivateKey, 
 	if strings.HasPrefix(id, "admin") {
 		role = tunnel.Admin
 	}
-	handle(Msg{Type: "offer", Session: id, User: "user-" + id, Role: role, SDP: pc.LocalDescription()})
+	sdp := &webrtc.SessionDescription{Type: offer.Type, SDP: l.toGateway(pc.LocalDescription().SDP)}
+	handle(Msg{Type: "offer", Session: id, User: "user-" + id, Role: role, SDP: sdp})
 	inOrder.Unlock()
 
 	ch := b.say(nil)

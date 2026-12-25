@@ -423,11 +423,11 @@ func enrollAndServe(ctx context.Context, stateDir, api, compose string, key *ecd
 	if err != nil {
 		log.Fatalf("gateway: allowlist: %v", err)
 	}
-	webAPI, err := sessions.NewAPI()
+	ice, err := sessions.NewICE()
 	if err != nil {
 		log.Fatalf("gateway: ICE: %v", err)
 	}
-	sess := &sessions.Sessions{Key: key, Fp: fp, Store: store, Root: root, API: webAPI, Relay: st.Relay,
+	sess := &sessions.Sessions{Key: key, Fp: fp, Store: store, Root: root, ICE: ice, Relay: st.Relay,
 		Authed: recent.Authed,
 		Viewers: func(user string) {
 			viewerCtx, cancel := context.WithTimeout(ctx, 20*time.Second)

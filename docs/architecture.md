@@ -367,7 +367,8 @@ At most 500 per gateway; one closed for 30 days goes at start and then daily.
   URL is the one PlaybackInfo returns (`TranscodingUrl`). The OS media controls (lock
   screen, media keys) get the title and a `blob:` artwork URL from the art cache, since the
   OS can't fetch over the tunnel (`features/player/mediaSession.ts`).
-- A network change (Wi-Fi ↔ cellular) kills a tunnel: there is no ICE restart. The library
+- A network change (Wi-Fi ↔ cellular) kills a tunnel unless another candidate pair it already
+  knows still works (`docs/protocol.md`, "Which path a tunnel uses"): there is no ICE restart. The library
   layout's hold on its shared tunnel (`features/pairing/hold.ts`) replaces it when it is
   failed or closed, or has been disconnected for more than 5 s. It retries for 60 s, then
   shows the error. The player keeps its engine and reloads at the playhead over the new

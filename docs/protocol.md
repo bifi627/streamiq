@@ -237,6 +237,14 @@ naming the setting. The decision is `forcing()` in `frontend/src/features/pairin
 gateway stays on its own config (STUN, optional `STREAMIQ_ICE_*`): the browser's
 relay candidate is enough, as the e2e's forced-relay step shows.
 
+**Which path a tunnel uses** (#1180): the browser nominates a candidate pair, and may nominate
+another one later. The gateway goes along when the new pair ranks higher, or when its own
+selected pair has been silent for 3 s (no ICE check and no answer on it) and the new one has
+answered a check. While the old pair is alive, a lower-ranked nomination changes nothing. There
+is no ICE restart: when no other known pair works, the browser needs a new tunnel. The gateway logs
+each selected pair as candidate types and IP version, and at the end the types the browser
+offered (`host (.local)` = behind an mDNS name), never an address.
+
 **Tunnel report** (#390, #782): the gateway records every tunnel in its own history; the
 API keeps no per-tunnel data (#783) and the browser can't create, alter or skip a line.
 - **Report**: when a session's PeerConnection fails or closes (any path: ICE, `bye`, a
@@ -246,7 +254,7 @@ API keeps no per-tunnel data (#783) and the browser can't create, alter or skip 
   gateway's side: `bytesSent` = gateway → client (ICE transport totals). `relay` = either side of the pair is a relay, or
   the browser's side is `prflx` and every candidate the browser signaled is a relay (forced
   relay: a NAT in front of the TURN server, like Docker in the e2e, hides the signaled relay
-  address). No pair (ICE never connected) = `relay` and `ipv6` false. `failure`:
+  address). A tunnel that changed pairs counts as its last one. No pair (ICE never connected) = `relay` and `ipv6` false. `failure`:
   `"ice failed"` (ICE failed before it ever connected; a later loss keeps the pair it had), else, when auth never succeeded, the gateway's last auth outcome
   (`"unpaired"`, a refusal reason) or `"ended before auth"` (incl. a browser that refused the
   gateway's pin: it hangs up before auth), `"not authenticated within 30s"` or `"gateway busy"`

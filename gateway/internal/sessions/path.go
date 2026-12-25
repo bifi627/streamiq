@@ -25,7 +25,9 @@ const silentAfter = 3 * time.Second
 // selected one is dead, and still confirms it to the browser: requests then arrive
 // on the new pair while the answers go to the old one.
 type follower struct {
-	selected  func() (*webrtc.ICECandidatePair, error)
+	// selected is the pair watchPair saw last: asking pion takes its gatherer's lock,
+	// which a closing connection holds while it waits for the loop follow runs on.
+	selected  atomic.Pointer[webrtc.ICECandidatePair]
 	pairs     map[pairKey]*ice.CandidatePair // every pair the browser has checked
 	nominated pairKey                        // the browser's latest choice: it may say so only once
 	moved     atomic.Bool                    // the next pair change is ours
@@ -49,8 +51,8 @@ func (f *follower) follow(m *stun.Message, local, remote ice.Candidate, pair *ic
 	if key != f.nominated || pair.ResponsesReceived() == 0 {
 		return false
 	}
-	sel, err := f.selected()
-	if err != nil || sel == nil {
+	sel := f.selected.Load()
+	if sel == nil {
 		return false
 	}
 	l, r := sel.Local, sel.Remote
@@ -85,22 +87,20 @@ func (s *Sessions) peer() (*webrtc.PeerConnection, *follower, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	f.selected = pc.SCTP().Transport().ICETransport().GetSelectedCandidatePair
 	return pc, f, nil
 }
 
-// watchPair keeps pair at the selected one, logs each change, and ends the session
+// watchPair keeps f.selected current, logs each change, and ends the session
 // when it runs over a relay while the relay is off.
 func (s *Sessions) watchPair(
 	id string,
 	pc *webrtc.PeerConnection,
 	f *follower,
 	cands *signaled,
-	pair *atomic.Pointer[webrtc.ICECandidatePair],
 	end func(iceFailed bool),
 ) {
 	pc.SCTP().Transport().ICETransport().OnSelectedCandidatePairChange(func(p *webrtc.ICECandidatePair) {
-		pair.Store(p)
+		f.selected.Store(p)
 		tunnel.Logf(id, "path %s", describe(p, f.moved.Swap(false)))
 		if !s.relay() && relayed(p, cands) {
 			tunnel.Logf(id, "over a relay, but relay is off: closed")

@@ -454,10 +454,11 @@ func connect(t *testing.T, gateway *Sessions, id string, key *ecdsa.PrivateKey, 
 	return connectOver(t, link{webrtc.NewAPI(), asIs, asIs}, gateway, id, key, pair)
 }
 
-// link is a browser's WebRTC API and what becomes of the trickled candidates on their way.
+// link is a browser's WebRTC API and what becomes of the candidates on their way: a
+// trickled one, or a whole SDP (it carries those gathered by then).
 type link struct {
 	api                  *webrtc.API
-	toGateway, toBrowser func(candidate string) string
+	toGateway, toBrowser func(candidates string) string
 }
 
 func connectOver(
@@ -484,6 +485,8 @@ func connectOver(
 		m := v.(Msg)
 		if m.Type == "ice" {
 			m.Candidate.Candidate = l.toBrowser(m.Candidate.Candidate)
+		} else if m.SDP != nil {
+			m.SDP = &webrtc.SessionDescription{Type: m.SDP.Type, SDP: l.toBrowser(m.SDP.SDP)}
 		}
 		b.fromGateway(m)
 	}
@@ -513,7 +516,8 @@ func connectOver(
 	if strings.HasPrefix(id, "admin") {
 		role = tunnel.Admin
 	}
-	handle(Msg{Type: "offer", Session: id, User: "user-" + id, Role: role, SDP: pc.LocalDescription()})
+	sdp := &webrtc.SessionDescription{Type: offer.Type, SDP: l.toGateway(pc.LocalDescription().SDP)}
+	handle(Msg{Type: "offer", Session: id, User: "user-" + id, Role: role, SDP: sdp})
 	inOrder.Unlock()
 
 	ch := b.say(nil)

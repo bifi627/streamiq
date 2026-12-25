@@ -203,9 +203,9 @@ func (s *Sessions) newPeer(m Msg, cands *signaled, pre *preAuth, send func(any))
 	var why atomic.Value // last auth outcome short of success ("unpaired", a refusal); the report's failure
 	// The selected pair while connected: pion drops it before it reports Failed,
 	// and the history line keeps the route of a tunnel that came up.
-	var pair atomic.Pointer[webrtc.ICECandidatePair]
+	pair := &follower.selected
 	use := tunnel.NewUsage(time.Now())
-	ended := s.ender(id, user, pc, cands, &pair, &authed, &why, use)
+	ended := s.ender(id, user, pc, cands, pair, &authed, &why, use)
 	end := func(iceFailed bool) { pre.leave(); ended(iceFailed) }
 	s.mu.Lock()
 	s.pcs[id] = pc
@@ -215,7 +215,7 @@ func (s *Sessions) newPeer(m Msg, cands *signaled, pre *preAuth, send func(any))
 	s.mu.Unlock()
 	s.deadline(id, pre, func() bool { return pair.Load() != nil }, &why)
 
-	s.watchPair(id, pc, follower, cands, &pair, end)
+	s.watchPair(id, pc, follower, cands, end)
 	pc.OnICECandidate(func(c *webrtc.ICECandidate) {
 		if c != nil {
 			init := c.ToJSON()

@@ -51,36 +51,36 @@ type Sessions struct {
 	users map[string]string               // session id → user id from the offer (who acts; the key says which device)
 	ends  map[string]func(iceFailed bool) // session id → its one way out: report, then close (end)
 	cands map[string]*signaled            // session id → the kinds of candidate the browser signaled
-	API   *webrtc.API                     // from NewAPI; nil = Pion defaults
+	ICE   webrtc.SettingEngine            // from NewICE; zero value = Pion defaults
 
 	unauthed int // connections not authenticated yet, at most MaxUnauthed (admit)
 }
 
-// NewAPI builds the one WebRTC API all sessions share. Native runs need
+// NewICE builds the ICE settings all sessions share. Native runs need
 // nothing (zero value = Pion defaults). In Docker the container's IPs are
 // useless to browsers, so STREAMIQ_ICE_PORT pins host candidates to one UDP port
 // (published by compose) and the host's LAN IP — taken from STREAMIQ_LAN_URL —
 // is advertised instead of the container's. srflx still gathers on ephemeral
 // ports through Docker's NAT (Pion has no srflx-over-mux hook in v4).
-func NewAPI() (*webrtc.API, error) {
+func NewICE() (webrtc.SettingEngine, error) {
 	var se webrtc.SettingEngine
 	port := os.Getenv("STREAMIQ_ICE_PORT")
 	if port == "" {
-		return webrtc.NewAPI(), nil
+		return se, nil
 	}
 	conn, err := net.ListenPacket("udp4", ":"+port)
 	if err != nil {
-		return nil, err
+		return se, err
 	}
 	se.SetICEUDPMux(webrtc.NewICEUDPMux(nil, conn))
 	if u, err := url.Parse(os.Getenv("STREAMIQ_LAN_URL")); err == nil && net.ParseIP(u.Hostname()) != nil {
 		if err := se.SetICEAddressRewriteRules(webrtc.ICEAddressRewriteRule{
 			External: []string{u.Hostname()}, AsCandidateType: webrtc.ICECandidateTypeHost,
 		}); err != nil {
-			return nil, err
+			return se, err
 		}
 	}
-	return webrtc.NewAPI(webrtc.WithSettingEngine(se)), nil
+	return se, nil
 }
 
 // Active counts open browser sessions (heartbeat status).
@@ -107,9 +107,6 @@ func (s *Sessions) Handle(raw []byte, send func(any)) {
 
 	switch m.Type {
 	case "offer":
-		if m.SDP != nil && !s.relay() {
-			m.SDP.SDP = dropRelays(m.SDP.SDP)
-		}
 		s.offer(m, pc != nil, send)
 	case "ice":
 		if pc != nil && m.Candidate != nil {
@@ -161,7 +158,12 @@ func (s *Sessions) offer(m Msg, live bool, send func(any)) {
 		return
 	}
 	tunnel.Logf(m.Session, "user %s (%s)", m.User, m.Role)
-	pc, err := s.newPeer(m.Session, m.User, m.Role, pre, send)
+	cands := &signaled{}
+	cands.noteSDP(m.SDP.SDP)
+	if !s.relay() {
+		m.SDP.SDP = dropRelays(m.SDP.SDP)
+	}
+	pc, err := s.newPeer(m, cands, pre, send)
 	if err != nil {
 		pre.leave()
 		tunnel.Logf(m.Session, "peer: %v", err)
@@ -191,34 +193,29 @@ func (s *Sessions) User(session string) string {
 	return s.users[session]
 }
 
-func (s *Sessions) newPeer(id, user, role string, pre *preAuth, send func(any)) (*webrtc.PeerConnection, error) {
-	api := s.API
-	if api == nil {
-		api = webrtc.NewAPI()
-	}
-	pc, err := api.NewPeerConnection(webrtc.Configuration{
-		ICEServers: iceServers(s.relay()), // no Certificates: Pion makes a fresh one per tunnel (unlinkable)
-	})
+func (s *Sessions) newPeer(m Msg, cands *signaled, pre *preAuth, send func(any)) (*webrtc.PeerConnection, error) {
+	id, user, role := m.Session, m.User, m.Role
+	pc, follower, err := s.peer()
 	if err != nil {
 		return nil, err
 	}
 	var authed, authSeen atomic.Bool
-	var cands signaled
 	var why atomic.Value // last auth outcome short of success ("unpaired", a refusal); the report's failure
 	// The selected pair while connected: pion drops it before it reports Failed,
 	// and the history line keeps the route of a tunnel that came up.
 	var pair atomic.Pointer[webrtc.ICECandidatePair]
 	use := tunnel.NewUsage(time.Now())
-	ended := s.ender(id, user, pc, &cands, &pair, &authed, &why, use)
+	ended := s.ender(id, user, pc, cands, &pair, &authed, &why, use)
 	end := func(iceFailed bool) { pre.leave(); ended(iceFailed) }
 	s.mu.Lock()
 	s.pcs[id] = pc
 	s.users[id] = user
 	s.ends[id] = end
-	s.cands[id] = &cands
+	s.cands[id] = cands
 	s.mu.Unlock()
 	s.deadline(id, pre, func() bool { return pair.Load() != nil }, &why)
 
+	s.watchPair(id, pc, follower, cands, &pair, end)
 	pc.OnICECandidate(func(c *webrtc.ICECandidate) {
 		if c != nil {
 			init := c.ToJSON()
@@ -227,14 +224,6 @@ func (s *Sessions) newPeer(id, user, role string, pre *preAuth, send func(any)) 
 	})
 	pc.OnConnectionStateChange(func(st webrtc.PeerConnectionState) {
 		tunnel.Logf(id, "connection %s", st)
-		if p, err := pc.SCTP().Transport().ICETransport().GetSelectedCandidatePair(); err == nil && p != nil {
-			pair.Store(p)
-			if !s.relay() && relayed(p, &cands) {
-				tunnel.Logf(id, "over a relay, but relay is off: closed")
-				end(false)
-				return
-			}
-		}
 		if endsSession(st) { // "ice failed" only when it never came up
 			end(st == webrtc.PeerConnectionStateFailed && pair.Load() == nil)
 		}
@@ -255,7 +244,7 @@ func (s *Sessions) newPeer(id, user, role string, pre *preAuth, send func(any)) 
 					Role:  role,
 					Key:   s.key(id),
 					Name:  func() string { return s.name(id) },
-					Route: func() string { return route(pc, &cands) },
+					Route: func() string { return route(pc, cands) },
 					Use:   use,
 				},
 				slots,
@@ -300,6 +289,7 @@ func (s *Sessions) ender(
 		if !live {
 			return
 		}
+		tunnel.Logf(id, "ended, the browser offered: %s", cands.offered())
 		w, _ := why.Load().(string)
 		r := report(id, pc, cands, pair.Load(), failure(iceFailed, authed.Load(), w))
 		r.Use, r.ActiveMs = use.Summary()
@@ -403,13 +393,17 @@ func (s *Sessions) ended(r tunnel.Report, user string, start time.Time, kbps int
 }
 
 // signaled records which kinds of candidate a browser trickled to us.
-type signaled struct{ relay, other atomic.Bool }
+type signaled struct {
+	relay, other atomic.Bool
+	kinds        atomic.Uint32 // bits by candKinds, the offer's SDP included: for the log
+}
 
 // saw records candidate's kind; true = a relay.
 func (c *signaled) saw(candidate string) bool {
 	if !strings.Contains(candidate, " typ ") {
 		return false
 	}
+	c.note(candidate)
 	relay := isRelay(candidate)
 	if relay {
 		c.relay.Store(true)

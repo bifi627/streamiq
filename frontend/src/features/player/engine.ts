@@ -5,7 +5,7 @@
 // Some devices (webOS TV, Chrome 87) drop stream-copied video after a seek or
 // resume, which is what the stuck-video fallback catches.
 // Screen mode: `remote` feeds it a phone's pause/resume/seek/tracks commands;
-// play/stop are the screen's. A phone's pause holds through startup and reloads.
+// play/stop are the screen's. A pause holds through startup and reloads.
 import Hls from 'hls.js'
 import { queryClient } from '../../shared/query'
 import { AppError, toAppError } from '../../shared/errors'
@@ -185,7 +185,7 @@ export class Engine {
     const state = setInterval(() => this.onState() && this.emit(), 1000)
     const on: [string, () => void][] = [
       ...['play', 'pause', 'seeked', 'ended'].map(
-        (e) => [e, this.emit] as [string, () => void],
+        (e) => [e, this.changed] as [string, () => void],
       ),
       ['play', this.onPlay],
       ['loadeddata', () => (this.framed = !!this.h)],
@@ -211,9 +211,22 @@ export class Engine {
   // stale), the audio track, then the first load.
   private begin() {
     const n = ++this.inits
+    this.playEmpty()
     this.init(n).catch((e) => {
       if (n === this.inits) this.set({ err: toAppError(e) })
     })
+  }
+
+  // With no media attached the element would read paused: playing it empty lets
+  // the play button, the keys and the OS buttons pause what is still loading.
+  // A refused autoplay is attach()'s to report.
+  private playEmpty() {
+    if (this.held) return
+    this.v
+      .play()
+      .catch(
+        (e) => e.name !== 'AbortError' && event(`play while loading: ${e}`),
+      ) // AbortError: a pause or the attach came first
   }
 
   private async init(n: number) {
@@ -295,6 +308,11 @@ export class Engine {
     this.early += d // init() adds it to the saved position
   }
 
+  /** The TV's own pause or play: the element forgets it when a load attaches. */
+  hold = (paused: boolean) => {
+    this.held = paused
+  }
+
   private emit = () =>
     this.onState()?.({
       itemId: this.itemId,
@@ -304,6 +322,12 @@ export class Engine {
       audio: this.track ?? this.playing, // the requested one, like the subtitle
       subtitle: this.sub,
     })
+
+  // Before the item is known the state has no duration: the phone's seek bar
+  // would be empty. The 1 s interval still says the screen is alive.
+  private changed = () => {
+    if (this.at0 !== undefined) this.emit()
+  }
 
   // Loads the stream at at0; called again by reload().
   private async start(caps: Probe) {
@@ -486,6 +510,7 @@ export class Engine {
     const old = this.h
     this.h = null // no position reports while the media detaches
     old?.destroy()
+    this.playEmpty()
     this.start(caps).catch((e) => this.set({ err: toAppError(e) }))
   }
 

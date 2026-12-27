@@ -361,7 +361,8 @@ At most 500 per gateway; one closed for 30 days goes at start and then daily.
   `screen`, `tv`, …) and `generated/` (tygo output).
 
 - Gateways → Open → library / series / episodes → hls.js player over the tunnel (custom
-  loader), subtitles, resume via Jellyfin UserData. Every Jellyfin request the client makes
+  loader), subtitles, resume via Jellyfin UserData (left in the last 10 % = watched,
+  `playState` in `items.ts`: a UserData write skips Jellyfin's own rule). Every Jellyfin request the client makes
   is a path builder in `features/library/jellyfin.ts`, mirroring the gateway allowlist
   (`scripts/check-jellyfin-paths.sh` fails on a Jellyfin path elsewhere); the HLS stream
   URL is the one PlaybackInfo returns (`TranscodingUrl`). The OS media controls (lock

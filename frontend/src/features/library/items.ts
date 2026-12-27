@@ -27,6 +27,7 @@ export type Item = {
     PlaybackPositionTicks?: number
     Played?: boolean
     IsFavorite?: boolean
+    LastPlayedDate?: string // ISO date
   }
   MediaSources?: {
     Id?: string
@@ -55,22 +56,35 @@ type Stream = {
   IsTextSubtitleStream?: boolean
 }
 
-/** The series page's primary button: the in-progress episode, else
- * the first unwatched one, else the first one (specials last both times).
+/** The series page's primary button: the last played episode while it is in
+ * progress, else the next unwatched one after it. Without either: the
+ * in-progress episode, else the first unwatched one, else the first one
+ * (specials last each time).
  * From the episodes' user data, not NextUp: the page loads them anyway, and
  * NextUp is empty for a series watched to the end. */
 export function upNext(episodes: Item[]) {
-  const started = episodes.find(
-    (e) => !e.UserData?.Played && (e.UserData?.PlaybackPositionTicks ?? 0) > 0,
-  )
+  const last = lastPlayed(episodes)
+  if (last && inProgress(last)) return last
+  const regular = (e: Item) => e.ParentIndexNumber !== 0
   const unwatched = episodes.filter((e) => !e.UserData?.Played)
+  const after = last ? episodes.slice(episodes.indexOf(last) + 1) : []
   return (
-    started ??
-    unwatched.find((e) => e.ParentIndexNumber !== 0) ??
+    after.find((e) => regular(e) && !e.UserData?.Played) ??
+    episodes.find(inProgress) ??
+    unwatched.find(regular) ??
     unwatched[0] ??
-    episodes.find((e) => e.ParentIndexNumber !== 0) ??
+    episodes.find(regular) ??
     episodes[0]
   )
+}
+
+/** The watched or in-progress episode with the newest LastPlayedDate (one
+ * marked unwatched keeps its date). */
+function lastPlayed(episodes: Item[]): Item | undefined {
+  const at = (e: Item) => Date.parse(e.UserData?.LastPlayedDate ?? '')
+  return episodes
+    .filter((e) => (e.UserData?.Played || inProgress(e)) && at(e))
+    .sort((a, b) => at(b) - at(a))[0]
 }
 
 /** A tile opens the player, not a page: an episode (its Play on… is on the
@@ -189,6 +203,16 @@ export const timeLeft = (i: Item) =>
 
 /** Started and not watched to the end. */
 export const inProgress = (i: Item) => !i.UserData?.Played && position(i) > 0
+
+export const WATCHED = { Played: true, PlaybackPositionTicks: 0 }
+
+/** What leaving at `t` of `duration` seconds saves: watched in the last 10 %
+ * (the credits; Jellyfin's own default, which a UserData write skips), else
+ * the position in whole seconds, in progress (again). */
+export const playState = (t: number, duration: number) =>
+  t >= duration * 0.9
+    ? WATCHED
+    : { Played: false, PlaybackPositionTicks: Math.floor(t) * TICKS_PER_SECOND }
 
 /** An episode row's state: 'Watched', the time left once started, else ''. */
 export const progress = (i: Item) =>

@@ -12,6 +12,7 @@ import {
   playable,
   playLabel,
   playsAtOnce,
+  playState,
   playTarget,
   progress,
   rangeHeader,
@@ -166,6 +167,45 @@ test('upNext: in progress, else first unwatched (specials last), else first', ()
   assert.equal(upNext([sp, a]).Id, 'sp')
   assert.equal(upNext([a]).Id, 'a')
   assert.equal(upNext([ep('sw', 0, { Played: true }), a]).Id, 'a')
+})
+
+test('upNext: follows the last played episode, also when started mid-series (#1185)', () => {
+  const ep = (n: number, day?: number, ud?: Item['UserData']) =>
+    ({
+      Id: `e${n}`,
+      Name: '',
+      Type: 'Episode',
+      ParentIndexNumber: 1,
+      UserData: day
+        ? { ...ud, LastPlayedDate: `2026-12-0${day}T20:00:00Z` }
+        : ud,
+    }) as Item
+  const watched = { Played: true }
+  const started = { PlaybackPositionTicks: 5 }
+  const id = (...e: Item[]) => upNext(e).Id
+  assert.equal(id(ep(1), ep(2, 1, watched), ep(3, 2, watched), ep(4)), 'e4')
+  // An episode left in progress earlier doesn't hold it back.
+  assert.equal(id(ep(1), ep(2, 1, started), ep(3, 2, watched), ep(4)), 'e4')
+  assert.equal(id(ep(1, 1, started), ep(2), ep(3, 2, started), ep(4)), 'e3')
+  // A watched one after it is skipped; nothing left after it: the first unwatched.
+  assert.equal(id(ep(1, 2, watched), ep(2, 1, watched), ep(3)), 'e3')
+  assert.equal(id(ep(1), ep(2, 1, watched)), 'e1')
+  // Marked unwatched: its date stays, it is not the last played.
+  assert.equal(id(ep(1, 1, watched), ep(2), ep(3, 2, { Played: false })), 'e2')
+})
+
+test('playState: the position, in progress; watched in the last 10 % (#1185)', () => {
+  const at = (s: number) => ({
+    Played: false,
+    PlaybackPositionTicks: s * TICKS_PER_SECOND,
+  })
+  const watched = { Played: true, PlaybackPositionTicks: 0 }
+  assert.deepEqual(playState(1187, 1320), at(1187)) // 22 min: the last 2:12
+  assert.deepEqual(playState(1187.9, 1320), at(1187))
+  assert.deepEqual(playState(1188, 1320), watched)
+  assert.deepEqual(playState(9.1, 10.02), watched) // not rounded down first
+  assert.deepEqual(playState(1320, 1320), watched)
+  assert.deepEqual(playState(5, NaN), at(5)) // no duration yet
 })
 
 test('playable / playsAtOnce: what a tile opens', () => {

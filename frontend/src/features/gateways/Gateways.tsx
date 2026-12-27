@@ -100,15 +100,17 @@ export function Gateways() {
         </Dialog>
       )}
       {!gateways && !err && (
-        <ul className="cards" role="status" aria-label={t('gateways.loading')}>
-          {[0, 1].map((n) => (
-            <li key={n} className="card">
-              <div className="ph ph-h2" />
-              <div className="ph ph-line short" />
-              <div className="ph ph-btn" />
-            </li>
-          ))}
-        </ul>
+        <div role="status" aria-label={t('gateways.loading')}>
+          <ul className="cards">
+            {[0, 1].map((n) => (
+              <li key={n} className="card">
+                <div className="ph ph-h2" />
+                <div className="ph ph-line short" />
+                <div className="ph ph-btn" />
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {gateways?.length === 0 && (
         <State

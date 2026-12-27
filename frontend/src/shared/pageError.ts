@@ -38,16 +38,24 @@ export type PageError = {
   error?: unknown
 }
 
+/** A script from another origin without CORS threw (on the webOS TV: the browser's own,
+ * on every page change): the browser keeps everything but this text. Never our bundle,
+ * whose scripts are same-origin. */
+export const detailsHidden = (e: PageError) =>
+  e.message === 'Script error.' &&
+  !e.filename &&
+  !e.lineno &&
+  !stackHead(e.error)
+
 /** The line of a window `error` event. */
 export function errorLine(e: PageError): string {
+  if (detailsHidden(e))
+    return 'error: Script error. (details hidden by the browser)'
   const where =
     e.filename || e.lineno
       ? ` at ${noQuery(e.filename || '?')}:${e.lineno ?? 0}:${e.colno ?? 0}`
       : ''
   const stack = stackHead(e.error)
-  // A script from another origin without CORS: the browser keeps everything but this text.
-  if (e.message === 'Script error.' && !where && !stack)
-    return 'error: Script error. (details hidden by the browser)'
   return `error: ${e.message}${where}${stack && ` · ${stack}`}`
 }
 

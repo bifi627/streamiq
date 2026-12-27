@@ -60,7 +60,7 @@ export type Refs = {
   qBtn: RefObject<HTMLButtonElement | null>
   timer: RefObject<number>
   back: RefObject<() => void>
-  engine: RefObject<Pick<Engine, 'seek' | 'seekBy'> | null>
+  engine: RefObject<Pick<Engine, 'seek' | 'seekBy' | 'hold'> | null>
   /** The bar can't hide: autoplay is blocked, or a notice shows. */
   held: RefObject<boolean>
 }
@@ -100,7 +100,12 @@ export function makeUi(
       setPage(null)
       r.qBtn.current?.focus({ preventScroll: true })
     },
-    toggle: () => r.video.current && toggle(r.video.current),
+    toggle() {
+      const v = r.video.current
+      if (!v) return
+      r.engine.current?.hold(!v.paused)
+      toggle(v)
+    },
     mute: () => r.video.current && mute(r.video.current),
     seek: (d: number) =>
       r.engine.current && setTime(r.engine.current.seekBy(d)),

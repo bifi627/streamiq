@@ -317,13 +317,15 @@ function FolderTile({
 
 function GridPlaceholder() {
   return (
-    <ul className="photo-grid" role="status" aria-label={t('library.loading')}>
-      {[0, 1, 2, 3, 4, 5].map((n) => (
-        <li key={n}>
-          <span className="photo-box ph" />
-        </li>
-      ))}
-    </ul>
+    <div role="status" aria-label={t('library.loading')}>
+      <ul className="photo-grid">
+        {[0, 1, 2, 3, 4, 5].map((n) => (
+          <li key={n}>
+            <span className="photo-box ph" />
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

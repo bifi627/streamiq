@@ -1,5 +1,5 @@
 // Two users of one household over the real tunnel: B joins over the API
-// (the invite UI is households.spec.ts), each plays (and marks unwatched) as their own Jellyfin viewer,
+// (the invite UI is households.spec.ts), each plays (and marks watched / unwatched) as their own Jellyfin viewer,
 // and switching accounts in one tab reloads, so no open tunnel carries
 // the old user into the new one (App.tsx).
 import type { Page } from '@playwright/test'
@@ -57,15 +57,20 @@ test(
     await connect(a)
     await connect(b)
     const jf = (p: string) => jellyfinAdminGet(envVar('E2E_JELLYFIN_URL'), p)
-    const position = async (u: typeof A) => {
+    const userData = async (u: typeof A) => {
       const users: { Name: string; Id: string }[] = await jf('/Users')
       const viewer = users.find((x) => x.Name === `streamiq-${u.userId}`)
-      if (!viewer) return -1
+      if (!viewer) return undefined
       const items = await jf(
         `/Items?userId=${viewer.Id}&recursive=true&includeItemTypes=Movie`,
       )
-      return items.Items[0].UserData.PlaybackPositionTicks / 1e7
+      return items.Items[0].UserData as {
+        PlaybackPositionTicks: number
+        Played: boolean
+      }
     }
+    const position = async (u: typeof A) =>
+      ((await userData(u))?.PlaybackPositionTicks ?? -1e7) / 1e7
 
     await test.step('A and B play to different positions: one Jellyfin viewer each (#195)', async () => {
       await playTo(a, 5)
@@ -146,6 +151,17 @@ test(
         .click()
       await expect(a.locator('.spot')).toHaveCount(0)
       await expect.poll(() => position(B)).toBe(0)
+      expect(await position(A)).toBeGreaterThanOrEqual(5)
+    })
+
+    await test.step("B's Mark as watched leaves A's progress as it is (#1186)", async () => {
+      await a.getByRole('button', { name: /Movies/ }).click()
+      await a.getByRole('button', { name: /streamiq e2e clip/ }).click()
+      await a.getByRole('button', { name: 'Mark as watched' }).click()
+      await expect
+        .poll(async () => (await userData(B))?.Played, { timeout: 10_000 })
+        .toBe(true)
+      expect((await userData(A))?.Played).toBe(false)
       expect(await position(A)).toBeGreaterThanOrEqual(5)
     })
 

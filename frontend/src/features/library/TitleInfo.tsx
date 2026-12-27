@@ -1,4 +1,4 @@
-// The title's info column: the heart, Mark as unwatched (not while playing: the
+// The title's info column: the heart, Mark as watched / unwatched (not while playing: the
 // player would save the position again), the tags, the facts line, the overview
 // and genres (phone: behind More), then `children` (Play on…).
 import { useState, type ReactNode } from 'react'
@@ -6,7 +6,7 @@ import { useTunnelQuery } from './art'
 import { Favorite } from './Favorite'
 import { titleInfo, type Item } from './items'
 import { Tags } from './TagChips'
-import { Unwatch } from './Unwatch'
+import { WatchMarks } from './WatchMarks'
 import { itemViews, viewCount, type View } from './views'
 import { t } from '../../shared/i18n'
 
@@ -34,7 +34,7 @@ export function TitleInfo({
     <div className="title-info">
       <div className="title-actions">
         <Favorite item={item} />
-        <Unwatch item={item} hidden={playing} />
+        <WatchMarks item={item} hidden={playing} />
         <Tags item={item} />
       </div>
       {info && <p className="muted">{info}</p>}

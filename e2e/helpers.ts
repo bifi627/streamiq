@@ -346,6 +346,37 @@ export const videoTime = (p: Page) =>
     .locator('video')
     .evaluate((v: HTMLVideoElement) => (v.readyState >= 2 ? v.currentTime : -1))
 
+/** Holds p's tunnel requests whose path matches, from its next load on; the
+ * returned function sends the held ones and holds `next` instead (or nothing). */
+export async function holdRequests(p: Page, path: RegExp) {
+  await p.addInitScript((first) => {
+    const w = window as unknown as { hold: (next: string) => void }
+    let match = first
+    let held: (() => void)[] = []
+    w.hold = (next) => {
+      match = next
+      held.forEach((send) => send())
+      held = []
+    }
+    const create = RTCPeerConnection.prototype.createDataChannel
+    RTCPeerConnection.prototype.createDataChannel = function (label, o) {
+      const dc = create.call(this, label, o)
+      const send = dc.send.bind(dc) as (data: string) => void
+      dc.send = (data: unknown) => {
+        if (match && new RegExp(match).test(label))
+          held.push(() => send(data as string))
+        else send(data as string)
+      }
+      return dc
+    }
+  }, path.source)
+  return (next?: RegExp) =>
+    p.evaluate(
+      (n) => (window as unknown as { hold: (next: string) => void }).hold(n),
+      next?.source ?? '',
+    )
+}
+
 /** Plays p's video to its last half second, so it ends. */
 export const toEnd = (p: Page) =>
   p

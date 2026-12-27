@@ -99,6 +99,7 @@ export function Player({
     <div>
       <Controls
         video={video}
+        engine={engine}
         duration={(item?.RunTimeTicks ?? 0) / TICKS_PER_SECOND}
         start={view.start}
         blocked={view.blocked}

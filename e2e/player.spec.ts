@@ -1,6 +1,6 @@
 // The player, on a paired browser with its own gateway (fixtures.ts
 // `paired`): the privacy badge (+ inline fullscreen's title), the profile line, the deep link (inline + the old /play/) + Back key,
-// the bar's controls, the clock while a resume loads, the OS media controls, volume, quality, a dropped tunnel (+ one that says connected but opens no channel), compatible mode (+ the transcode report), Auto on a slow link, the
+// the bar's controls, the clock and ±10 s while a resume loads, the OS media controls, volume, quality, a dropped tunnel (+ one that says connected but opens no channel), compatible mode (+ the transcode report), Auto on a slow link, the
 // speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode (+ its countdown card at the end), Report a problem (+ the previous run after a reload, the error screen's Send report), the back buffer, a seek back outside it, TV mode's forward budget, the transmux worker, the polls and bar writes a hidden bar pauses, and no diagnostics work while it is off. Per-device settings
 // are arranged in localStorage before the app loads (their toggles on /settings/playback are
 // shell.spec's). Movies → clip → Play and the Resume spot are smoke.spec's;
@@ -12,6 +12,7 @@ import {
   bursts,
   countBursts,
   exitInline,
+  holdRequests,
   keepPcs,
   openDock,
   openGateway,
@@ -565,6 +566,49 @@ test('clock while a resume loads (#1165): the saved position from its first text
   )
   expect(clocks[0]).toMatch(/^0:12 \/ 0:30 · 12 · loading$/)
   expect(clocks.filter((c) => c.startsWith('0:00'))).toEqual([])
+})
+
+test('±10 s while a resume loads (#1200): from the saved position, before and after hls.js attached; clock and playback land there @player', async ({
+  paired,
+}) => {
+  const { page } = paired
+  await keepPcs(page)
+  await page.reload()
+  await openLibrary(page)
+  await page.getByRole('button', { name: /Movies/ }).click()
+  await page.getByRole('button', { name: CLIP }).click()
+  await expect(page).toHaveURL(/\/i\/[^/?]+$/)
+  const id = must(page.url().match(/\/i\/([^/?]+)$/), 'item id')[1]
+  const saved = await viaTunnel(page, `/UserItems/${id}/UserData`, {
+    PlaybackPositionTicks: 12.7 * 10_000_000,
+  })
+  expect(saved.status).toBe(200)
+  const SEGMENTS = /\/hls1\//
+  const release = await holdRequests(page, /\/PlaybackInfo/)
+  const clock = page.locator('.player .time')
+  await page.goto(`${page.url()}?play=${id}`)
+  await expect(clock).toHaveText('0:12 / 0:30')
+  await page.keyboard.press('ArrowRight')
+  await expect(clock).toHaveText('0:22 / 0:30')
+  await release(SEGMENTS)
+  // hls.js is attached and waits for its first segment.
+  await expect
+    .poll(() =>
+      page.locator('video').evaluate((v: HTMLVideoElement) => v.networkState),
+    )
+    .toBe(2)
+  await page.waitForTimeout(1000)
+  await page.keyboard.press('ArrowLeft')
+  await expect(clock).toHaveText('0:12 / 0:30')
+  await page.getByRole('button', { name: 'Back 10 seconds' }).click()
+  await expect(clock).toHaveText('0:02 / 0:30')
+  expect(await videoTime(page)).toBe(-1) // still loading
+  await release()
+  await expect
+    .poll(() => videoTime(page), { timeout: 30_000 })
+    .toBeGreaterThan(2.5)
+  expect(await videoTime(page)).toBeLessThan(8)
+  await expect(clock).toHaveText(/^0:0[2-9] /)
 })
 
 test('compatible mode (#113, #792, #809): an H.264 + AAC file still remuxes; the gateway keeps the profile, the transcode report uses it @player', async ({

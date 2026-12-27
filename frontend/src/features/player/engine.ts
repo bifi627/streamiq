@@ -26,9 +26,10 @@ import type { ScreenCommand, ScreenState } from '../gateways/api'
 import { TUNNEL_ORIGIN } from './loader'
 import * as jf from '../library/jellyfin'
 import { playback } from '../library/art'
-import { newHls } from './hls'
+import { moveStart, newHls } from './hls'
 import { watchResume } from '../library/resume'
 import { subtitleTrack } from './subtitles'
+import { seekTarget } from './bar'
 import type { Link } from './quality'
 import { autoLine, qualityLine, transcodeParams, urlAudio } from './stream'
 import { closable, startAudio } from './timing'
@@ -125,8 +126,9 @@ export class Engine {
   private playing: number | null = null // the audio stream the URL asks for
   private runTicks = 0
   private held = false // paused: start() doesn't play
-  private seekTo?: number // a phone's seek while nothing is attached
-  private at0 = 0 // where the current load starts, seconds
+  private at0?: number // where the current load starts, seconds; unset until known
+  private early = 0 // ±10 s pressed before that, seconds
+  private framed = false // the load showed a frame: the element's time counts
   private loads = 0 // only the latest start() attaches (quick quality switches)
 
   private readonly tunnel: () => RTCPeerConnection // the current one: it can be replaced
@@ -179,6 +181,7 @@ export class Engine {
         (e) => [e, this.emit] as [string, () => void],
       ),
       ['play', this.onPlay],
+      ['loadeddata', () => (this.framed = !!this.h)],
     ]
     on.forEach(([e, f]) => v.addEventListener(e, f))
     return () => {
@@ -222,15 +225,15 @@ export class Engine {
     deviceProfile(caps, false, this.compatible) // throws without H.264, before anything loads
     const fresh = await tunnelJson<Item>(this.tunnel(), jf.item(this.itemId))
     if (this.gone || n !== this.inits) return
-    const start =
-      (this.startTicks ?? fresh.UserData?.PlaybackPositionTicks ?? 0) /
-      TICKS_PER_SECOND
+    const saved = this.startTicks ?? fresh.UserData?.PlaybackPositionTicks ?? 0
+    this.runTicks = fresh.RunTimeTicks ?? 0
+    this.at0 = this.target(this.at0 ?? saved / TICKS_PER_SECOND, this.early)
+    this.early = 0
     this.set({
       item: fresh,
-      start,
+      start: this.at0,
       subs: subtitleTracks(fresh.MediaStreams, this.debug),
     })
-    this.runTicks = fresh.RunTimeTicks ?? 0
     const ms = fresh.MediaSources?.[0]
     this.bitrate =
       ms?.Bitrate ??
@@ -252,13 +255,36 @@ export class Engine {
       ms?.Id,
     ))
     this.ready = true
-    await this.start(start, caps)
+    await this.start(caps)
   }
 
-  // Media loaded: else (starting, reloading) the element says 0 / paused.
+  // Media loaded: else (starting, reloading) the element says paused.
   private live = () => !!this.h && this.v.readyState > 0
-  private now = () =>
-    this.live() ? this.v.currentTime : (this.seekTo ?? this.at0)
+  private now = () => (this.framed ? this.v.currentTime : (this.at0 ?? 0))
+
+  private target = (from: number, by: number) =>
+    seekTarget(
+      from,
+      by,
+      this.runTicks / TICKS_PER_SECOND || this.v.duration || Infinity,
+    )
+
+  /** Seeks to t seconds; before the load's first frame, moves where it starts.
+   * Returns the clock's time, unset while View.start is it. */
+  seek = (t: number) => {
+    const { h, v } = this
+    if (this.framed) return (v.currentTime = t)
+    this.at0 = t
+    if (this.ready) this.set({ start: t })
+    if (h && v.readyState) v.currentTime = t
+    else if (h) moveStart(h, t)
+  }
+
+  /** ±10 s: from the playhead, or from where the load starts. */
+  seekBy = (d: number) => {
+    if (this.at0 !== undefined) return this.seek(this.target(this.now(), d))
+    this.early += d // init() adds it to the saved position
+  }
 
   private emit = () =>
     this.onState()?.({
@@ -270,10 +296,9 @@ export class Engine {
       subtitle: this.sub,
     })
 
-  // Loads the stream at `at` seconds; called again by reload().
-  private async start(at: number, caps: Probe) {
+  // Loads the stream at at0; called again by reload().
+  private async start(caps: Probe) {
     const load = ++this.loads
-    this.at0 = at
     const q = this.q
     const mbps = await (q === 'Auto'
       ? this.speed()?.auto(3000)
@@ -335,13 +360,12 @@ export class Engine {
         'playback',
         t('player.noStream', { code: info.ErrorCode ?? 'no TranscodingUrl' }),
       )
-    this.attach(load, at, src, { url, raw, limited: !!max, cap })
+    this.attach(load, src, { url, raw, limited: !!max, cap })
   }
 
   // Plays the load's TranscodingUrl: final params, the picker's state, hls.js.
   private attach(
     load: number,
-    at: number,
     src: PlayInfo,
     o: { url: string; raw: boolean; limited: boolean; cap?: number },
   ) {
@@ -377,7 +401,7 @@ export class Engine {
     })
     const forced = load <= failLoads() // debug: ?fail=<n>
     this.h = newHls(this.tunnel(), this.v, {
-      startPosition: this.seekTo ?? at,
+      startPosition: this.at0 ?? 0,
       // Stream copy, or a transcode after a fallback (may escalate or fail).
       watch:
         d.videoCopy ||
@@ -387,7 +411,6 @@ export class Engine {
       forced,
       failed: this.failure(o.raw, d.codecs),
     })
-    this.seekTo = undefined
     this.h.attachMedia(this.v)
     this.h.loadSource(`${TUNNEL_ORIGIN}${path}?${params}`)
     // Autoplay is blocked without a user gesture (deep link / reload): the
@@ -442,8 +465,9 @@ export class Engine {
   // quality or audio track. Keeps the other choices.
   private reload(why: string, less: Partial<Copy> = {}) {
     const caps = this.caps
-    if (!caps) return // still starting: the first load picks it up
-    const t = this.now()
+    if (!caps || !this.ready) return // still starting: the first load picks it up
+    const t = (this.at0 = this.now())
+    this.framed = false
     if (this.live()) this.held = this.v.paused // else keep: a reload in flight paused it
     event(`${why} @${t.toFixed(1)}`)
     this.set({ err: null }) // a new load: e.g. Raw failed, another quality picked
@@ -452,7 +476,7 @@ export class Engine {
     const old = this.h
     this.h = null // no position reports while the media detaches
     old?.destroy()
-    this.start(t, caps).catch((e) => this.set({ err: toAppError(e) }))
+    this.start(caps).catch((e) => this.set({ err: toAppError(e) }))
   }
 
   pickQuality(next: Quality) {
@@ -483,8 +507,7 @@ export class Engine {
       this.held = false
       v.play().catch(this.refused)
     } else if (c.type === 'seek') {
-      if (this.h) v.currentTime = c.ticks / TICKS_PER_SECOND
-      else this.seekTo = c.ticks / TICKS_PER_SECOND // start() picks it up
+      this.seek(c.ticks / TICKS_PER_SECOND)
     } else if (c.type === 'tracks') {
       if (c.audio !== undefined) {
         this.set({ audio: String(c.audio) })

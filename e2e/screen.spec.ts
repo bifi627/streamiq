@@ -1,6 +1,6 @@
 // Screen mode, on a paired browser with its own gateway
 // (fixtures.ts `paired`): the entry, Play on…, the phone remote's commands, two
-// phones, few state posts, a dropped tunnel, jump scares (marks, hint, list), the remote button, the next-episode countdown (+ its mirror on the phone), closing, the D-pad after Leave. TV = the fixture's page; phones = more tabs of the same
+// phones, a seek while the TV loads, few state posts, a dropped tunnel, jump scares (marks, hint, list), the remote button, the next-episode countdown (+ its mirror on the phone), closing, the D-pad after Leave. TV = the fixture's page; phones = more tabs of the same
 // paired browser (each its own tunnel session); German: the waiting screen, the
 // TV's player bar and the remote read German. Refusals, another user's screen
 // and the relay between sessions are Go tests (screen/screen_test.go,
@@ -10,6 +10,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import {
   appUrl,
+  holdRequests,
   keepPcs,
   openGateway,
   openLibrary,
@@ -219,6 +220,31 @@ test('remote commands (#181): play / pause, audio, subtitles, position, ±10 s, 
   await button('Stop').click()
   await expect(tv.getByRole('heading', { name: /^Screen: / })).toBeVisible()
   await expect(phone.getByText('Nothing playing.')).toBeVisible()
+})
+
+test("a phone's seek while the TV loads (#1200): on the TV's clock at once, and playback starts there @player", async ({
+  paired,
+}) => {
+  const { page: tv } = paired
+  const release = await holdRequests(tv, /\/PlaybackInfo/)
+  const name = await useAsScreen(tv)
+  const phone = await phoneAt(tv)
+  await playOn(phone).selectOption({ label: name })
+  const clock = tv.locator('.player .time')
+  await expect(clock).toHaveText('0:00 / 0:30')
+  await phone.getByLabel('Position').fill('20')
+  await expect(clock).toHaveText('0:20 / 0:30')
+  expect(await videoTime(tv)).toBe(-1) // still loading
+  await release(/\/hls1\//)
+  await tv.waitForTimeout(1000) // hls.js attached, waiting for a segment
+  await phone.getByLabel('Position').fill('10')
+  await expect(clock).toHaveText('0:10 / 0:30')
+  expect(await videoTime(tv)).toBe(-1)
+  await release()
+  await expect
+    .poll(() => videoTime(tv), { timeout: 30_000 })
+    .toBeGreaterThan(9.5)
+  expect(await videoTime(tv)).toBeLessThan(16)
 })
 
 test('steady playback posts its state at most twice in 15 s (#1073), the remote still moves every second @player', async ({

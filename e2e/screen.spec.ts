@@ -1,6 +1,6 @@
 // Screen mode, on a paired browser with its own gateway
 // (fixtures.ts `paired`): the entry, Play on…, the phone remote's commands, two
-// phones, starting + a seek + a pause while the TV loads, the TV's pause icon, few state posts, a dropped tunnel, jump scares (marks, hint, list), the remote button, the next-episode countdown (+ its mirror on the phone), closing, the D-pad after Leave. TV = the fixture's page; phones = more tabs of the same
+// phones, starting + a seek + a pause (phone's, TV's) while the TV loads, the TV's pause icon, few state posts, a dropped tunnel, jump scares (marks, hint, list), the remote button, the next-episode countdown (+ its mirror on the phone), closing, the D-pad after Leave. TV = the fixture's page; phones = more tabs of the same
 // paired browser (each its own tunnel session); German: the waiting screen, the
 // TV's player bar and the remote read German. Refusals, another user's screen
 // and the relay between sessions are Go tests (screen/screen_test.go,
@@ -291,6 +291,35 @@ test('a phone pauses while the TV loads (#1161): the TV shows the pause icon, no
   await release()
   await expect(pauseIcon(tv)).toBeVisible({ timeout: 30_000 })
   await expect(tv.getByText('Press play to start')).toHaveCount(0)
+})
+
+test('a pause on the TV while it loads (#1210): the phone shows it, a reload keeps it @player', async ({
+  paired,
+}) => {
+  const { page: tv } = paired
+  const { held, release } = await holdRequests(tv, /\/hls1\//)
+  const name = await useAsScreen(tv)
+  const phone = await phoneAt(tv)
+  await playOn(phone).selectOption({ label: name })
+  await held()
+  await expect.poll(() => paused(tv)).toBe(false)
+  await tv.keyboard.press('k')
+  await expect.poll(() => paused(tv)).toBe(true)
+  await expect(
+    phone.getByRole('button', { name: 'Play', exact: true }),
+  ).toBeVisible()
+  expect(await videoTime(tv)).toBe(-1) // still loading
+  const audio = phone.getByLabel('Audio')
+  await audio.selectOption(
+    must(
+      await audio.locator('option:not(:checked)').first().getAttribute('value'),
+      'other audio option value',
+    ),
+  )
+  await expect(tv.getByText(/audio: switch to stream/)).toBeVisible()
+  await release()
+  await expect(pauseIcon(tv)).toBeVisible({ timeout: 30_000 })
+  expect(await paused(tv)).toBe(true)
 })
 
 test('steady playback posts its state at most twice in 15 s (#1073), the remote still moves every second @player', async ({

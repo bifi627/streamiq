@@ -5,7 +5,7 @@
 // Some devices (webOS TV, Chrome 87) drop stream-copied video after a seek or
 // resume, which is what the stuck-video fallback catches.
 // Screen mode: `remote` feeds it a phone's pause/resume/seek/tracks commands;
-// play/stop are the screen's. A phone's pause holds through startup and reloads.
+// play/stop are the screen's. A pause holds through startup and reloads.
 import Hls from 'hls.js'
 import { queryClient } from '../../shared/query'
 import { AppError, toAppError } from '../../shared/errors'
@@ -293,6 +293,11 @@ export class Engine {
   seekBy = (d: number) => {
     if (this.at0 !== undefined) return this.seek(this.target(this.now(), d))
     this.early += d // init() adds it to the saved position
+  }
+
+  /** The TV's own pause or play: the element forgets it when a load attaches. */
+  hold = (paused: boolean) => {
+    this.held = paused
   }
 
   private emit = () =>

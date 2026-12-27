@@ -249,7 +249,8 @@ was on and its sheet open; JS heap and device memory read at send time, where Ch
 tells them, the heap figure cached up to 20 minutes; the report's time as ISO with the UTC
 offset; a totals line: page uptime, the age and request/failure counts of the tunnel it is
 sent over), the playback (`diag.playback`, set by the engine), then the samples (frames since
-the sample before), events and requests (with bytes; a screen's state posts one line per run),
+the sample before), events (hls.js's buffered segments and removals; media the browser evicted
+by itself is named on the line of the segment that pushed it out) and requests (with bytes; a screen's state posts one line per run),
 query strings
 and emails scrubbed, the oldest lines cut to fit the 64 KiB request body. The player's
 settings menu sends it ("Report a problem", `useReport.ts`), /diagnostics sends its own
@@ -367,7 +368,9 @@ At most 500 per gateway; one closed for 30 days goes at start and then daily.
   (`scripts/check-jellyfin-paths.sh` fails on a Jellyfin path elsewhere); the HLS stream
   URL is the one PlaybackInfo returns (`TranscodingUrl`). The OS media controls (lock
   screen, media keys) get the title and a `blob:` artwork URL from the art cache, since the
-  OS can't fetch over the tunnel (`features/player/mediaSession.ts`).
+  OS can't fetch over the tunnel (`features/player/mediaSession.ts`). A seek back that leaves
+  the buffer drops what is buffered ahead, so segments always join in order
+  (`features/player/seekback.ts`).
 - A network change (Wi-Fi ↔ cellular) kills a tunnel unless another candidate pair it already
   knows still works (`docs/protocol.md`, "Which path a tunnel uses"): there is no ICE restart. The library
   layout's hold on its shared tunnel (`features/pairing/hold.ts`) replaces it when it is
@@ -420,7 +423,8 @@ At most 500 per gateway; one closed for 30 days goes at start and then daily.
 - Per-device **TV mode** (`shared/settings.ts`, `html.tv`); the user agent sets only its
   first-visit default (`features/tv/tv.ts`: known TV → on, Android box → ask once, #309). Its routes
   are an allowlist (`features/tv/tvRoute.ts`): any other route, unknown ones included, renders the
-  handoff page (the URL to open on a phone or PC) and drops out of the nav. D-pad = arrow keys:
+  handoff page (the URL to open on a phone or PC) and drops out of the nav. It also halves the
+  player's forward buffer (`features/player/buffer.ts`). D-pad = arrow keys:
   `onKeyDown={arrowFocus}` (`frontend/src/shared/focus.ts`) on a container.
 - Library home (`features/library/LibraryHome.tsx` + `Home.tsx`): a search field the title row's
   Search button opens (`?q=`, the current gateway's movies, series and episodes via

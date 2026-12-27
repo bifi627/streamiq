@@ -54,8 +54,8 @@ credential); **pairing** = a client becoming trusted by one gateway (client key,
 approved on the local gateway page). **join code** = the short-lived code (8 letters, 10 min) a signed-in
 user in no household shows (text + QR), for an admin to add that account to the admin's
 household: a TV's way in without typing an invite link (#1055). **screen** = a TV in screen mode, remote-controlled by a
-phone ("Play on…") through the same gateway; **TV mode** = the web app's layout for TV browsers,
-not the same thing. **photo** = a still image in a Jellyfin photo library ("Home videos &
+phone ("Play on…") through the same gateway; **TV mode** = the web app's layout for TV browsers
+(plus half the player's forward buffer), not the same thing. **photo** = a still image in a Jellyfin photo library ("Home videos &
 photos", `homevideos`), shown on the Photos tab; "image" stays artwork/posters.
 **problem report** = the last 5 minutes of one browser's playback samples, events and tunnel
 requests (or the /diagnostics report), led by an identity block, sent by hand to a gateway

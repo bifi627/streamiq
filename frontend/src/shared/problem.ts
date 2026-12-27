@@ -32,7 +32,7 @@ export type Sample = {
 export const lag = (lateMs: number, hidden: boolean) =>
   hidden ? 0 : Math.max(0, Math.round(lateMs))
 
-type Ranges = {
+export type Ranges = {
   length: number
   start: (i: number) => number
   end: (i: number) => number

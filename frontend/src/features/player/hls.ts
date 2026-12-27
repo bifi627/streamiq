@@ -10,11 +10,13 @@ import Hls from 'hls.js'
 import workerPath from 'hls.js/dist/hls.worker.js?url'
 import { changed, diag, event } from '../../shared/diag'
 import { ranges } from '../../shared/problem'
-import { BUFFER } from './buffer'
+import { tvOn } from '../../shared/settings'
+import { bufferFor } from './buffer'
 import { tunnelLoader } from './loader'
 import type { Failure } from './profile'
 import { covers, STUCK_APPENDS } from '../library/items'
-import { buffered, everyRange, removals, warnings } from './hlslog'
+import { buffered, everyRange, evictions, removals, warnings } from './hlslog'
+import { dropOnSeekBack } from './seekback'
 
 export function newHls(
   pc: RTCPeerConnection,
@@ -33,13 +35,15 @@ export function newHls(
     startPosition: o.startPosition,
     workerPath,
     debug: log,
-    ...BUFFER,
+    ...bufferFor(tvOn()),
   })
   // The logger is taken in the constructor. A truthy debug later would let a
   // listener's exception escape into hls.js (no internalException error, a
   // stalled SourceBuffer queue) and turn on the worker's console logs.
   h.config.debug = false
+  event(`hls forward budget: ${h.config.maxBufferSize / 1e6} MB`)
   const rangesNow = bufferEvents(h, rm, log.flush)
+  dropOnSeekBack(h, v, rm.seekBack)
   h.on(Hls.Events.ERROR, (_e, e) => {
     // A worker that failed to load raises a bare Event: no message to show.
     const why =
@@ -134,12 +138,20 @@ function bufferEvents(
   flushWarnings: () => void,
 ) {
   const sbs: Record<string, { buffered: TimeRanges }> = {}
+  const ev = evictions()
   h.on(Hls.Events.BUFFER_CREATED, (_e, d) =>
     Object.entries(d.tracks).forEach(([k, t]) => t && (sbs[k] = t.buffer)),
   )
   h.on(Hls.Events.BACK_BUFFER_REACHED, (_e, d) => rm.backBuffer(d.bufferEnd))
-  h.on(Hls.Events.BUFFER_FLUSHED, (_e, d) => event(rm.flushed(d)))
-  h.on(Hls.Events.FRAG_BUFFERED, (_e, d) => event(buffered(d.frag)))
+  h.on(Hls.Events.BUFFER_FLUSHED, (_e, d) => {
+    event(rm.flushed(d))
+    if (!d.error) ev.removed(d.type, sbs[d.type].buffered)
+  })
+  h.on(Hls.Events.BUFFER_APPENDED, (_e, d) => {
+    const now = d.timeRanges[d.type]
+    if (now) ev.appended(d.type, now)
+  })
+  h.on(Hls.Events.FRAG_BUFFERED, (_e, d) => event(buffered(d.frag) + ev.take()))
   h.on(Hls.Events.DESTROYING, flushWarnings)
   return () => everyRange(sbs)
 }

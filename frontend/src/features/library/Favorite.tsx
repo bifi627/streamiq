@@ -20,15 +20,16 @@ function Heart({ item }: { item: Item }) {
   const qc = useQueryClient()
   const saved = !!item.UserData?.IsFavorite
   const [on, setOn] = useState(saved)
+  const [msg, setMsg] = useState('')
   // A refetch that brings another device's change resets it; not by a key: a
   // remount drops the D-pad's focus after every save.
   const [seen, setSeen] = useState(saved)
   if (saved !== seen) {
     setSeen(saved)
     setOn(saved)
+    setMsg('') // a save whose answer was lost did land
   }
   const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState('')
   const click = async () => {
     setBusy(true)
     setMsg('')

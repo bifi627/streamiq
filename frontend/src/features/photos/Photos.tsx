@@ -181,7 +181,9 @@ function useViewer(
     if (view || !grid) return
     const tile = (sel: string) => document.querySelector<HTMLElement>(sel)
     const shown = last && tile(`[data-photo="${last}"]`)
-    ;(shown || tile('.photo-tile'))?.focus()
+    if (shown) shown.focus()
+    // The user may have moved to a tile while the favorites still loaded.
+    else if (!tile('.photo-tile:focus')) tile('.photo-tile')?.focus()
   }, [view, last, grid])
   return {
     open: (id: string) => {

@@ -3,8 +3,9 @@
 // allowlist), with LastPlayedDate (Continue watching sorts by it) and
 // Played: false (a partial rewatch is in progress again); the last 10 % and
 // the end mark the item played (playState), also with LastPlayedDate (NextUp
-// skips a played episode without one). Only once this playback has really
-// played watchMin() (60 s): clicking through saves nothing. After VIEW_MIN
+// skips a played episode without one). A playback that didn't start from a
+// saved position saves only once it has really played watchMin() (60 s):
+// clicking through saves nothing. After VIEW_MIN
 // (10 s) really played, the playback is one view in the gateway's watch history.
 import { event, watchMin } from '../../shared/diag'
 import { tunnelJson } from '../../shared/tunnel'
@@ -13,13 +14,15 @@ import { playState, WATCHED } from './items'
 import { VIEW_MIN, VIEWS } from './views'
 
 /** Starts reporting `v`'s position for `itemId` while `attached()` (no
- * reports while a reload detaches the media). The returned stop reports
+ * reports while a reload detaches the media). `resumed()`: it started from a
+ * saved position, so no minimum applies. The returned stop reports
  * once more and returns the last save, for the pages left behind. */
 export function watchResume(
   pc: () => RTCPeerConnection,
   v: HTMLVideoElement,
   itemId: string,
   attached: () => boolean,
+  resumed: () => boolean,
 ) {
   const min = watchMin()
   let lastSaved = -1
@@ -45,8 +48,9 @@ export function watchResume(
     }).catch((e) => event(`resume: save failed: ${e}`)))
   const report = () => {
     const t = Math.floor(v.currentTime)
+    const enough = resumed() || played >= min
     // Not after the end: its `pause` comes before `ended` (Played: true).
-    if (attached() && t > 0 && t !== lastSaved && played >= min && !v.ended) {
+    if (attached() && t > 0 && t !== lastSaved && enough && !v.ended) {
       lastSaved = t
       save(playState(v.currentTime, v.duration))
     }

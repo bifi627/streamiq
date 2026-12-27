@@ -222,7 +222,7 @@ peaks per local day.
 **Watch history** (#1012): one line per playback in `state/history/views-YYYY-MM-DD.jsonl`
 (kept forever, #1013), never in the API or Jellyfin (its UserData keeps only the last play). The
 player posts `POST /streamiq/views` once a playback really played 10 s (`resume.ts`; the
-resume save keeps its 60 s); within 3 h of the user's last recorded view of that item the
+resume save keeps its 60 s, unless the playback started from a saved position); within 3 h of the user's last recorded view of that item the
 gateway stores nothing, the same watch (#1023). The gateway reads the day files once and
 answers from memory (#1070): a view joins it after its day file has it. `/g/<id>/history`
 (`WatchHistory.tsx`, `views.ts`, the library

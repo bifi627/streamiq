@@ -31,6 +31,10 @@ type follower struct {
 	pairs     map[pairKey]*ice.CandidatePair // every pair the browser has checked
 	nominated pairKey                        // the browser's latest choice: it may say so only once
 	moved     atomic.Bool                    // the next pair change is ours
+
+	// The last move: while selected is still movedFrom, watchPair hasn't seen it yet.
+	movedFrom *webrtc.ICECandidatePair
+	movedTo   pairKey
 }
 
 type pairKey struct{ local, remote string }
@@ -57,10 +61,14 @@ func (f *follower) follow(m *stun.Message, local, remote ice.Candidate, pair *ic
 	}
 	l, r := sel.Local, sel.Remote
 	selKey := pairKey{addrKey(l.Address, int(l.Port)), addrKey(r.Address, int(r.Port))}
+	if sel == f.movedFrom {
+		selKey = f.movedTo
+	}
 	old := f.pairs[selKey]
 	if old == nil || selKey == key || time.Since(lastHeard(old)) < silentAfter {
 		return false
 	}
+	f.movedFrom, f.movedTo = sel, key
 	f.moved.Store(true)
 	return true
 }

@@ -11,9 +11,12 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
+	"github.com/pion/ice/v4"
 	"github.com/pion/logging"
+	"github.com/pion/stun/v4"
 	"github.com/pion/transport/v5/vnet"
 	"github.com/pion/webrtc/v4"
 
@@ -197,6 +200,75 @@ func TestFollowsBrowserOffDeadPath(t *testing.T) {
 	if strings.Contains(out, "203.0.113.") {
 		t.Errorf("an address in the log:\n%s", out)
 	}
+}
+
+// checkedPair is a candidate pair of a follower under test, checked by hand.
+type checkedPair struct {
+	*ice.CandidatePair
+	selected *webrtc.ICECandidatePair // as watchPair stores it
+}
+
+func newCheckedPair(t *testing.T, gw, br string) checkedPair {
+	t.Helper()
+	host := func(ip string) ice.Candidate {
+		c, err := ice.NewCandidateHost(&ice.CandidateHostConfig{Network: "udp", Address: ip, Port: 5000, Component: 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	return checkedPair{
+		&ice.CandidatePair{Local: host(gw), Remote: host(br)},
+		&webrtc.ICECandidatePair{
+			Local:  &webrtc.ICECandidate{Address: gw, Port: 5000},
+			Remote: &webrtc.ICECandidate{Address: br, Port: 5000},
+		},
+	}
+}
+
+// check is a nominating check from the browser on p, which works both ways; true = f moves to p.
+func (p checkedPair) check(f *follower) bool {
+	p.UpdateRequestReceived()
+	p.UpdateRoundTripTime(time.Millisecond)
+	m := &stun.Message{}
+	m.Add(stun.AttrUseCandidate, nil)
+	return f.follow(m, p.Local, p.Remote, p.CandidatePair)
+}
+
+// watchPair hears of a move only later (#1196): until then f goes by the pair it moved to.
+func TestFollowMovesOnce(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, b, c := newCheckedPair(t, gw1, br1), newCheckedPair(t, gw2, br2), newCheckedPair(t, gw1, br2)
+		f := &follower{}
+		check := func(what string, p checkedPair, want bool) {
+			t.Helper()
+			if got := p.check(f); got != want {
+				t.Fatalf("%s: moves = %v, want %v", what, got, want)
+			}
+		}
+		silence := func() { time.Sleep(silentAfter) }
+
+		f.selected.Store(a.selected)
+		check("on the selected pair", a, false)
+		silence()
+		check("a silent", b, true)
+		check("again on b, a still in selected", b, false)
+		check("on c, b alive", c, false)
+		silence()
+		check("back to a, which is still in selected", a, true)
+		check("again on a", a, false)
+
+		f.selected.Store(newCheckedPair(t, gw1, br1).selected) // pion's callback: a new value each time
+		check("a caught up", a, false)
+		silence()
+		check("a silent again", c, true)
+		check("again on c", c, false)
+		f.selected.Store(c.selected)
+		check("c caught up", c, false)
+		check("on b, c alive", b, false)
+		silence()
+		check("back to b", b, true)
+	})
 }
 
 // Relay off: the gateway follows the browser onto a relay only to close the tunnel.

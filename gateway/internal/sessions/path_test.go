@@ -246,7 +246,7 @@ func TestFollowMovesOnce(t *testing.T) {
 				t.Fatalf("%s: moves = %v, want %v", what, got, want)
 			}
 		}
-		silence := func() { time.Sleep(silentAfter) }
+		silence := func() { <-time.After(silentAfter) } // synctest's clock
 
 		f.selected.Store(a.selected)
 		check("on the selected pair", a, false)

@@ -4,8 +4,8 @@
 // Played: false (a partial rewatch is in progress again); the last 10 % and
 // the end mark the item played (playState), also with LastPlayedDate (NextUp
 // skips a played episode without one). Only once this playback has really
-// played watchMin() (60 s): clicking through saves nothing. After VIEW_MIN (10 s) really played,
-// the playback is one view in the gateway's watch history.
+// played watchMin() (60 s): clicking through saves nothing. After VIEW_MIN
+// (10 s) really played, the playback is one view in the gateway's watch history.
 import { event, watchMin } from '../../shared/diag'
 import { tunnelJson } from '../../shared/tunnel'
 import * as jf from './jellyfin'
@@ -48,7 +48,7 @@ export function watchResume(
     // Not after the end: its `pause` comes before `ended` (Played: true).
     if (attached() && t > 0 && t !== lastSaved && played >= min && !v.ended) {
       lastSaved = t
-      save(playState(t, v.duration))
+      save(playState(v.currentTime, v.duration))
     }
   }
   const ended = () => save(WATCHED)

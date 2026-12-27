@@ -208,11 +208,11 @@ export const WATCHED = { Played: true, PlaybackPositionTicks: 0 }
 
 /** What leaving at `t` of `duration` seconds saves: watched in the last 10 %
  * (the credits; Jellyfin's own default, which a UserData write skips), else
- * the position, in progress (again). */
+ * the position in whole seconds, in progress (again). */
 export const playState = (t: number, duration: number) =>
   t >= duration * 0.9
     ? WATCHED
-    : { Played: false, PlaybackPositionTicks: t * TICKS_PER_SECOND }
+    : { Played: false, PlaybackPositionTicks: Math.floor(t) * TICKS_PER_SECOND }
 
 /** An episode row's state: 'Watched', the time left once started, else ''. */
 export const progress = (i: Item) =>

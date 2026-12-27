@@ -201,7 +201,9 @@ test('playState: the position, in progress; watched in the last 10 % (#1185)', (
   })
   const watched = { Played: true, PlaybackPositionTicks: 0 }
   assert.deepEqual(playState(1187, 1320), at(1187)) // 22 min: the last 2:12
+  assert.deepEqual(playState(1187.9, 1320), at(1187))
   assert.deepEqual(playState(1188, 1320), watched)
+  assert.deepEqual(playState(9.1, 10.02), watched) // not rounded down first
   assert.deepEqual(playState(1320, 1320), watched)
   assert.deepEqual(playState(5, NaN), at(5)) // no duration yet
 })

@@ -138,6 +138,7 @@ export const en = {
   'library.play': 'Play',
   'library.favorite': 'Favorite',
   'library.watched': 'Watched',
+  'library.markWatched': 'Mark as watched',
   'library.markUnwatched': 'Mark as unwatched',
   'library.watchedOf': '{title} watched',
   'library.timeOf': '{at} of {total}',

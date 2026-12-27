@@ -42,7 +42,7 @@ import {
 import * as jf from './jellyfin'
 import { videoLibraries } from '../photos/gallery'
 import { t } from '../../shared/i18n'
-import { Unwatch } from './Unwatch'
+import { WatchMarks } from './WatchMarks'
 const title = (i: Item) => i.SeriesName ?? i.Name
 function meta(i: Item) {
   const left = timeLeft(i)
@@ -140,8 +140,12 @@ export function Shelves() {
                     {t('library.episodes')}
                   </button>
                 )}
-                {/* Keyed: the next spot's button must not inherit focus (a second OK press). */}
-                <Unwatch key={spot.Id} item={spot} onDone={() => drop(spot)} />
+                {/* Keyed: the next spot's buttons must not inherit focus (a second OK press). */}
+                <WatchMarks
+                  key={spot.Id}
+                  item={spot}
+                  onDone={() => drop(spot)}
+                />
               </div>
             </div>
             <Watched item={spot} />
@@ -162,7 +166,7 @@ export function Shelves() {
                       <Watched item={i} />
                     </span>
                   </button>
-                  <Unwatch item={i} onDone={() => drop(i)} icon />
+                  <WatchMarks item={i} onDone={() => drop(i)} icon />
                 </li>
               ))}
             </ul>

@@ -1366,19 +1366,19 @@ button.secondary:hover {
 }
 
 /* The title page's heart: an outline, filled once it's a favorite. Mark as
-   unwatched (also on Continue watching and episode rows) has the same shape. */
-.unwatch button,
+   watched / unwatched (also on Continue watching and episode rows) have the same shape. */
+.watch-mark button,
 .favorite button {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
 }
-.unwatch svg {
+.watch-mark svg {
   width: 1.25rem;
   height: 1.25rem;
   fill: currentColor;
 }
-.unwatch p {
+.watch-mark p {
   margin: var(--sp-2) 0 0;
 }
 .favorite svg {
@@ -2117,14 +2117,21 @@ progress::-moz-progress-bar {
   padding: 0;
   list-style: none;
 }
-/* A card and its Mark as unwatched icon button beside it. */
+/* A card and its Mark as watched / unwatched icon buttons beside it. */
 .more li {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
 }
-.ep-row .unwatch button,
-.more .unwatch button {
+.watch-marks {
+  display: contents;
+}
+.ep-row .watch-marks {
+  display: flex; /* narrow: both wrap below the episode, not one of them */
+  gap: var(--sp-2);
+}
+.ep-row .watch-mark button,
+.more .watch-mark button {
   padding: 0 var(--sp-3);
 }
 .side {

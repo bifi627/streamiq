@@ -15,7 +15,7 @@
 // and its keeping of the tags of items Jellyfin leaves out (the gateway's sweep: Go tests).
 // Wishes: the view, wishing from an empty search, the admin's answers and count, the
 // member's view and Home line, TV mode read-only (an old gateway hiding them: unit tests).
-// Mark as unwatched: Continue watching's spot and cards, a title page, an episode row (per user: multi-user.spec).
+// Mark as watched / unwatched: Continue watching's spot and cards, a title page, an episode row (per user: multi-user.spec).
 // German: Home (its spot's item type too), a title page and the Photos tab read German.
 import type { Page, WebSocket } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
@@ -669,6 +669,110 @@ test('mark as unwatched: from Continue watching (spot and card), a title page an
   await expect(row.getByRole('button').first()).toBeFocused()
 })
 
+test('mark as watched: from a title page, an episode row (by D-pad) and Continue watching (spot and card), at once; Next up goes on after it, no view recorded (#1186) @library', async ({
+  paired,
+}) => {
+  const { page: a } = paired
+  await keepPcs(a) // viaTunnel
+  await a.reload()
+  await open(a)
+  const watched = { name: 'Mark as watched' }
+  const unwatched = { name: 'Mark as unwatched' }
+  const { Items } = JSON.parse(
+    (
+      await viaTunnel(
+        a,
+        '/Items?recursive=true&includeItemTypes=Movie,Episode&sortBy=ParentIndexNumber,IndexNumber',
+      )
+    ).body,
+  ) as { Items: { Id: string; Name: string; Type: string }[] }
+  const id = (name: string) =>
+    must(
+      Items.find((i) => i.Name.includes(name)),
+      name,
+    ).Id
+
+  // A title page not started yet: only watched, and back.
+  await recent(a).getByRole('button', { name: 'streamiq e2e clip' }).click()
+  await expect(a.locator('button.hero')).toHaveText('Play')
+  await expect(a.getByRole('button', unwatched)).toHaveCount(0)
+  await a.getByRole('button', watched).focus()
+  await a.keyboard.press('Enter')
+  await expect(a.getByRole('button', unwatched)).toBeVisible()
+  await expect(a.getByRole('button', watched)).toHaveCount(0)
+  await expect(a.getByRole('button', { name: 'Favorite' })).toBeFocused()
+
+  // S1E2's row, reached with the arrow keys; S1E1 stays unwatched.
+  await open(a)
+  await recent(a).getByRole('button', { name: 'StreamIQ Test Series' }).click()
+  const row = a.getByRole('tabpanel').getByRole('listitem').nth(1)
+  await row.getByRole('button').first().focus()
+  await a.keyboard.press('ArrowRight')
+  await expect(row.getByRole('button', watched)).toBeFocused()
+  await a.keyboard.press('Enter')
+  await expect(row.getByText('Watched', { exact: true })).toBeVisible()
+  await expect(row.getByRole('button', watched)).toHaveCount(0)
+  await expect(row.getByRole('button', unwatched)).toBeVisible()
+  await expect(row.getByRole('button').first()).toBeFocused()
+  await expect(a.locator('button.hero')).toHaveText('Play · S2 · E1')
+
+  // Continue watching: S2E1 (the spot) and a movie (the card), both in progress.
+  for (const [name, at] of [
+    ['streamiq e2e mp2 default', '2026-01-01T00:00:00Z'],
+    ['S02E01', new Date().toISOString()],
+  ])
+    expect(
+      (
+        await viaTunnel(a, `/UserItems/${id(name)}/UserData`, {
+          PlaybackPositionTicks: 20_000_000,
+          LastPlayedDate: at,
+        })
+      ).status,
+    ).toBe(200)
+  // S2E1's row on a phone: its two buttons side by side.
+  await a.reload()
+  await expect(a.locator('button.hero')).toHaveText('Resume · S2 · E1')
+  await a.setViewportSize({ width: 390, height: 844 })
+  const started = a.getByRole('tabpanel').getByRole('listitem').first()
+  const [left, right] = await Promise.all(
+    [watched, unwatched].map((b) =>
+      started.getByRole('button', b).boundingBox(),
+    ),
+  )
+  expect(must(left, 'watched box').y).toBe(must(right, 'unwatched box').y)
+  await a.setViewportSize({ width: 1280, height: 720 })
+  await open(a)
+  const spot = a.locator('.spot')
+  const cards = a.locator('.resume .more li')
+  await expect(spot.locator('h2')).toHaveText('StreamIQ Test Series')
+  await expect(cards).toHaveCount(1)
+  await expect(cards.getByRole('button', unwatched)).toBeVisible() // in progress: both
+  await a.setViewportSize({ width: 390, height: 844 })
+  const box = must(
+    await cards.getByRole('button', unwatched).boundingBox(),
+    'button box',
+  )
+  expect(box.x + box.width).toBeLessThanOrEqual(390)
+  await a.setViewportSize({ width: 1280, height: 720 })
+  await cards.getByRole('button', watched).click()
+  await expect(cards).toHaveCount(0)
+  await expect(spot).toBeVisible()
+  await spot.getByRole('button', watched).click()
+  await expect(spot).toHaveCount(0)
+  // Next up, no reload: the episode after the marked one.
+  const next = a.locator('section.shelf', {
+    has: a.getByRole('heading', { name: 'Next up' }),
+  })
+  await expect(next.getByRole('button')).toHaveText([/StreamIQ Test Series/])
+  await next.getByRole('button').click()
+  await expect(a).toHaveURL(new RegExp(`\\?play=${id('S02E02')}`))
+  const views = JSON.parse((await viaTunnel(a, '/streamiq/views')).body) as {
+    itemId: string
+  }[]
+  for (const name of ['streamiq e2e clip', 'S01E02', 'S02E01', 'mp2 default'])
+    expect(views.map((v) => v.itemId)).not.toContain(id(name))
+})
+
 test('inline playback: in the hero box, Back leaves the page, exit stops and stays (#925); an episode from Continue watching plays on its series page, also on a phone @library', async ({
   paired,
 }) => {
@@ -1220,6 +1324,9 @@ test('German (#1141): Home, a title page and the Photos tab @library', async ({
   )
   await page.reload()
   await expect(page.locator('.spot-meta')).toHaveText(/^Film · /)
+  await expect(
+    page.getByRole('button', { name: 'Als gesehen markieren' }),
+  ).toBeVisible()
   await expect(
     page.getByRole('heading', { name: 'Neu hinzugefügt' }),
   ).toBeVisible()

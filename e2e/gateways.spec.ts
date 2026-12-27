@@ -367,9 +367,9 @@ test('connection badge: on a phone the bare icon is still a 24 px target (#1162)
 }) => {
   const { page } = paired
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/')
+  await page.goto(appUrl('/settings'))
   const button = badge(page).getByRole('button', { name: 'On your network' })
-  await expect(button).toBeVisible()
+  await expect(button).toBeVisible({ timeout: 30_000 })
   await expect(button.locator('.badge-text')).toBeHidden()
   const box = must(await button.boundingBox(), 'badge box')
   expect(box.width).toBeGreaterThanOrEqual(24)

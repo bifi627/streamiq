@@ -98,7 +98,8 @@ test('language: Deutsch on the sign-in page, then in Settings; English back @she
 test('uncaught errors: a foreign script\'s "Script error." is only logged, our own error shows the banner (#219) @shell', async ({
   browser,
 }) => {
-  const p = await newPage(browser)
+  const p = await signedIn(browser, '/gateways?debug')
+  await expect(gatewaysHeading(p)).toBeVisible()
   // The one foreign origin the CSP allows; no CORS header, so Chrome masks the error.
   await p.route('https://apis.google.com/foreign.js', (r) =>
     r.fulfill({
@@ -106,8 +107,6 @@ test('uncaught errors: a foreign script\'s "Script error." is only logged, our o
       body: 'throw new Error("secret")',
     }),
   )
-  await p.goto(appUrl('/?debug'))
-  await expect(p.getByLabel('Email')).toBeVisible()
   await p.evaluate(
     () =>
       new Promise((done) => {

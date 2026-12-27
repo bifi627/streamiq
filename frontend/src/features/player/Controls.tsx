@@ -107,7 +107,7 @@ function useTime(
     evs.forEach((e) => v.addEventListener(e, sync))
     return () => evs.forEach((e) => v.removeEventListener(e, sync))
   }, [video, visible])
-  return [time ?? start, setTime] as const
+  return [time ?? (start && Math.floor(start)), setTime] as const
 }
 
 /** The <video>'s state for the bar, kept in sync by its events; restores

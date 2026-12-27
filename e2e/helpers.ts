@@ -346,35 +346,38 @@ export const videoTime = (p: Page) =>
     .locator('video')
     .evaluate((v: HTMLVideoElement) => (v.readyState >= 2 ? v.currentTime : -1))
 
-/** Holds p's tunnel requests whose path matches, from its next load on; the
- * returned function sends the held ones and holds `next` instead (or nothing). */
+type Hold = { match: string; held: (() => void)[] }
+
+/** Holds p's tunnel requests whose path matches, from its next load on.
+ * `held` waits until one is; `release` sends them and holds `next` from then on. */
 export async function holdRequests(p: Page, path: RegExp) {
-  await p.addInitScript((first) => {
-    const w = window as unknown as { hold: (next: string) => void }
-    let match = first
-    let held: (() => void)[] = []
-    w.hold = (next) => {
-      match = next
-      held.forEach((send) => send())
-      held = []
-    }
+  await p.addInitScript((match) => {
+    const hold: Hold = { match, held: [] }
+    ;(window as unknown as { hold: Hold }).hold = hold
     const create = RTCPeerConnection.prototype.createDataChannel
     RTCPeerConnection.prototype.createDataChannel = function (label, o) {
       const dc = create.call(this, label, o)
-      const send = dc.send.bind(dc) as (data: string) => void
+      const send = dc.send.bind(dc) as (data: unknown) => void
       dc.send = (data: unknown) => {
-        if (match && new RegExp(match).test(label))
-          held.push(() => send(data as string))
-        else send(data as string)
+        if (hold.match && new RegExp(hold.match).test(label))
+          hold.held.push(() => send(data))
+        else send(data)
       }
       return dc
     }
   }, path.source)
-  return (next?: RegExp) =>
-    p.evaluate(
-      (n) => (window as unknown as { hold: (next: string) => void }).hold(n),
-      next?.source ?? '',
-    )
+  return {
+    held: () =>
+      p.waitForFunction(
+        () => (window as unknown as { hold: Hold }).hold.held.length > 0,
+      ),
+    release: (next?: RegExp) =>
+      p.evaluate((match) => {
+        const { hold } = window as unknown as { hold: Hold }
+        hold.match = match
+        hold.held.splice(0).forEach((send) => send())
+      }, next?.source ?? ''),
+  }
 }
 
 /** Plays p's video to its last half second, so it ends. */

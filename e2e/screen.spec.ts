@@ -226,7 +226,7 @@ test("a phone's seek while the TV loads (#1200): on the TV's clock at once, and 
   paired,
 }) => {
   const { page: tv } = paired
-  const release = await holdRequests(tv, /\/PlaybackInfo/)
+  const { held, release } = await holdRequests(tv, /\/PlaybackInfo/)
   const name = await useAsScreen(tv)
   const phone = await phoneAt(tv)
   await playOn(phone).selectOption({ label: name })
@@ -236,7 +236,7 @@ test("a phone's seek while the TV loads (#1200): on the TV's clock at once, and 
   await expect(clock).toHaveText('0:20 / 0:30')
   expect(await videoTime(tv)).toBe(-1) // still loading
   await release(/\/hls1\//)
-  await tv.waitForTimeout(1000) // hls.js attached, waiting for a segment
+  await held() // hls.js is attached and waits for its first segment
   await phone.getByLabel('Position').fill('10')
   await expect(clock).toHaveText('0:10 / 0:30')
   expect(await videoTime(tv)).toBe(-1)

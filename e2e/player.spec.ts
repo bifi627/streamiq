@@ -584,20 +584,14 @@ test('±10 s while a resume loads (#1200): from the saved position, before and a
   })
   expect(saved.status).toBe(200)
   const SEGMENTS = /\/hls1\//
-  const release = await holdRequests(page, /\/PlaybackInfo/)
+  const { held, release } = await holdRequests(page, /\/PlaybackInfo/)
   const clock = page.locator('.player .time')
   await page.goto(`${page.url()}?play=${id}`)
   await expect(clock).toHaveText('0:12 / 0:30')
   await page.keyboard.press('ArrowRight')
   await expect(clock).toHaveText('0:22 / 0:30')
   await release(SEGMENTS)
-  // hls.js is attached and waits for its first segment.
-  await expect
-    .poll(() =>
-      page.locator('video').evaluate((v: HTMLVideoElement) => v.networkState),
-    )
-    .toBe(2)
-  await page.waitForTimeout(1000)
+  await held() // hls.js is attached and waits for its first segment
   await page.keyboard.press('ArrowLeft')
   await expect(clock).toHaveText('0:12 / 0:30')
   await page.getByRole('button', { name: 'Rewind 10 seconds' }).click()

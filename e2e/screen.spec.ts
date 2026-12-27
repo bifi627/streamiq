@@ -513,7 +513,7 @@ test('a dropped tunnel: the screen registers again, Play on… finds it @player'
 })
 
 // The waiting screen opens with nothing focused: the first OK only focuses
-// Leave (#1160). Leave then unmounts it: focus falls to <body>, outside
+// Leave. Leave then unmounts it: focus falls to <body>, outside
 // every D-pad container; the next arrow recovers it (focus.ts recoverFocus). The
 // screen opens in-app from Gateways (TV mode's top bar), a page without
 // autofocus to come back to.

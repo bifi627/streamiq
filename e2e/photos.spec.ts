@@ -135,7 +135,7 @@ test('photos: TV mode has Library · Photos · Settings, each page opens on its 
     'Photos',
     'Settings',
   ])
-  // Each page opens on its first tile (#1160): Album's is its sub-folder.
+  // Each page opens on its first tile: Album's is its sub-folder.
   await expect(tile(page, 'Inner')).toBeFocused()
   await nav(page).getByRole('link', { name: 'Photos' }).focus()
   await page.keyboard.press('Enter')

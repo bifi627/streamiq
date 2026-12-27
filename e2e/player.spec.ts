@@ -535,7 +535,7 @@ test('clock while a resume loads (#1165): the saved position from its first text
   await expect(page).toHaveURL(/\/i\/[^/?]+$/)
   const id = must(page.url().match(/\/i\/([^/?]+)$/), 'item id')[1]
   const saved = await viaTunnel(page, `/UserItems/${id}/UserData`, {
-    PlaybackPositionTicks: 12 * 10_000_000,
+    PlaybackPositionTicks: 12.7 * 10_000_000,
   })
   expect(saved.status).toBe(200)
   // Every clock text with the seek bar's value and whether a frame was there.
@@ -559,7 +559,7 @@ test('clock while a resume loads (#1165): the saved position from its first text
   await page.goto(`${page.url()}?play=${id}`)
   await expect
     .poll(() => videoTime(page), { timeout: 30_000 })
-    .toBeGreaterThan(12)
+    .toBeGreaterThan(12.5)
   const clocks = await page.evaluate(
     () => (window as unknown as { clocks: string[] }).clocks,
   )

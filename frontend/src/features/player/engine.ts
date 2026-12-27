@@ -110,6 +110,7 @@ export class Engine {
   private h: Hls | null = null
   private gone = false
   private startTicks?: number // where the page asked to start
+  private resumed = false // started from a saved position
   private inits = 0 // only the latest init() goes on
   private ready = false // init() got to the first load
   // The playback's choices and what the current load plays.
@@ -174,7 +175,13 @@ export class Engine {
     this.startTicks = startTicks
     this.begin()
     const unwatch = watchVideo(v)
-    const unresume = watchResume(this.tunnel, v, this.itemId, () => !!this.h)
+    const unresume = watchResume(
+      this.tunnel,
+      v,
+      this.itemId,
+      () => !!this.h,
+      () => this.resumed,
+    )
     const state = setInterval(() => this.onState() && this.emit(), 1000)
     const on: [string, () => void][] = [
       ...['play', 'pause', 'seeked', 'ended'].map(
@@ -226,6 +233,7 @@ export class Engine {
     const fresh = await tunnelJson<Item>(this.tunnel(), jf.item(this.itemId))
     if (this.gone || n !== this.inits) return
     const saved = this.startTicks ?? fresh.UserData?.PlaybackPositionTicks ?? 0
+    this.resumed = saved > 0
     this.runTicks = fresh.RunTimeTicks ?? 0
     this.at0 = this.target(this.at0 ?? saved / TICKS_PER_SECOND, this.early)
     this.early = 0

@@ -3,7 +3,7 @@
 // online one, also from the offline one's bookmark; Switch to the offline one holds), the nav's Library link, the
 // shared session, search, cards (one height, title + year line, the folder grid's
 // watched bar), folder deep links (title row + Back) + cache, Recently added,
-// Continue watching's order (the spot, also on a phone) and click-through guard, Next up, season tabs
+// Continue watching's order (the spot, also on a phone) and click-through guard (none for a resumed playback), Next up, season tabs
 // (with the title page's D-pad order)
 // and watched marks (the end stops inline playback; left in the last 10 %), inline playback (an episode from Continue
 // watching on its series' page, Back leaves and exit stays, page keys stay the page's, a phone), no speed test while browsing. Folder → movie → Play and the Resume spot are
@@ -393,6 +393,66 @@ test('search: results replace the shelves, ?q= survives Back, an episode names i
   await expect(page).not.toHaveURL(/\?q=/)
 })
 
+/** The fixture movies, by exact name → Jellyfin id. */
+async function movieIds(p: Page) {
+  const { body } = await viaTunnel(
+    p,
+    '/Items?searchTerm=streamiq%20e2e&recursive=true&includeItemTypes=Movie',
+  )
+  const { Items } = JSON.parse(body) as {
+    Items: { Id: string; Name: string }[]
+  }
+  return (name: string) =>
+    must(
+      Items.find((i) => i.Name === name),
+      name,
+    ).Id
+}
+
+/** Arranges a part-played title (2 s in) over the tunnel: no player exit save to race. */
+async function partPlayed(p: Page, id: string, at: string) {
+  const r = await viaTunnel(p, `/UserItems/${id}/UserData`, {
+    PlaybackPositionTicks: 20_000_000,
+    LastPlayedDate: at,
+  })
+  expect(r.status).toBe(200)
+}
+
+test('a resumed playback saves on seek, pause and leaving without the 60 s minimum (#1163) @library', async ({
+  paired,
+}) => {
+  const { page: a } = paired
+  await keepPcs(a) // viaTunnel
+  await a.reload()
+  await open(a)
+  const clip = (await movieIds(a))('streamiq e2e clip')
+  await partPlayed(a, clip, '2026-01-01T00:00:00Z')
+  await a.evaluate(() => localStorage.setItem('streamiq.watchMin', '60'))
+  await a.reload()
+  await a.locator('.spot').getByRole('button', { name: 'Resume' }).click()
+  await expect.poll(() => videoTime(a), { timeout: 30_000 }).toBeGreaterThan(2)
+  const video = a.locator('video')
+  const saved = async () => {
+    const { body } = await viaTunnel(a, `/Items/${clip}`)
+    const { UserData } = JSON.parse(body) as {
+      UserData: { PlaybackPositionTicks: number }
+    }
+    return UserData.PlaybackPositionTicks / 10_000_000
+  }
+  await video.evaluate((v: HTMLVideoElement) => (v.currentTime = 10))
+  await expect.poll(saved).toBeGreaterThanOrEqual(10)
+  await expect.poll(() => videoTime(a)).toBeGreaterThan(12)
+  const paused = await video.evaluate((v: HTMLVideoElement) => {
+    v.pause()
+    return Math.floor(v.currentTime)
+  })
+  await expect.poll(saved).toBe(paused)
+  await video.evaluate((v: HTMLVideoElement) => v.play())
+  await expect.poll(() => videoTime(a)).toBeGreaterThan(paused + 2)
+  await exitInline(a)
+  await expect.poll(saved).toBeGreaterThanOrEqual(paused + 2)
+})
+
 test('continue watching: newest first; the click-through guard keeps the order (#330) @library', async ({
   paired,
 }) => {
@@ -402,37 +462,13 @@ test('continue watching: newest first; the click-through guard keeps the order (
   await open(a)
   const tile = (name: string) => recent(a).getByRole('button', { name }).click()
   const spot = a.locator('.spot h2')
-  // Arrange over the tunnel, no player exit save to race: both
-  // part-played, the mp2 one played last, so it is the spot although the clip
-  // sorts first by name.
-  const { Items } = JSON.parse(
-    (
-      await viaTunnel(
-        a,
-        '/Items?searchTerm=streamiq%20e2e&recursive=true&includeItemTypes=Movie',
-      )
-    ).body,
-  ) as { Items: { Id: string; Name: string }[] }
-  const id = (name: string) =>
-    must(
-      Items.find((i) => i.Name === name),
-      name,
-    ).Id
-  for (const [name, at] of [
-    ['streamiq e2e clip', '2026-01-01T00:00:00Z'],
-    ['streamiq e2e mp2 default', '2026-01-02T00:00:00Z'],
-  ]) {
-    const r = await viaTunnel(a, `/UserItems/${id(name)}/UserData`, {
-      PlaybackPositionTicks: 20_000_000,
-      LastPlayedDate: at,
-    })
-    expect(r.status).toBe(200)
-  }
+  const id = await movieIds(a)
+  await partPlayed(a, id('streamiq e2e mp2 default'), '2026-01-02T00:00:00Z')
   await a.reload()
   await expect(spot).toHaveText('streamiq e2e mp2 default')
-  // The guard: a playback shorter than 60 s saves nothing, so the clip
-  // doesn't move up. Each save is a `req:/UserItems/<id>/UserData` channel:
-  // record them, so a late exit save can't land after the reload below.
+  // The guard: a playback from 0:00 shorter than 60 s saves nothing, also after a
+  // skip, so the clip doesn't show up. Each save is a `req:/UserItems/<id>/UserData`
+  // channel: record them, so a late exit save can't land after the reload below.
   await a.evaluate(() => {
     localStorage.setItem('streamiq.watchMin', '60')
     const w = window as unknown as { saves: string[] }
@@ -444,14 +480,25 @@ test('continue watching: newest first; the click-through guard keeps the order (
     }
   })
   await tile('streamiq e2e clip')
-  await play(a, 5)
+  await a.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect.poll(() => videoTime(a), { timeout: 30_000 }).toBeGreaterThan(1)
+  await a
+    .locator('video')
+    .evaluate((v: HTMLVideoElement) => (v.currentTime = 15))
+  await expect.poll(() => videoTime(a)).toBeGreaterThan(16)
+  await exitInline(a)
   // The movie page's button waits for its refetch after the exit save.
-  await expect(a.getByRole('button', { name: 'Resume' })).toBeVisible()
+  await expect(
+    a.getByRole('button', { name: 'Play', exact: true }),
+  ).toBeVisible()
   expect(
     await a.evaluate(() => (window as unknown as { saves: string[] }).saves),
   ).toEqual([])
   await a.goBack()
   await a.evaluate(() => localStorage.setItem('streamiq.watchMin', '0'))
+  // Both part-played, the mp2 one played last, so it is the spot although the
+  // clip sorts first by name.
+  await partPlayed(a, id('streamiq e2e clip'), '2026-01-01T00:00:00Z')
   await a.reload()
   await expect(spot).toHaveText('streamiq e2e mp2 default')
   // A phone: the same spot, full width, with its meta and progress,

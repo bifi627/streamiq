@@ -2,7 +2,8 @@
 // click/key handlers and the key listener. No React: Controls.tsx owns the
 // state and passes refs and setters in.
 import type { RefObject } from 'react'
-import { seekTarget, storedVolume } from './bar'
+import { storedVolume } from './bar'
+import type { Engine } from './engine'
 import { isBack } from '../library/items'
 import { clamp, keyAction, type Action } from './keys'
 import { noop } from '../../shared/noop'
@@ -20,12 +21,6 @@ const toggle = (v: HTMLVideoElement) =>
           (e) => e.name !== 'AbortError' && event(`player: play failed: ${e}`),
         ) // AbortError: a pause came first
     : v.pause()
-const seekTo = (v: HTMLVideoElement, t: number) => {
-  v.currentTime = t
-  return t
-}
-const seekBy = (v: HTMLVideoElement, d: number, dur: number) =>
-  seekTo(v, seekTarget(v.currentTime, d, dur || v.duration || 0))
 
 // Volume + mute per device, restored when the player opens.
 const VOL = 'streamiq.volume'
@@ -65,7 +60,7 @@ export type Refs = {
   qBtn: RefObject<HTMLButtonElement | null>
   timer: RefObject<number>
   back: RefObject<() => void>
-  dur: RefObject<number>
+  engine: RefObject<Pick<Engine, 'seek' | 'seekBy'> | null>
   blocked: RefObject<boolean>
 }
 
@@ -74,7 +69,7 @@ export function makeUi(
   r: Refs,
   setShown: (x: boolean) => void,
   setPage: (p: Page) => void,
-  setTime: (t: number) => void,
+  setTime: (t?: number) => void,
 ) {
   const ui = {
     stop: () => clearTimeout(r.timer.current),
@@ -107,9 +102,9 @@ export function makeUi(
     toggle: () => r.video.current && toggle(r.video.current),
     mute: () => r.video.current && mute(r.video.current),
     seek: (d: number) =>
-      r.video.current && setTime(seekBy(r.video.current, d, r.dur.current)),
+      r.engine.current && setTime(r.engine.current.seekBy(d)),
     seekTo: (t: number) =>
-      r.video.current && setTime(seekTo(r.video.current, t)),
+      r.engine.current && setTime(r.engine.current.seek(t)),
     fullscreen() {
       if (document.fullscreenElement) return document.exitFullscreen()
       r.root.current

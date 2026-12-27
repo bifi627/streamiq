@@ -378,6 +378,7 @@ function Buttons({
 
 export function Controls({
   video,
+  engine,
   duration,
   start,
   blocked,
@@ -390,6 +391,8 @@ export function Controls({
   children,
 }: {
   video: RefObject<HTMLVideoElement | null>
+  /** Does the seeks: only it knows where a load starts. */
+  engine: Refs['engine']
   duration: number
   /** Where playback starts, seconds; unset until known. */
   start?: number
@@ -412,12 +415,10 @@ export function Controls({
   const timer = useRef(0)
   // Handlers live in refs (stable for the key listener); these keep them current.
   const back = useRef(onBack)
-  const dur = useRef(duration)
   const isBlocked = useRef(blocked)
   const pointer = useRef('') // last pointerType: clicks act only for a mouse
   useEffect(() => {
     back.current = onBack
-    dur.current = duration
     isBlocked.current = blocked
   })
   const [shown, setShown] = useState(true)
@@ -433,7 +434,7 @@ export function Controls({
     qBtn,
     timer,
     back,
-    dur,
+    engine,
     blocked: isBlocked,
   }))
   const [ui] = useState(() => makeUi(r, setShown, setPage, setTime))

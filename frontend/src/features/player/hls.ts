@@ -112,6 +112,14 @@ export function newHls(
   return h
 }
 
+/** Moves where a load with no media yet starts. Before the manifest
+ * (loadingEnabled is still false) hls.js reads it from the config; a load
+ * stopped by an error stays stopped. */
+export function moveStart(h: Hls, t: number) {
+  h.config.startPosition = t
+  if (h.loadingEnabled) h.startLoad(t)
+}
+
 const noop = () => undefined
 const text = (a: unknown[]) => a.map(String).join(' ')
 

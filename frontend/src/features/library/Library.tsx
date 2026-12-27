@@ -317,7 +317,12 @@ function Title({
               {episodes.map((e) => (
                 <li key={e.Id} className="ep-row">
                   <Episode item={e} onPlay={play} />
-                  <WatchMarks item={e} hidden={e.Id === playing} icon />
+                  <WatchMarks
+                    item={e}
+                    hidden={e.Id === playing}
+                    icon
+                    onDone={() => setTab(shown)} // the season stays open when Play moves on to the next
+                  />
                   <PlayOn pc={pc} item={e} />
                 </li>
               ))}

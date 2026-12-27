@@ -91,6 +91,8 @@ test(
           .getByRole('button', { name: 'streamiq e2e clip' })
           .click()
       await heart(a).click()
+      // Busy until the save is answered; a failed one puts the heart back.
+      await expect(heart(a)).toHaveAttribute('aria-disabled', 'false')
       await expect(heart(a)).toHaveAttribute('aria-pressed', 'true')
       await a.reload() // saved before B looks
       await expect(heart(a)).toHaveAttribute('aria-pressed', 'true')

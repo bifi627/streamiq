@@ -441,18 +441,16 @@ function Listing({ item, onOpen }: { item: Item; onOpen: (i: Item) => void }) {
   if (q.error && !view) return <ErrorView error={toAppError(q.error)} focus />
   if (!view)
     return (
-      <ul
-        className="poster-grid"
-        role="status"
-        aria-label={t('library.loading')}
-      >
-        {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
-          <li key={n}>
-            <div className="ph poster" />
-            <div className="ph ph-line" />
-          </li>
-        ))}
-      </ul>
+      <div role="status" aria-label={t('library.loading')}>
+        <ul className="poster-grid">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
+            <li key={n}>
+              <div className="ph poster" />
+              <div className="ph ph-line" />
+            </li>
+          ))}
+        </ul>
+      </div>
     )
   const { items, tail } = view
   if (!items.length)

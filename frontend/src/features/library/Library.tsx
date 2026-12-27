@@ -321,7 +321,7 @@ function Title({
                     item={e}
                     hidden={e.Id === playing}
                     icon
-                    onDone={() => setTab(shown)} // the season stays open when Play moves on to the next
+                    onDone={() => setTab((cur) => cur ?? shown)} // the season stays open when Play moves on to the next
                   />
                   <PlayOn pc={pc} item={e} />
                 </li>

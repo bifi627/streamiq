@@ -28,9 +28,13 @@ export const WatchMarks = ({
   hidden,
   ...props
 }: Props & { hidden?: boolean }) =>
-  hidden
-    ? null
-    : marks(props.item).map((m) => <MarkButton key={m} mark={m} {...props} />)
+  hidden ? null : (
+    <div className="watch-marks">
+      {marks(props.item).map((m) => (
+        <MarkButton key={m} mark={m} {...props} />
+      ))}
+    </div>
+  )
 
 function MarkButton({ mark, item, onDone, icon }: Props & { mark: Mark }) {
   const { gatewayId, pc } = useTunnel()

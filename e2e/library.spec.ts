@@ -729,6 +729,18 @@ test('mark as watched: from a title page, an episode row (by D-pad) and Continue
         })
       ).status,
     ).toBe(200)
+  // S2E1's row on a phone: its two buttons side by side.
+  await a.reload()
+  await expect(a.locator('button.hero')).toHaveText('Resume · S2 · E1')
+  await a.setViewportSize({ width: 390, height: 844 })
+  const started = a.getByRole('tabpanel').getByRole('listitem').first()
+  const [left, right] = await Promise.all(
+    [watched, unwatched].map((b) =>
+      started.getByRole('button', b).boundingBox(),
+    ),
+  )
+  expect(must(left, 'watched box').y).toBe(must(right, 'unwatched box').y)
+  await a.setViewportSize({ width: 1280, height: 720 })
   await open(a)
   const spot = a.locator('.spot')
   const cards = a.locator('.resume .more li')

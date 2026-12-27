@@ -2123,6 +2123,13 @@ progress::-moz-progress-bar {
   align-items: center;
   gap: var(--sp-2);
 }
+.watch-marks {
+  display: contents;
+}
+.ep-row .watch-marks {
+  display: flex; /* narrow: both wrap below the episode, not one of them */
+  gap: var(--sp-2);
+}
 .ep-row .watch-mark button,
 .more .watch-mark button {
   padding: 0 var(--sp-3);

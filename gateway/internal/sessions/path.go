@@ -32,7 +32,7 @@ type follower struct {
 	nominated pairKey                        // the browser's latest choice: it may say so only once
 	moved     atomic.Bool                    // the next pair change is ours
 
-	// The last move: while selected is still movedFrom, watchPair hasn't seen it yet.
+	// The last move, ours or pion's: while selected is still movedFrom, watchPair hasn't seen it yet.
 	movedFrom *webrtc.ICECandidatePair
 	movedTo   pairKey
 }
@@ -68,10 +68,10 @@ func (f *follower) follow(m *stun.Message, local, remote ice.Candidate, pair *ic
 	if old == nil || selKey == key || time.Since(lastHeard(old)) < silentAfter {
 		return false
 	}
+	f.movedFrom, f.movedTo = sel, key
 	if priority(pair) > priority(old) { // pion has switched by itself, watchPair hasn't seen it yet
 		return false
 	}
-	f.movedFrom, f.movedTo = sel, key
 	f.moved.Store(true)
 	return true
 }

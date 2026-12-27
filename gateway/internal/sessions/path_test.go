@@ -304,6 +304,34 @@ func TestFollowMovesOnce(t *testing.T) {
 	})
 }
 
+// Until watchPair hears of pion's own switch, f goes by the pair pion switched to.
+func TestFollowKnowsPionsOwnSwitch(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, b, c := newCheckedPair(t, gw1, br1), newCheckedPair(t, gw2, br2), newCheckedPair(t, gw1, br2)
+		low, err := ice.NewCandidateHost(&ice.CandidateHostConfig{
+			Network: "udp", Address: br1, Port: 5000, Component: 1, Priority: 1000,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		a.Remote = low
+		f := &follower{}
+		f.selected.Store(a.selected)
+		a.check(f)
+		<-time.After(silentAfter) // synctest's clock
+		if b.check(f) {
+			t.Fatal("moved to b, which outranks a: pion has switched already")
+		}
+		if c.check(f) {
+			t.Fatal("moved to c while b is alive")
+		}
+		<-time.After(silentAfter)
+		if !c.check(f) {
+			t.Fatal("stayed on b, which is silent")
+		}
+	})
+}
+
 // Relay off: the gateway follows the browser onto a relay only to close the tunnel.
 func TestFollowOntoRelayClosesWhenOff(t *testing.T) {
 	n := newTwoPaths(t)

@@ -422,6 +422,12 @@ test('a resumed playback saves on seek, pause and leaving without the 60 s minim
   paired,
 }) => {
   const { page: a } = paired
+  // Without the 10 s save tick: only the event under test can save.
+  await a.addInitScript(() => {
+    const every = window.setInterval.bind(window)
+    window.setInterval = ((f: () => void, ms?: number) =>
+      ms === 10_000 ? 0 : every(f, ms)) as typeof window.setInterval
+  })
   await keepPcs(a) // viaTunnel
   await a.reload()
   await open(a)

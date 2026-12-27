@@ -233,7 +233,8 @@ export function requestLines(rs: Req[]) {
   )
 }
 
-const UUID = /\b[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\b/gi
+// Jellyfin writes an item's id in this shape in its /videos/ URLs: no id of ours.
+const UUID = /(\/videos\/)?\b[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\b/gi
 const HEX4 = '[\\da-f]{1,4}'
 const IPV6 = new RegExp(
   `\\b(?:(?:${HEX4}:){7}${HEX4}|(?:${HEX4}:){1,6}(?::${HEX4}){1,6})\\b`,
@@ -250,7 +251,9 @@ export const scrub = (s: string, known: readonly string[] = []) =>
     .replace(/(\/[^\s?#]*)[?#]\S*/g, '$1')
     .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '<email>')
     .replace(/\b[\da-f]{64}\b/gi, '<fingerprint>')
-    .replace(UUID, (id) => (known.includes(id) ? id : '<id>'))
+    .replace(UUID, (id, item?: string) =>
+      item || known.includes(id) ? id : '<id>',
+    )
     .replace(IPV6, '<ip>')
     .replace(IPV4, (ip, name?: string) => (name ? ip : '<ip>'))
 

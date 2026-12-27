@@ -161,6 +161,7 @@ test('nothing private reaches a report, and its head survives the cut', async ()
   )
   events.push(
     `page: /g/${foreign}`,
+    `GET /videos/${own.replaceAll('1', '3')}/main.m3u8`,
     `x: /join#inviteT0ken me@example.com 192.168.1.23:8096 [2001:db8::1:2] ${fp}`,
   )
   const samples = Array.from({ length: 50 }, (_, i) => `sample ${i}`)
@@ -182,5 +183,10 @@ test('nothing private reaches a report, and its head survives the cut', async ()
   for (const l of head.slice(3)) assert.ok(t.includes(l), l)
   assert.match(t, /\nsamples \(50\):\nsample 0\n/)
   assert.match(t, /\nevents \(\d+, \d+ older cut to fit\):\nevent [1-9]/)
-  assert.match(t, new RegExp(`page: /g/<id>\\nx: /join <email>`))
+  assert.match(
+    t,
+    new RegExp(
+      `page: /g/<id>\\nGET /videos/3{8}-.*/main.m3u8\\nx: /join <email>`,
+    ),
+  )
 })

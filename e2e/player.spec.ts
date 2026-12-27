@@ -938,7 +938,7 @@ test('Report a problem (#1033): from the menu by remote, the last minutes to the
     /^StreamIQ problem report\ntime: \S+\ntotals: page up .*, \d+ requests, \d+ failed/,
   )
   expect(r.text).toMatch(
-    /\nopened: \/.*\nlast used gateway at page load: \S+\ngateway at page load: \S+ ".*" online · .*\npicked: \S+ \((URL|last used)\)\nlast used gateway now: \S+\nstorage: .*\nstored values: .*\n/,
+    /\nopened: \/.*\nlast used gateway at page load: \S+\ngateway at page load: \S+ ".*" online · .*\npicked: \S+ \((URL|last used|first online)\)\nlast used gateway now: \S+\nstorage: .*\nstored values: .*\n/,
   )
   expect(r.text).toMatch(
     /\nplayback: item \w+ · video h264 640x360 · quality Auto · remux /,

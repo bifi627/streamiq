@@ -473,8 +473,8 @@ At most 500 per gateway; one closed for 30 days goes at start and then daily.
   (#1025): the viewer has the movie page's heart (`library/Favorite.tsx`, Jellyfin
   `IsFavorite`); while the user has a favorite photo, the Photos home shows a Favorites row
   (favorite `Photo` items, newest first) above its libraries, with the viewer over it; an
-  un-hearted one leaves on the next load. The Library home's Favorites row stays movies and
-  series.
+  un-hearted one leaves on the next load. Each page opens with focus on its first tile. The
+  Library home's Favorites row stays movies and series.
 - Settings (`features/settings/`): `/settings` is a list of categories; one with more than
   2 settings is its own page (`/settings/playback`, row ends in ›), a smaller one expands in
   place (`<details>`, ⌄, closed on load).

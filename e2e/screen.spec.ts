@@ -512,11 +512,12 @@ test('a dropped tunnel: the screen registers again, Play on… finds it @player'
   await expect.poll(() => videoTime(tv), { timeout: 30_000 }).toBeGreaterThan(1)
 })
 
-// Leave unmounts the focused button: focus falls to <body>, outside every
-// D-pad container; the next arrow recovers it (focus.ts recoverFocus). The
+// The waiting screen opens with nothing focused: the first OK only focuses
+// Leave (#1160). Leave then unmounts it: focus falls to <body>, outside
+// every D-pad container; the next arrow recovers it (focus.ts recoverFocus). The
 // screen opens in-app from Gateways (TV mode's top bar), a page without
 // autofocus to come back to.
-test('Leave: the D-pad still works on the page it returns to @player', async ({
+test('Leave: not focused at first, the D-pad still works on the page it returns to @player', async ({
   paired,
 }) => {
   const { page: tv } = paired
@@ -530,11 +531,15 @@ test('Leave: the D-pad still works on the page it returns to @player', async ({
     .getByRole('banner')
     .getByRole('link', { name: 'Use as screen' })
     .click()
-  await expect(tv.getByRole('button', { name: 'Leave' })).toBeFocused()
-  await tv.keyboard.press('Enter')
-  await expect(tv.getByRole('heading', { level: 1 })).toHaveText('Gateways')
+  const leave = tv.getByRole('button', { name: 'Leave' })
+  await expect(leave).toBeVisible()
   const onBody = () =>
     tv.evaluate(() => document.activeElement === document.body)
+  expect(await onBody()).toBe(true)
+  await tv.keyboard.press('Enter')
+  await expect(leave).toBeFocused() // still in screen mode
+  await tv.keyboard.press('Enter')
+  await expect(tv.getByRole('heading', { level: 1 })).toHaveText('Gateways')
   expect(await onBody()).toBe(true)
   await tv.keyboard.press('ArrowDown')
   await expect.poll(onBody).toBe(false)

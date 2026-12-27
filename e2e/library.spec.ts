@@ -1037,10 +1037,11 @@ test('favorites: the heart on a movie and a series page, the Favorites shelf bef
   await expect(shelf.getByRole('button')).toHaveText([/StreamIQ Test Series/])
 })
 
-test('favorites: TV mode reaches the heart with the D-pad; first focus stays on the hero (#1001) @library', async ({
+test('favorites: TV mode reaches the heart with the D-pad; first focus stays on the hero (#1001), OK keeps it on the heart (#1160) @library', async ({
   paired,
 }) => {
   const { page } = paired
+  await keepPcs(page) // viaTunnel
   await page.goto(appUrl('/settings'))
   await openCategory(page, 'Display')
   await page.getByLabel('TV mode').check()
@@ -1050,8 +1051,18 @@ test('favorites: TV mode reaches the heart with the D-pad; first focus stays on 
   await page.keyboard.press('ArrowRight')
   const heart = page.getByRole('button', { name: 'Favorite' })
   await expect(heart).toBeFocused()
+  // Watched meanwhile elsewhere: its mark flips once the item refetch after the
+  // save is on the page, the moment the heart could lose focus.
+  const id = must(page.url().match(/\/i\/([^/?]+)/), 'item id in the URL')[1]
+  const played = { Played: true }
+  const r = await viaTunnel(page, `/UserItems/${id}/UserData`, played)
+  expect(r.status).toBe(200)
   await page.keyboard.press('Enter')
   await expect(heart).toHaveAttribute('aria-pressed', 'true')
+  await expect(
+    page.getByRole('button', { name: 'Mark as unwatched' }),
+  ).toBeVisible()
+  await expect(heart).toBeFocused()
 })
 
 test('tags: chips on a movie, a series and an episode page; the Tags button opens add with a suggestion and remove; TV mode shows them without controls (#1038) @library', async ({

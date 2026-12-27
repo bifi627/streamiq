@@ -39,7 +39,8 @@ export function PhotosHome({ view }: { view?: string }) {
   const q = useTunnelQuery<Views>(jf.userViews)
   const fav = useFolderPages('favorites', jf.favoritePhotos)
   const favorites = (fav.data?.pages ?? []).flatMap((p) => p.Items)
-  const viewer = useViewer(view, favorites, fav)
+  // Once both have answered: the first tile may be a favorite.
+  const viewer = useViewer(view, favorites, fav, !!q.data && !fav.isPending)
   if (q.error && !q.data) return <ErrorView error={toAppError(q.error)} focus />
   return (
     <>
@@ -125,7 +126,7 @@ export function PhotoFolder({
     fetching: q.isFetchingNextPage,
   })
   const photos = listed?.items.filter(isPhoto) ?? []
-  const viewer = useViewer(view, photos, q)
+  const viewer = useViewer(view, photos, q, !!listed && folderId)
   const up = it.data && folderUp(it.data)
   const back = useBack(() =>
     navigate(
@@ -160,11 +161,14 @@ export function PhotoFolder({
 }
 
 /** The viewer's URL state: opening it is a history entry (Back closes it),
- * previous / next replace it. Closed, focus returns to the photo last shown. */
+ * previous / next replace it. Closed, focus is on the photo last shown, else
+ * (a page just opened) on the first tile. `grid`: which grid shows, false
+ * while it loads. */
 function useViewer(
   view: string | undefined,
   photos: Item[],
   q: ReturnType<typeof useFolderPages>,
+  grid: string | boolean,
 ) {
   const navigate = useNavigate()
   const router = useRouter()
@@ -174,9 +178,11 @@ function useViewer(
   const [last, setLast] = useState(view)
   if (view && view !== last) setLast(view)
   useEffect(() => {
-    if (!view && last)
-      document.querySelector<HTMLElement>(`[data-photo="${last}"]`)?.focus()
-  }, [view, last])
+    if (view || !grid) return
+    const tile = (sel: string) => document.querySelector<HTMLElement>(sel)
+    const shown = last && tile(`[data-photo="${last}"]`)
+    ;(shown || tile('.photo-tile'))?.focus()
+  }, [view, last, grid])
   return {
     open: (id: string) => {
       opened.current = true
@@ -373,8 +379,8 @@ function Viewer({
       aria-modal="true"
       aria-label={name || t('photos.photo')}
       tabIndex={-1}
-      // A click (the heart's too) leaves focus here: the heart remounts once
-      // its saved value comes back (Favorite.tsx) and would drop it to <body>.
+      // A click (the heart's too) leaves focus here: a later Space or Enter
+      // must not press that button again.
       onClick={() => box.current?.focus()}
       onKeyDown={(e) => {
         const k = viewerKey(e.key)

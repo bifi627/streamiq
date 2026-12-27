@@ -9,17 +9,24 @@ import type { Item } from './items'
 import * as jf from './jellyfin'
 import { t } from '../../shared/i18n'
 
-/** Movies, series and photos only; keyed by the saved value too, so a refetch that
- * brings another device's change resets it. */
+/** Movies, series and photos only. */
 export function Favorite({ item }: { item: Item }) {
   if (!favorable(item)) return null
-  return <Heart key={`${item.Id}/${!!item.UserData?.IsFavorite}`} item={item} />
+  return <Heart key={item.Id} item={item} />
 }
 
 function Heart({ item }: { item: Item }) {
   const { gatewayId, pc } = useTunnel()
   const qc = useQueryClient()
-  const [on, setOn] = useState(!!item.UserData?.IsFavorite)
+  const saved = !!item.UserData?.IsFavorite
+  const [on, setOn] = useState(saved)
+  // A refetch that brings another device's change resets it; not by a key: a
+  // remount drops the D-pad's focus after every save.
+  const [seen, setSeen] = useState(saved)
+  if (saved !== seen) {
+    setSeen(saved)
+    setOn(saved)
+  }
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const click = async () => {

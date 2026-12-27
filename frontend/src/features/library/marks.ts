@@ -1,22 +1,18 @@
-// "Mark as watched" / "Mark as unwatched": which of them a title offers, and
-// what each saves in Jellyfin (Resume lists only "position > 0 and not played",
-// so either takes it off Continue watching). The gateway's watch history keeps
-// its views and gets none.
+// Marking a title watched / unwatched by hand: in Jellyfin only, the gateway's
+// watch history keeps its views and gets none.
 import { toAppError } from '../../shared/errors.ts'
 import { inProgress, playable, WATCHED, type Item } from './items.ts'
 
 export type Mark = 'watched' | 'unwatched'
 
-/** What a playable item (movie, episode, video) can be marked: watched unless
- * it is, unwatched once in progress or watched. */
+/** The marks that would change something; none on a series or folder. */
 export function marks(i: Item): Mark[] {
   if (!playable(i)) return []
   if (i.UserData?.Played) return ['unwatched']
   return inProgress(i) ? ['watched', 'unwatched'] : ['watched']
 }
 
-/** The user data a mark saves; watched carries the date, as at the player's end
- * (NextUp skips a played episode without one). */
+/** Watched is dated: NextUp skips a played episode without a date. */
 export const markData = (mark: Mark, now: Date) =>
   mark === 'watched'
     ? { ...WATCHED, LastPlayedDate: now.toISOString() }

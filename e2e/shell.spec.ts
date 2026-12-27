@@ -1,5 +1,5 @@
 // The app shell and Settings, no gateway or Jellyfin: sign-in, a signed-out
-// deep link, not-found, the nav (three tabs, Library disabled without a
+// deep link, uncaught errors (banner or only a log line), not-found, the nav (three tabs, Library disabled without a
 // gateway, Settings active on the household pages, /activity's redirect), the title row's Back (Diagnostics), PWA installability, the
 // Settings overview (categories, the Playback page, expandables, D-pad), each
 // per-device setting persisted, the Language picker (sign-in page, Settings; German
@@ -93,6 +93,42 @@ test('language: Deutsch on the sign-in page, then in Settings; English back @she
   await pickLanguage(p, 'Sprache: Deutsch', 'English')
   await expect(p.locator('html')).toHaveAttribute('lang', 'en')
   await expect(p.getByRole('heading', { level: 1 })).toHaveText('Settings')
+})
+
+test('uncaught errors: a foreign script\'s "Script error." is only logged, our own error shows the banner (#219) @shell', async ({
+  browser,
+}) => {
+  const p = await newPage(browser)
+  // The one foreign origin the CSP allows; no CORS header, so Chrome masks the error.
+  await p.route('https://apis.google.com/foreign.js', (r) =>
+    r.fulfill({
+      contentType: 'text/javascript',
+      body: 'throw new Error("secret")',
+    }),
+  )
+  await p.goto(appUrl('/?debug'))
+  await expect(p.getByLabel('Email')).toBeVisible()
+  await p.evaluate(
+    () =>
+      new Promise((done) => {
+        const s = document.createElement('script')
+        s.src = 'https://apis.google.com/foreign.js'
+        s.onload = done // after its error event
+        document.head.append(s)
+      }),
+  )
+  const banner = p.getByRole('button', { name: 'Dismiss' })
+  await expect(
+    p.getByRole('complementary', { name: 'Diagnostics' }),
+  ).toContainText('Script error. (details hidden by the browser)')
+  await expect(banner).toHaveCount(0)
+
+  await p.evaluate(() => {
+    setTimeout(() => {
+      throw new Error('ours')
+    })
+  })
+  await expect(banner).toBeVisible()
 })
 
 test('not-found: Go to your gateways @shell', async ({ browser }) => {

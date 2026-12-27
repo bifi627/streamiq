@@ -83,17 +83,26 @@ func newTwoPaths(t *testing.T) *twoPaths {
 	must(router.Start())
 	t.Cleanup(func() { _ = router.Stop() })
 
-	asRelay := func(addr string) func(string) string {
-		re := regexp.MustCompile(` \d+ (` + regexp.QuoteMeta(addr) + ` \d+) typ host`)
-		return func(c string) string { return re.ReplaceAllString(c, " 1000 $1 typ relay raddr 0.0.0.0 rport 0") }
-	}
 	n.link = link{webrtc.NewAPI(webrtc.WithSettingEngine(browser)), asRelay(br2), asRelay(gw1)}
 	return n
+}
+
+// asRelay rewrites the candidate at addr into a low-priority relay.
+func asRelay(addr string) func(string) string {
+	re := regexp.MustCompile(` \d+ (` + regexp.QuoteMeta(addr) + ` \d+) typ host`)
+	return func(c string) string { return re.ReplaceAllString(c, " 1000 $1 typ relay raddr 0.0.0.0 rport 0") }
 }
 
 // overFirst is a paired browser whose tunnel came up on the first path, with the
 // second one down, and the gateway's tunnel reports.
 func (n *twoPaths) overFirst(t *testing.T, relay bool) (*Sessions, *browser, chan tunnel.Report) {
+	t.Helper()
+	n.first.Store(true)
+	return n.connect(t, relay)
+}
+
+// connect is a paired browser over the paths that are up, and the gateway's tunnel reports.
+func (n *twoPaths) connect(t *testing.T, relay bool) (*Sessions, *browser, chan tunnel.Report) {
 	t.Helper()
 	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("jellyfin"))
@@ -108,7 +117,6 @@ func (n *twoPaths) overFirst(t *testing.T, relay bool) (*Sessions, *browser, cha
 	reports := make(chan tunnel.Report, 1)
 	gateway.Ended = func(r tunnel.Report, _ string, _ time.Time, _ int) { reports <- r }
 
-	n.first.Store(true)
 	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	b := connectOver(t, n.link, gateway, "s1", key, false)
 	b.say(nil) // unpaired
@@ -202,6 +210,31 @@ func TestFollowsBrowserOffDeadPath(t *testing.T) {
 	}
 }
 
+// Off a dead path onto a higher-ranked one pion switches by itself: the gateway doesn't
+// follow on top of it, and the log has the change once (#1199).
+func TestPionsOwnSwitchLoggedOnce(t *testing.T) {
+	logs := testwait.Logs(t)
+	n := newTwoPaths(t)
+	n.link.toBrowser = asRelay(gw2) // both ends prefer the first path
+	n.second.Store(true)
+	_, b, _ := n.connect(t, true)
+	n.second.Store(false)
+	<-time.After(silentAfter + 500*time.Millisecond)
+	n.first.Store(true)
+	if got := b.fetch(); got != "jellyfin" { // fails after 10 s
+		t.Fatalf("request after the second path died = %q\n%s", got, logs())
+	}
+	if r := badge(t, b); r != "direct" {
+		t.Fatalf("route after the switch = %q, want direct", r)
+	}
+	<-time.After(time.Second) // for a second log line
+	out := logs()
+	if strings.Contains(out, "followed the browser") ||
+		strings.Count(out, "path gateway host, browser host, IPv4") != 1 {
+		t.Errorf("want pion's switch logged once, without \"followed the browser\", in\n%s", out)
+	}
+}
+
 // checkedPair is a candidate pair of a follower under test, checked by hand.
 type checkedPair struct {
 	*ice.CandidatePair
@@ -268,6 +301,34 @@ func TestFollowMovesOnce(t *testing.T) {
 		check("on b, c alive", b, false)
 		silence()
 		check("back to b", b, true)
+	})
+}
+
+// Until watchPair hears of pion's own switch, f goes by the pair pion switched to.
+func TestFollowKnowsPionsOwnSwitch(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, b, c := newCheckedPair(t, gw1, br1), newCheckedPair(t, gw2, br2), newCheckedPair(t, gw1, br2)
+		low, err := ice.NewCandidateHost(&ice.CandidateHostConfig{
+			Network: "udp", Address: br1, Port: 5000, Component: 1, Priority: 1000,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		a.Remote = low
+		f := &follower{}
+		f.selected.Store(a.selected)
+		a.check(f)
+		<-time.After(silentAfter) // synctest's clock
+		if b.check(f) {
+			t.Fatal("moved to b, which outranks a: pion has switched already")
+		}
+		if c.check(f) {
+			t.Fatal("moved to c while b is alive")
+		}
+		<-time.After(silentAfter)
+		if !c.check(f) {
+			t.Fatal("stayed on b, which is silent")
+		}
 	})
 }
 

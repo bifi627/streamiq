@@ -497,7 +497,8 @@ function OnScreen({ onShow }: { onShow: () => void }) {
   return <div ref={el} />
 }
 
-// Guest-mode banner, on the library and the player. ponytail: checked
+// Guest-mode banner, on the library and the player (TV mode's player covers
+// it). ponytail: checked
 // once per visit, though the gateway picks the viewer per request; a viewer
 // made or dropped mid-visit shows on the next one.
 // No status (older gateway, error) = no banner.

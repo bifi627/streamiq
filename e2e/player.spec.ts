@@ -1251,6 +1251,20 @@ test('TV mode (#1164): an error lies over the picture, the D-pad reaches Send re
   const error = page.locator('.player').getByRole('alert')
   await expect(error).toContainText('Playback failed', { timeout: 60_000 })
   await fillsScreen(page, await dockTop())
+  // Dock open, the player short: the error gives way, the buttons don't.
+  await openDock(page)
+  await expect.poll(dockTop).toBeLessThan(700)
+  const gear = page.getByRole('button', { name: 'Playback options' })
+  const gearEnd = async () => {
+    const b = must(await gear.boundingBox(), 'gear')
+    return b.y + b.height
+  }
+  // As tall as an error gets: a detail line, Retry and the report's status.
+  await error.evaluate((e) => {
+    for (let i = 0; i < 4; i++) e.append(document.createElement('hr'), 'x')
+  })
+  expect(await gearEnd()).toBeLessThanOrEqual(await dockTop())
+  await page.locator('.dock-bar').click()
   const send = error.getByRole('button', { name: 'Send report' })
   await page.locator('.player').focus()
   // Play, the seek bar, then the error's row: its first button, right to the last.

@@ -61,22 +61,25 @@ html.filled .screen-ended {
 }
 html.filled .uncaught,
 html.filled .screen-ended,
-.player .notice {
+.player .over-picture {
   padding: var(--sp-3) var(--sp-4);
   background: rgba(24, 24, 27, 0.95);
   border-radius: var(--radius);
 }
-.player .notice {
+.player .over-picture {
   align-self: center;
+  /* over an open dock the player is short: this scrolls, the buttons stay */
+  min-height: 0;
+  overflow: auto;
   font-size: var(--fs-body);
   text-align: center;
   pointer-events: auto;
 }
-.player .notice p:last-child,
-.player .notice .state {
+.player .over-picture p:last-child,
+.player .over-picture .state {
   margin-bottom: 0;
 }
-.player .notice .state {
+.player .over-picture .state {
   margin-top: 0;
   padding: var(--sp-2);
 }
@@ -267,7 +270,7 @@ html.filled .screen-ended,
   background: var(--text);
   color: var(--bg);
 }
-.player .bar .notice .primary {
+.player .bar .over-picture .primary {
   background: var(--accent);
   color: var(--bg);
 }
@@ -284,7 +287,7 @@ html.filled .screen-ended,
   vertical-align: middle;
 }
 /* An error's icon keeps State's outline look (index.css). */
-.player .bar .notice .state > svg {
+.player .bar .over-picture .state > svg {
   width: 2.5rem;
   height: 2.5rem;
   fill: none;
@@ -363,6 +366,10 @@ html.tv .player .bar button:focus {
 }
 html.tv .player .bar .play:focus {
   background: var(--text);
+}
+html.tv .player .bar .over-picture .primary:focus {
+  background: var(--accent);
+  outline-color: var(--text);
 }
 
 /* Settings popover: floats above the gear, over the picture. */

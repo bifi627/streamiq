@@ -400,7 +400,7 @@ function Top({
 /** The row over the picture's middle, and the gap under it. */
 const Notice = ({ children }: { children: ReactNode }) => (
   <>
-    <div data-row className="notice">
+    <div data-row className="over-picture">
       {children}
     </div>
     <span className="spacer" />

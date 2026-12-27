@@ -68,9 +68,19 @@ func (f *follower) follow(m *stun.Message, local, remote ice.Candidate, pair *ic
 	if old == nil || selKey == key || time.Since(lastHeard(old)) < silentAfter {
 		return false
 	}
+	if priority(pair) > priority(old) { // pion has switched by itself, watchPair hasn't seen it yet
+		return false
+	}
 	f.movedFrom, f.movedTo = sel, key
 	f.moved.Store(true)
 	return true
+}
+
+// priority is the rank pion goes by. Only its String has it: one worked out from the
+// candidates is wrong for a pair pion first saw as prflx, which keeps that rank. 0 = unreadable.
+func priority(p *ice.CandidatePair) (prio uint64) {
+	_, _ = fmt.Sscanf(p.String(), "prio %d ", &prio)
+	return prio
 }
 
 // lastHeard goes by the checks alone: pion books every data packet to the selected

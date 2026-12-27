@@ -82,9 +82,13 @@ export type Setting = {
 }
 
 /** The seek bar's time in whole seconds, from the video while the bar is up
- *  (barTime); read once when it shows. */
-function useTime(video: RefObject<HTMLVideoElement | null>, visible: boolean) {
-  const [time, setTime] = useState(0)
+ *  (barTime); read once when it shows. Until the first frame: `start`. */
+function useTime(
+  video: RefObject<HTMLVideoElement | null>,
+  visible: boolean,
+  start?: number,
+) {
+  const [time, setTime] = useState<number>()
   useEffect(() => {
     const v = video.current
     if (!v) return
@@ -103,7 +107,7 @@ function useTime(video: RefObject<HTMLVideoElement | null>, visible: boolean) {
     evs.forEach((e) => v.addEventListener(e, sync))
     return () => evs.forEach((e) => v.removeEventListener(e, sync))
   }, [video, visible])
-  return [time, setTime] as const
+  return [time ?? start, setTime] as const
 }
 
 /** The <video>'s state for the bar, kept in sync by its events; restores
@@ -151,7 +155,8 @@ function Seek({
   duration,
   onSeek,
 }: {
-  time: number
+  /** Unset until known: the clock stays empty. */
+  time?: number
   duration: number
   onSeek: (t: number) => void
 }) {
@@ -164,12 +169,12 @@ function Seek({
         min={0}
         max={duration || 0}
         step={1}
-        value={Math.min(time, duration || 0)}
-        style={fill(duration ? time / duration : 0)}
+        value={Math.min(time ?? 0, duration || 0)}
+        style={fill(duration && time ? time / duration : 0)}
         onChange={(e) => onSeek(Number(e.target.value))}
       />
       <span className="time">
-        {clock(time)} / {clock(duration)}
+        {time !== undefined && `${clock(time)} / ${clock(duration)}`}
       </span>
     </div>
   )
@@ -374,6 +379,7 @@ function Buttons({
 export function Controls({
   video,
   duration,
+  start,
   blocked,
   settings,
   onBack,
@@ -385,6 +391,8 @@ export function Controls({
 }: {
   video: RefObject<HTMLVideoElement | null>
   duration: number
+  /** Where playback starts, seconds; unset until known. */
+  start?: number
   blocked: boolean
   settings: Setting[]
   onBack: () => void
@@ -415,7 +423,7 @@ export function Controls({
   const [shown, setShown] = useState(true)
   const { page, setPage, from, open, gear } = usePopover()
   const visible = useSharedBar(shown || blocked)
-  const [time, setTime] = useTime(video, visible)
+  const [time, setTime] = useTime(video, visible, start)
   const [r] = useState<Refs>(() => ({
     video,
     root,
@@ -522,7 +530,7 @@ export function Controls({
             menuOpen={page !== null}
             onGear={gear}
             onVolume={(x) => video.current && setVol(video.current, x)}
-            onNext={nextButton(time, duration) ? onNext : undefined}
+            onNext={nextButton(time ?? 0, duration) ? onNext : undefined}
           />
         </div>
       </div>

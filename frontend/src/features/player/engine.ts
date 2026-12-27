@@ -63,6 +63,7 @@ import {
 /** What the Player shows; the engine sets parts of it. */
 export type View = {
   item: Item | null
+  start?: number // where playback starts, seconds; set with the item
   blocked: boolean // autoplay refused: "Press play"
   err: AppError | null
   file: { size: Size; bitrate?: number }
@@ -221,8 +222,12 @@ export class Engine {
     deviceProfile(caps, false, this.compatible) // throws without H.264, before anything loads
     const fresh = await tunnelJson<Item>(this.tunnel(), jf.item(this.itemId))
     if (this.gone || n !== this.inits) return
+    const start =
+      (this.startTicks ?? fresh.UserData?.PlaybackPositionTicks ?? 0) /
+      TICKS_PER_SECOND
     this.set({
       item: fresh,
+      start,
       subs: subtitleTracks(fresh.MediaStreams, this.debug),
     })
     this.runTicks = fresh.RunTimeTicks ?? 0
@@ -247,11 +252,7 @@ export class Engine {
       ms?.Id,
     ))
     this.ready = true
-    await this.start(
-      (this.startTicks ?? fresh.UserData?.PlaybackPositionTicks ?? 0) /
-        TICKS_PER_SECOND,
-      caps,
-    )
+    await this.start(start, caps)
   }
 
   // Media loaded: else (starting, reloading) the element says 0 / paused.

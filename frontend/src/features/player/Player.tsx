@@ -100,6 +100,7 @@ export function Player({
       <Controls
         video={video}
         duration={(item?.RunTimeTicks ?? 0) / TICKS_PER_SECOND}
+        start={view.start}
         blocked={view.blocked}
         settings={[
           {

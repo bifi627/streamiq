@@ -1,6 +1,6 @@
 // The player, on a paired browser with its own gateway (fixtures.ts
 // `paired`): the privacy badge (+ inline fullscreen's title), the profile line, the deep link (inline + the old /play/) + Back key,
-// the bar's controls, the OS media controls, volume, quality, a dropped tunnel (+ one that says connected but opens no channel), compatible mode (+ the transcode report), Auto on a slow link, the
+// the bar's controls, the clock while a resume loads, the OS media controls, volume, quality, a dropped tunnel (+ one that says connected but opens no channel), compatible mode (+ the transcode report), Auto on a slow link, the
 // speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode (+ its countdown card at the end), Report a problem (+ the previous run after a reload, the error screen's Send report), the back buffer, a seek back outside it, TV mode's forward budget, the transmux worker, the polls and bar writes a hidden bar pauses, and no diagnostics work while it is off. Per-device settings
 // are arranged in localStorage before the app loads (their toggles on /settings/playback are
 // shell.spec's). Movies → clip → Play and the Resume spot are smoke.spec's;
@@ -521,6 +521,50 @@ test('no channel left while a title starts (#1073): it starts again over the new
   await menu(page)
   await expect(page.getByRole('menuitem', { name: /^Subtitles/ })).toBeVisible()
   await expect(page.locator('main').getByRole('alert')).toHaveCount(0)
+})
+
+test('clock while a resume loads (#1165): the saved position from its first text on, never 0:00 @player', async ({
+  paired,
+}) => {
+  const { page } = paired
+  await keepPcs(page)
+  await page.reload()
+  await openLibrary(page)
+  await page.getByRole('button', { name: /Movies/ }).click()
+  await page.getByRole('button', { name: CLIP }).click()
+  await expect(page).toHaveURL(/\/i\/[^/?]+$/)
+  const id = must(page.url().match(/\/i\/([^/?]+)$/), 'item id')[1]
+  const saved = await viaTunnel(page, `/UserItems/${id}/UserData`, {
+    PlaybackPositionTicks: 12 * 10_000_000,
+  })
+  expect(saved.status).toBe(200)
+  // Every clock text with the seek bar's value and whether a frame was there.
+  await page.addInitScript(() => {
+    const w = window as unknown as { clocks: string[] }
+    w.clocks = []
+    new MutationObserver(() => {
+      const time = document.querySelector('.player .time')?.textContent
+      const seek = document.querySelector<HTMLInputElement>('[data-seek]')
+      const v = document.querySelector('video')
+      if (!time || !seek || !v) return
+      const now = `${time} · ${seek.value} · ${v.readyState >= 2 ? 'frame' : 'loading'}`
+      if (w.clocks.at(-1) !== now) w.clocks.push(now)
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+    })
+  })
+  await page.goto(`${page.url()}?play=${id}`)
+  await expect
+    .poll(() => videoTime(page), { timeout: 30_000 })
+    .toBeGreaterThan(12)
+  const clocks = await page.evaluate(
+    () => (window as unknown as { clocks: string[] }).clocks,
+  )
+  expect(clocks[0]).toMatch(/^0:12 \/ 0:30 · 12 · loading$/)
+  expect(clocks.filter((c) => c.startsWith('0:00'))).toEqual([])
 })
 
 test('compatible mode (#113, #792, #809): an H.264 + AAC file still remuxes; the gateway keeps the profile, the transcode report uses it @player', async ({

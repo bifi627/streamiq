@@ -185,7 +185,7 @@ export class Engine {
     const state = setInterval(() => this.onState() && this.emit(), 1000)
     const on: [string, () => void][] = [
       ...['play', 'pause', 'seeked', 'ended'].map(
-        (e) => [e, this.emit] as [string, () => void],
+        (e) => [e, this.changed] as [string, () => void],
       ),
       ['play', this.onPlay],
       ['loadeddata', () => (this.framed = !!this.h)],
@@ -322,6 +322,12 @@ export class Engine {
       audio: this.track ?? this.playing, // the requested one, like the subtitle
       subtitle: this.sub,
     })
+
+  // Before the item is known the state has no duration: the phone's seek bar
+  // would be empty. The 1 s interval still says the screen is alive.
+  private changed = () => {
+    if (this.at0 !== undefined) this.emit()
+  }
 
   // Loads the stream at at0; called again by reload().
   private async start(caps: Probe) {

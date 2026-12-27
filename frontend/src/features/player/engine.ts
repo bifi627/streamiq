@@ -211,9 +211,22 @@ export class Engine {
   // stale), the audio track, then the first load.
   private begin() {
     const n = ++this.inits
+    this.playEmpty()
     this.init(n).catch((e) => {
       if (n === this.inits) this.set({ err: toAppError(e) })
     })
+  }
+
+  // With no media attached the element would read paused: playing it empty lets
+  // the play button, the keys and the OS buttons pause what is still loading.
+  // A refused autoplay is attach()'s to report.
+  private playEmpty() {
+    if (this.held) return
+    this.v
+      .play()
+      .catch(
+        (e) => e.name !== 'AbortError' && event(`play while loading: ${e}`),
+      ) // AbortError: a pause or the attach came first
   }
 
   private async init(n: number) {
@@ -491,6 +504,7 @@ export class Engine {
     const old = this.h
     this.h = null // no position reports while the media detaches
     old?.destroy()
+    this.playEmpty()
     this.start(caps).catch((e) => this.set({ err: toAppError(e) }))
   }
 

@@ -322,6 +322,41 @@ test('a pause on the TV while it loads (#1210): the phone shows it, a reload kee
   expect(await paused(tv)).toBe(true)
 })
 
+test('a pause on the TV before a stream is attached (#1210): at the start and in a reload; twice changes nothing @player', async ({
+  paired,
+}) => {
+  const { page: tv } = paired
+  const { held, release } = await holdRequests(tv, /\/PlaybackInfo/)
+  const name = await useAsScreen(tv)
+  const phone = await phoneAt(tv)
+  const button = (n: string) =>
+    phone.getByRole('button', { name: n, exact: true })
+  await playOn(phone).selectOption({ label: name })
+  await held()
+  await tv.keyboard.press('k')
+  await expect(button('Play')).toBeVisible()
+  await tv.keyboard.press('k')
+  await expect(button('Pause')).toBeVisible()
+  await release()
+  await expect.poll(() => videoTime(tv), { timeout: 30_000 }).toBeGreaterThan(0)
+  expect(await paused(tv)).toBe(false)
+
+  await release(/\/PlaybackInfo/) // holds the reload's
+  const audio = phone.getByLabel('Audio')
+  await audio.selectOption(
+    must(
+      await audio.locator('option:not(:checked)').first().getAttribute('value'),
+      'other audio option value',
+    ),
+  )
+  await held()
+  await tv.keyboard.press('k')
+  await expect(button('Play')).toBeVisible()
+  await release()
+  await expect(pauseIcon(tv)).toBeVisible({ timeout: 30_000 })
+  expect(await paused(tv)).toBe(true)
+})
+
 test('steady playback posts its state at most twice in 15 s (#1073), the remote still moves every second @player', async ({
   paired,
 }) => {

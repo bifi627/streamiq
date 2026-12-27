@@ -156,18 +156,16 @@ function Results({ term }: { term: string }) {
   if (q.error) return <ErrorView error={toAppError(q.error)} />
   if (!q.data)
     return (
-      <ul
-        className="poster-grid"
-        role="status"
-        aria-label={t('library.loading')}
-      >
-        {[0, 1, 2, 3].map((n) => (
-          <li key={n}>
-            <div className="ph poster" />
-            <div className="ph ph-line" />
-          </li>
-        ))}
-      </ul>
+      <div role="status" aria-label={t('library.loading')}>
+        <ul className="poster-grid">
+          {[0, 1, 2, 3].map((n) => (
+            <li key={n}>
+              <div className="ph poster" />
+              <div className="ph ph-line" />
+            </li>
+          ))}
+        </ul>
+      </div>
     )
   if (!q.data.Items.length)
     return (

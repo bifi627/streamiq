@@ -371,7 +371,7 @@ test('gateway choice (#1190): a report after a switch keeps what the page load s
   )
   await fakePin(page, away)
   await page.goto(appUrl('/'))
-  await expect(page).toHaveURL(appUrl(`/g/${id}`)) // the online one (#1191)
+  await expect(page).toHaveURL(appUrl(`/g/${id}`)) // the online one
   const nav = page.getByRole('navigation', { name: 'Main' })
   const switchTo = async (hasText: string) => {
     await nav.getByRole('link', { name: 'Gateways' }).click()

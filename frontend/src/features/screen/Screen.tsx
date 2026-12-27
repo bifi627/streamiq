@@ -202,7 +202,8 @@ export function ScreenPage() {
                 {t('screen.step3')} <b>{name}</b>
               </li>
             </ol>
-            <button type="button" autoFocus onClick={leave}>
+            {/* No autoFocus: one stray OK would end screen mode. */}
+            <button type="button" onClick={leave}>
               {t('screen.leave')}
             </button>
           </div>

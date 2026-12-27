@@ -122,7 +122,7 @@ test('photos: the viewer is screen-sized, steps with ←/→ and swipes, Back an
   await expect(page).toHaveURL(/\/photos\/[^/?]+$/)
 })
 
-test('photos: TV mode has Library · Photos · Settings and the D-pad works in the grid and the viewer @library', async ({
+test('photos: TV mode has Library · Photos · Settings, each page opens on its first tile and the D-pad works in the grid and the viewer @library', async ({
   paired,
 }) => {
   const { page } = paired
@@ -135,6 +135,15 @@ test('photos: TV mode has Library · Photos · Settings and the D-pad works in t
     'Photos',
     'Settings',
   ])
+  // Each page opens on its first tile: Album's is its sub-folder.
+  await expect(tile(page, 'Inner')).toBeFocused()
+  await nav(page).getByRole('link', { name: 'Photos' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(tile(page, 'Photos')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(tile(page, 'Album')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(tile(page, 'Inner')).toBeFocused()
   await tile(page, 'Square').focus()
   await page.keyboard.press('ArrowRight')
   await expect(tile(page, 'Tall')).toBeFocused()

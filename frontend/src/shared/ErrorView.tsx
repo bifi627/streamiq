@@ -11,6 +11,7 @@ import {
   type Kind,
 } from './errors'
 import { t } from './i18n'
+import { detailsHidden } from './pageError'
 
 const label = (a: Action) =>
   ({
@@ -151,12 +152,14 @@ export function ErrorView({
   )
 }
 
-/** Safety net: errors that escaped every local catch, as a dismissible banner. */
+/** Safety net: errors that escaped every local catch, as a dismissible banner.
+ * One without details gets only its diagnostics line. */
 export function UncaughtErrors() {
   const [error, setError] = useState<AppError | null>(null)
   useEffect(() => {
-    const onError = (e: ErrorEvent) =>
-      setError(toAppError(e.error ?? e.message))
+    const onError = (e: ErrorEvent) => {
+      if (!detailsHidden(e)) setError(toAppError(e.error ?? e.message))
+    }
     const onRejection = (e: PromiseRejectionEvent) =>
       setError(toAppError(e.reason))
     addEventListener('error', onError)

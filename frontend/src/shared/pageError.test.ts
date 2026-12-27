@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  detailsHidden,
   errorLine,
   loadFailedLine,
   rejectionLine,
@@ -48,6 +49,15 @@ test('a bare "Script error." says the browser hid the details', () => {
     }),
     'error: Script error. (details hidden by the browser)',
   )
+})
+
+test('only a bare "Script error." has its details hidden', () => {
+  const bare = { message: 'Script error.', filename: '', lineno: 0, colno: 0 }
+  assert.equal(detailsHidden({ ...bare, error: null }), true)
+  assert.equal(detailsHidden({ ...bare, message: 'boom' }), false)
+  assert.equal(detailsHidden({ ...bare, filename: 'https://a/x.js' }), false)
+  assert.equal(detailsHidden({ ...bare, lineno: 3 }), false)
+  assert.equal(detailsHidden({ ...bare, error: { stack: v8 } }), false)
 })
 
 test('Firefox/Safari frames read "fn (url)", no header to drop', () => {

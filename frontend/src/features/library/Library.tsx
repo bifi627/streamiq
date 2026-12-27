@@ -308,25 +308,26 @@ function Title({
             <State icon="empty" title={t('library.nothingHere')} />
           )}
           {lists && !!episodes.length && (
-            <ul
+            <div
               id="episodes"
               role="tabpanel"
               aria-labelledby={`tab-${shown}`}
-              className="episodes"
             >
-              {episodes.map((e) => (
-                <li key={e.Id} className="ep-row">
-                  <Episode item={e} onPlay={play} />
-                  <WatchMarks
-                    item={e}
-                    hidden={e.Id === playing}
-                    icon
-                    onDone={() => setTab((cur) => cur ?? shown)} // the season stays open when Play moves on to the next
-                  />
-                  <PlayOn pc={pc} item={e} />
-                </li>
-              ))}
-            </ul>
+              <ul className="episodes">
+                {episodes.map((e) => (
+                  <li key={e.Id} className="ep-row">
+                    <Episode item={e} onPlay={play} />
+                    <WatchMarks
+                      item={e}
+                      hidden={e.Id === playing}
+                      icon
+                      onDone={() => setTab((cur) => cur ?? shown)} // the season stays open when Play moves on to the next
+                    />
+                    <PlayOn pc={pc} item={e} />
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </div>
       )}

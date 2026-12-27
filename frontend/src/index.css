@@ -317,10 +317,12 @@ html.tv .primary:focus-visible {
 .dot.online {
   background: var(--direct);
 }
-/* The shell badge: the route badge sits in the chip, without its frame. */
+/* The shell badge: the route badge sits in the chip, without its frame. The
+   padding makes the bare icon a 24 px target; the margin takes it back. */
 .chip.conn .badge {
   min-height: 0;
-  padding: 0;
+  margin: -0.25rem;
+  padding: 0.25rem;
   border: 0;
   background: none;
 }

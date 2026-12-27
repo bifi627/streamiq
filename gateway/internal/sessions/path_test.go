@@ -229,7 +229,8 @@ func TestPionsOwnSwitchLoggedOnce(t *testing.T) {
 	}
 	<-time.After(time.Second) // for a second log line
 	out := logs()
-	if strings.Contains(out, "followed the browser") || strings.Count(out, "path gateway host, browser host, IPv4") != 1 {
+	if strings.Contains(out, "followed the browser") ||
+		strings.Count(out, "path gateway host, browser host, IPv4") != 1 {
 		t.Errorf("want pion's switch logged once, without \"followed the browser\", in\n%s", out)
 	}
 }

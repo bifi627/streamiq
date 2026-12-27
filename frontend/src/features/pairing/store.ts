@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { fingerprint } from './crypto'
 import { event } from '../../shared/diag'
+import { storageFailed } from '../../shared/stored'
 
 const db = new Promise<IDBDatabase>((resolve, reject) => {
   const r = indexedDB.open('streamiq', 1)
@@ -13,23 +14,38 @@ const db = new Promise<IDBDatabase>((resolve, reject) => {
 
 async function kv<T>(
   mode: IDBTransactionMode,
+  key: string,
   f: (s: IDBObjectStore) => IDBRequest,
 ) {
-  const s = (await db).transaction('kv', mode).objectStore('kv')
-  return new Promise<T>((resolve, reject) => {
-    const r = f(s)
-    r.onsuccess = () => resolve(r.result as T)
-    r.onerror = () => reject(r.error)
-  })
+  try {
+    const s = (await db).transaction('kv', mode).objectStore('kv')
+    return await new Promise<T>((resolve, reject) => {
+      const r = f(s)
+      r.onsuccess = () => resolve(r.result as T)
+      r.onerror = () => reject(r.error)
+    })
+  } catch (e) {
+    storageFailed(mode === 'readonly' ? 'read' : 'write', key, e)
+    throw e
+  }
+}
+
+/** A problem report's check: the database takes a write. */
+export async function tryStore() {
+  await kv('readwrite', 'probe', (s) => s.put(1, 'probe'))
+  await kv('readwrite', 'probe', (s) => s.delete('probe'))
 }
 
 export type ClientKey = { privateKey: CryptoKey; spki: ArrayBuffer; fp: string }
 
+const storedKey = () =>
+  kv<ClientKey | undefined>('readonly', 'clientKey', (s) => s.get('clientKey'))
+/** Whether this browser has a client key; never creates one. */
+export const hasClientKey = async () => !!(await storedKey())
+
 /** Created once per browser profile. Lost (site data cleared) = re-pair. */
 export async function clientKey(): Promise<ClientKey> {
-  const have = await kv<ClientKey | undefined>('readonly', (s) =>
-    s.get('clientKey'),
-  )
+  const have = await storedKey()
   if (have) return have
   const k = await crypto.subtle.generateKey(
     { name: 'ECDSA', namedCurve: 'P-256' },
@@ -38,12 +54,12 @@ export async function clientKey(): Promise<ClientKey> {
   )
   const spki = await crypto.subtle.exportKey('spki', k.publicKey)
   const key = { privateKey: k.privateKey, spki, fp: await fingerprint(spki) }
-  await kv('readwrite', (s) => s.put(key, 'clientKey'))
+  await kv('readwrite', 'clientKey', (s) => s.put(key, 'clientKey'))
   return key
 }
 
 export const getPin = (gatewayId: string) =>
-  kv<string | undefined>('readonly', (s) => s.get(`pin:${gatewayId}`))
+  kv<string | undefined>('readonly', 'pin:', (s) => s.get(`pin:${gatewayId}`))
 
 /** Whether this browser holds a pin for the gateway (null while it's read; a
  * failed read = no). The setter is what this page found out (paired, removed,
@@ -66,10 +82,10 @@ export function usePin(gatewayId: string) {
 }
 
 export const setPin = (gatewayId: string, gatewayFp: string) =>
-  kv('readwrite', (s) => s.put(gatewayFp, `pin:${gatewayId}`))
+  kv('readwrite', 'pin:', (s) => s.put(gatewayFp, `pin:${gatewayId}`))
 
 export const deletePin = (gatewayId: string) =>
-  kv('readwrite', (s) => s.delete(`pin:${gatewayId}`))
+  kv('readwrite', 'pin:', (s) => s.delete(`pin:${gatewayId}`))
 
 /** Asks the browser not to evict our storage: best-effort storage can go
  * under disk pressure, and Safari drops it after 7 days without a visit; either

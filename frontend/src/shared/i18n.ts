@@ -3,6 +3,7 @@
 // Keys are `<area>.<name>`; `{name}` in a message is filled from vars.
 import { de } from './i18n/de.ts'
 import { en } from './i18n/en.ts'
+import { readStored, writeStored } from './stored.ts'
 
 export type Lang = 'en' | 'de'
 export type LangChoice = Lang | 'auto'
@@ -41,24 +42,14 @@ export const localeFor = (lang: Lang, browser: string) =>
 
 const KEY = 'streamiq.settings.language'
 
-// try/catch: storage can throw (private mode, blocked site data).
 export function languageChoice(): LangChoice {
-  try {
-    const v = localStorage.getItem(KEY)
-    return v === 'en' || v === 'de' ? v : 'auto'
-  } catch {
-    return 'auto'
-  }
+  const v = readStored(KEY)
+  return v === 'en' || v === 'de' ? v : 'auto'
 }
 
 /** Stores the choice (this device only, never the API) and reloads in it. */
 export function setLanguage(choice: LangChoice) {
-  try {
-    if (choice === 'auto') localStorage.removeItem(KEY)
-    else localStorage.setItem(KEY, choice)
-  } catch {
-    /* not saved: the reload keeps the current language */
-  }
+  writeStored(KEY, choice === 'auto' ? null : choice)
   location.reload()
 }
 

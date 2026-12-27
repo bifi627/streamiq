@@ -7,6 +7,7 @@ import { isBack } from '../library/items'
 import { clamp, keyAction, type Action } from './keys'
 import { noop } from '../../shared/noop'
 import { event } from '../../shared/diag'
+import { readStored, writeStored } from '../../shared/stored'
 
 const HIDE_MS = 4000
 
@@ -30,27 +31,16 @@ const seekBy = (v: HTMLVideoElement, d: number, dur: number) =>
 const VOL = 'streamiq.volume'
 const MUTED = 'streamiq.muted'
 export const loadVol = (v: HTMLVideoElement) => {
-  try {
-    const s = storedVolume(
-      localStorage.getItem(VOL),
-      localStorage.getItem(MUTED),
-    )
-    v.volume = s.volume
-    v.muted = s.muted
-  } catch {
-    v.volume = 0.5 // storage blocked (private mode)
-  }
+  const s = storedVolume(readStored(VOL), readStored(MUTED))
+  v.volume = s.volume
+  v.muted = s.muted
 }
 // Saved by the action itself, not on volumechange: a load (hls.js attaching,
 // a quality switch) cancels the element's pending events, so a change made
 // just before one never fires it.
 const saveVol = (v: HTMLVideoElement) => {
-  try {
-    localStorage.setItem(VOL, String(v.volume))
-    localStorage.setItem(MUTED, v.muted ? '1' : '0')
-  } catch {
-    /* storage blocked: this session only */
-  }
+  writeStored(VOL, String(v.volume))
+  writeStored(MUTED, v.muted ? '1' : '0')
 }
 const mute = (v: HTMLVideoElement) => {
   v.muted = !v.muted

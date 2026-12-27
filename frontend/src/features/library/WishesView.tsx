@@ -34,6 +34,7 @@ import {
   type Wish,
 } from './wishes'
 import { locale, t } from '../../shared/i18n'
+import { storageFailed } from '../../shared/stored'
 
 const useWishes = () => useTunnelQuery<Wish[]>(WISHES)
 
@@ -280,7 +281,8 @@ function WishRow({
 const store = () => {
   try {
     return localStorage
-  } catch {
+  } catch (e) {
+    storageFailed('read', 'streamiq.wishes.dismissed.', e)
     return null
   }
 }

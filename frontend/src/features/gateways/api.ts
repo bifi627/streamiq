@@ -6,6 +6,7 @@ import { AppError, httpError } from '../../shared/errors'
 import { nextAsk } from './host'
 import { routeOf } from './connection'
 import { pairInfo } from '../../shared/stats'
+import { readStored, writeStored } from '../../shared/stored'
 import type { Gateway } from '../../generated/gateways'
 import type { EnrollmentToken as Install } from '../../generated/onboarding'
 import type { Name, Relay } from '../../generated/gateway-onboarding'
@@ -100,7 +101,7 @@ const cacheKey = (id: string) => `streamiq.gatewayStatus.${id}`
 // from a build that cached it.
 export function readCache(id: string): Cached | null {
   try {
-    const c = JSON.parse(localStorage.getItem(cacheKey(id)) ?? 'null')
+    const c = JSON.parse(readStored(cacheKey(id)) ?? 'null')
     return c && { ...c, s: { ...c.s, host: undefined } }
   } catch {
     return null
@@ -108,19 +109,14 @@ export function readCache(id: string): Cached | null {
 }
 
 // Without `host`: stale load misleads.
-function writeCache(id: string, s: GatewayStatus) {
-  try {
-    localStorage.setItem(
-      cacheKey(id),
-      JSON.stringify({
-        at: new Date().toISOString(),
-        s: { ...s, host: undefined },
-      }),
-    )
-  } catch {
-    // ignore: the live view still works
-  }
-}
+const writeCache = (id: string, s: GatewayStatus) =>
+  writeStored(
+    cacheKey(id),
+    JSON.stringify({
+      at: new Date().toISOString(),
+      s: { ...s, host: undefined },
+    }),
+  )
 
 // The details' status while online: polled every nextAsk, stopped by an
 // error; each answer kept for the offline view.

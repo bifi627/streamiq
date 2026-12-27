@@ -13,7 +13,7 @@ import { tunnelFetch, tunnelJson } from '../../shared/tunnel'
 import { ART_PREFIX, artCleared } from '../../shared/leave'
 import { queryClient } from '../../shared/query'
 import type { Speed } from '../../shared/speed'
-import { event } from '../../shared/diag'
+import { storageFailed } from '../../shared/stored'
 
 // The gateway's shared tunnel session (Library.tsx GatewayLibrary).
 export const Tunnel = createContext<{
@@ -112,6 +112,11 @@ async function limited<T>(fn: () => Promise<T>) {
   }
 }
 
+const unread = (e: unknown) => {
+  storageFailed('read', ART_PREFIX, e)
+  return undefined
+}
+
 export async function load(
   pc: RTCPeerConnection,
   gatewayId: string,
@@ -123,8 +128,8 @@ export async function load(
   const key = `/art/${a.id}/${a.type}/${width}${height ? `x${height}` : ''}/${a.tag}`
   const cache = await store()
     ?.open(ART_PREFIX + gatewayId)
-    .catch(() => undefined)
-  const hit = await cache?.match(key).catch(() => undefined)
+    .catch(unread)
+  const hit = await cache?.match(key).catch(unread)
   if (hit) return hit.blob()
   const r = await limited(() =>
     tunnelFetch(pc, image(a.id, a.type, width, a.tag, height)),
@@ -145,7 +150,7 @@ export async function load(
             .map((k) => cache.delete(k)),
         )
       })
-      .catch((e) => event(`art: cache put failed: ${e}`)) // shown anyway, just not kept
+      .catch((e) => storageFailed('write', ART_PREFIX, e)) // shown anyway, just not kept
   }
   return blob
 }

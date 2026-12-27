@@ -60,6 +60,8 @@ import { SignIn } from './features/signin/SignIn'
 import { Settings } from './features/settings/Settings'
 import { Playback } from './features/settings/Playback'
 import { event } from './shared/diag'
+import { pageLine } from './shared/pageEvents'
+import { startup } from './shared/sendProblem'
 import { t } from './shared/i18n'
 
 // Root layout; only mounted while signed in (App gates the whole router). Loads
@@ -89,6 +91,9 @@ function Shell() {
   const q = useGateways()
   const qc = useQueryClient()
   const gateways = q.data ?? []
+  useEffect(() => {
+    if (q.data) startup.listed(q.data)
+  }, [q.data])
   useEffect(() => {
     if (gatewayId) setLastGateway(gatewayId)
     // cancelRefetch false: joins the mount's fetch instead of a second one.
@@ -398,6 +403,9 @@ const router = createRouter({
   defaultErrorComponent: ({ error, reset }) => (
     <ErrorView error={error} onRetry={reset} />
   ),
+})
+router.subscribe('onBeforeNavigate', (e) => {
+  if (e.pathChanged) event(pageLine(e.toLocation.pathname))
 })
 declare module '@tanstack/react-router' {
   interface Register {

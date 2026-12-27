@@ -263,3 +263,15 @@ test('send: an older gateway without the endpoint is one event, never a throw', 
   )
   assert.equal(log.length, 1)
 })
+
+test('text: a short event part goes before a longer sample part, then the samples', () => {
+  const parts = [
+    { title: 'samples', lines: Array.from({ length: 30 }, (_, i) => `s${i}`) },
+    { title: 'events', lines: ['e0', 'e1'.padEnd(300, '.')], cutFirst: true },
+  ]
+  assert.match(
+    text([], parts, 200),
+    /samples \(30\):\n[\s\S]*events \(0, 2 older/,
+  )
+  assert.match(text([], parts, 100), /samples \(\d+, \d+ older[\s\S]*\ns29\n/)
+})

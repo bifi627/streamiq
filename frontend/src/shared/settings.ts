@@ -1,6 +1,6 @@
 // Per-device user settings, in localStorage: per device by design (no
-// account sync, nothing goes to the API). try/catch: storage can
-// throw (private mode, blocked site data); missing/invalid = the default.
+// account sync, nothing goes to the API); missing/invalid/unreadable = the default.
+// A new one also goes into storageReport.ts's list.
 // Read at playback start, so a change applies from the next playback.
 import {
   saverOn,
@@ -10,27 +10,14 @@ import {
 } from '../features/player/profile'
 import { guessTv } from '../features/tv/tv'
 import { DEFAULT_EVERY, toEvery, type Every } from './speedPolicy'
+import { readStored, writeStored } from './stored'
 
 const KEY = 'streamiq.settings.compatible'
 const RAW_KEY = 'streamiq.settings.raw'
 const QUALITY_KEY = 'streamiq.settings.quality'
 
-function flag(key: string) {
-  try {
-    return localStorage.getItem(key) === '1'
-  } catch {
-    return false
-  }
-}
-
-function setFlag(key: string, on: boolean) {
-  try {
-    if (on) localStorage.setItem(key, '1')
-    else localStorage.removeItem(key)
-  } catch {
-    /* not saved: stays the default */
-  }
-}
+const flag = (key: string) => readStored(key) === '1'
+const setFlag = (key: string, on: boolean) => writeStored(key, on ? '1' : null)
 
 /** Compatible mode: the most restrictive device profile (profile.ts). */
 export const compatibleOn = () => flag(KEY)
@@ -44,24 +31,13 @@ export const setRaw = (on: boolean) => setFlag(RAW_KEY, on)
  * A stored Raw without its setting, or Source/Raw in compatible mode, plays
  * as Auto; the stored choice is kept for when that changes. */
 export function quality(): Quality {
-  let q: Quality = 'Auto'
-  try {
-    q = toQuality(localStorage.getItem(QUALITY_KEY))
-  } catch {
-    /* unreadable: Auto */
-  }
+  const q = toQuality(readStored(QUALITY_KEY))
   if (q === 'Raw' && !rawOn()) return 'Auto'
   if ((q === 'Source' || q === 'Raw') && compatibleOn()) return 'Auto'
   return q
 }
 
-export function setQuality(q: Quality) {
-  try {
-    localStorage.setItem(QUALITY_KEY, q)
-  } catch {
-    /* not saved: this playback only */
-  }
-}
+export const setQuality = (q: Quality) => writeStored(QUALITY_KEY, q)
 
 /** Untrusted network: every tunnel over the TLS 443 relay, never direct
  * (relay.ts forcing). */
@@ -79,21 +55,11 @@ export const setAutoplay = (on: boolean) => setFlag(AUTOPLAY_OFF_KEY, !on)
  * measurement and playback start. */
 const SAVER_KEY = 'streamiq.settings.dataSaver'
 export function dataSaver(): SaverMode {
-  try {
-    const v = localStorage.getItem(SAVER_KEY)
-    return v === 'on' || v === 'off' ? v : 'auto'
-  } catch {
-    return 'auto'
-  }
+  const v = readStored(SAVER_KEY)
+  return v === 'on' || v === 'off' ? v : 'auto'
 }
-export function setDataSaver(mode: SaverMode) {
-  try {
-    if (mode === 'auto') localStorage.removeItem(SAVER_KEY)
-    else localStorage.setItem(SAVER_KEY, mode)
-  } catch {
-    /* not saved: stays Automatic */
-  }
-}
+export const setDataSaver = (mode: SaverMode) =>
+  writeStored(SAVER_KEY, mode === 'auto' ? null : mode)
 /** The browser's network hint (Network Information API; Chromium only). */
 export const netInfo = () =>
   (
@@ -106,40 +72,18 @@ export const dataSaverOn = () => saverOn(dataSaver(), netInfo())
 /** "Measure connection speed": how long a reading is used before Auto
  * playback measures again, or Off (only /diagnostics measures). */
 const SPEED_KEY = 'streamiq.settings.speedEvery'
-export function speedEvery(): Every {
-  try {
-    return toEvery(localStorage.getItem(SPEED_KEY))
-  } catch {
-    return DEFAULT_EVERY
-  }
-}
-export function setSpeedEvery(v: Every) {
-  try {
-    if (v === DEFAULT_EVERY) localStorage.removeItem(SPEED_KEY)
-    else localStorage.setItem(SPEED_KEY, v)
-  } catch {
-    /* not saved: the previous choice stays */
-  }
-}
+export const speedEvery = () => toEvery(readStored(SPEED_KEY))
+export const setSpeedEvery = (v: Every) =>
+  writeStored(SPEED_KEY, v === DEFAULT_EVERY ? null : v)
 
 /** TV mode: larger root size + 5 % safe-area padding (index.css
  * `html.tv`). Stored '1' / '0'; unset = first visit, where the TV guess
  * (tv.ts) picks the default: a known TV stores on, an unsure one asks. */
 const TV_KEY = 'streamiq.settings.tv'
-function tvStored() {
-  try {
-    return localStorage.getItem(TV_KEY)
-  } catch {
-    return '0' // unreadable: off, and never ask
-  }
-}
+const tvStored = () => readStored(TV_KEY, '0') // unreadable: off, and never ask
 export const tvOn = () => tvStored() === '1'
 export function setTv(on: boolean) {
-  try {
-    localStorage.setItem(TV_KEY, on ? '1' : '0')
-  } catch {
-    /* not saved: this page view only */
-  }
+  writeStored(TV_KEY, on ? '1' : '0')
   document.documentElement.classList.toggle('tv', on)
   dispatchEvent(new Event(TV_EVENT))
 }
@@ -159,20 +103,10 @@ export function applyTv() {
 
 /** The last opened gateway: the active one outside its routes (shell.ts). */
 const LAST_GATEWAY_KEY = 'streamiq.lastGateway'
-export function lastGateway() {
-  try {
-    return localStorage.getItem(LAST_GATEWAY_KEY)
-  } catch {
-    return null
-  }
-}
+export const lastGateway = () => readStored(LAST_GATEWAY_KEY)
 export function setLastGateway(id: string) {
   if (id === lastGateway()) return
-  try {
-    localStorage.setItem(LAST_GATEWAY_KEY, id)
-  } catch {
-    /* not saved: the active gateway falls back to the first online one */
-  }
+  writeStored(LAST_GATEWAY_KEY, id)
   dispatchEvent(new Event(LAST_GATEWAY_EVENT))
 }
 const LAST_GATEWAY_EVENT = 'streamiq:lastGateway'

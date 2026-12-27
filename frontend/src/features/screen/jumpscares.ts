@@ -2,6 +2,7 @@
 // whenjumpscare.com .srt on the phone and kept in this browser only.
 import { clock } from '../library/items.ts'
 import { t } from '../../shared/i18n.ts'
+import { storageFailed } from '../../shared/stored.ts'
 
 export type JumpScare = { at: number; major: boolean } // at: seconds
 
@@ -46,7 +47,8 @@ export function loadJumpScares(itemId: string, store = browser): JumpScare[] {
   try {
     const v: unknown = JSON.parse(store()?.getItem(key(itemId)) ?? '[]')
     return Array.isArray(v) ? (v as JumpScare[]) : []
-  } catch {
+  } catch (e) {
+    storageFailed('read', key(itemId), e)
     return []
   }
 }
@@ -62,7 +64,8 @@ export function saveJumpScares(
     if (!s) return false
     s.setItem(key(itemId), JSON.stringify(list))
     return true
-  } catch {
+  } catch (e) {
+    storageFailed('write', key(itemId), e)
     return false
   }
 }

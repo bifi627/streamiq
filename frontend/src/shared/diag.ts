@@ -7,6 +7,8 @@ import { around, keep, lag, ok, ranges, type Sample } from './problem.ts'
 import { tellIn } from './pace.ts'
 import { errorLine, loadFailedLine, rejectionLine } from './pageError.ts'
 import { recorder } from './previous.ts'
+import { watchBrowser } from './pageEvents.ts'
+import { onStorageFailed, readStored, writeStored } from './stored.ts'
 import { locale } from './i18n.ts'
 
 export type Req = {
@@ -108,6 +110,8 @@ export function event(msg: string) {
   keep(recent.events, { at: Date.now(), line: msg })
   changed()
 }
+onStorageFailed(event)
+if (globalThis.document) watchBrowser(globalThis, document, event) // none in unit tests
 
 // From devtools (a TV's remote inspector) and the e2e, which drive the production
 // build: no module URL to import there.
@@ -233,21 +237,10 @@ export function request(url: string, pc: object) {
   }
 }
 
-// Flags. try/catch: storage can throw (private mode, blocked site data).
-export function flag(name: string) {
-  try {
-    return localStorage.getItem(`streamiq.${name}`) === '1'
-  } catch {
-    return false
-  }
-}
+// A new flag also goes into storageReport.ts's list.
+export const flag = (name: string) => readStored(`streamiq.${name}`) === '1'
 export function setFlag(name: string, on: boolean) {
-  try {
-    if (on) localStorage.setItem(`streamiq.${name}`, '1')
-    else localStorage.removeItem(`streamiq.${name}`)
-  } catch {
-    /* ignore */
-  }
+  writeStored(`streamiq.${name}`, on ? '1' : null)
   if (name === 'debug') {
     if (debugOn()) startSampler()
     else stop?.()
@@ -278,13 +271,7 @@ export const failLoads = () => Number(q().get('fail')) || 0
 /** Seconds a playback must really play before it saves anything;
  * localStorage `streamiq.watchMin` overrides it (e2e: 0). */
 export function watchMin() {
-  try {
-    const s = localStorage.getItem('streamiq.watchMin')
-    if (s !== null) return Number(s)
-  } catch {
-    /* ignore */
-  }
-  return 60
+  return Number(readStored('streamiq.watchMin') ?? 60)
 }
 
 // Errors nobody caught would otherwise vanish on a TV. Capture: a failed <script>,
@@ -310,13 +297,7 @@ const LAST = 'streamiq.lastSample'
 export type Mem = { usedJSHeapSize: number; jsHeapSizeLimit: number }
 export const mem = () => (performance as { memory?: Mem }).memory // Chromium only
 const mb = (b: number) => Math.round(b / 2 ** 20)
-const dropLast = () => {
-  try {
-    localStorage.removeItem(LAST)
-  } catch {
-    /* ignore */
-  }
-}
+const dropLast = () => writeStored(LAST, null)
 let stop: (() => void) | undefined
 const heap0 = mem()?.usedJSHeapSize ?? 0 // page load, even if the sampler starts later
 
@@ -352,21 +333,17 @@ function startSampler() {
       if (over && !high) event(`memory: heap above 80% (${diag.memory})`)
       high = over
     }
-    try {
-      localStorage.setItem(
-        LAST,
-        [
-          new Date().toLocaleString(locale),
-          `cpu: ${diag.cpu}`,
-          diag.memory && `memory: ${diag.memory}`,
-          diag.frames && `frames: ${diag.frames}`,
-        ]
-          .filter(Boolean)
-          .join(' · '),
-      )
-    } catch {
-      /* ignore */
-    }
+    writeStored(
+      LAST,
+      [
+        new Date().toLocaleString(locale),
+        `cpu: ${diag.cpu}`,
+        diag.memory && `memory: ${diag.memory}`,
+        diag.frames && `frames: ${diag.frames}`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    )
     changed()
   }, TICK)
   // Closing or reloading the page fires pagehide; a power-off or a killed tab doesn't.
@@ -381,14 +358,10 @@ function startSampler() {
   }
 }
 
-try {
-  const s = localStorage.getItem(LAST)
-  if (s) {
-    diag.lastRun = `last run ended without closing the page: ${s}`
-    event(diag.lastRun)
-    localStorage.removeItem(LAST) // shown once; a running sampler writes a new one
-  }
-} catch {
-  /* ignore */
+const lastSample = readStored(LAST)
+if (lastSample) {
+  diag.lastRun = `last run ended without closing the page: ${lastSample}`
+  event(diag.lastRun)
+  dropLast() // shown once; a running sampler writes a new one
 }
 if (globalThis.location && debugOn()) startSampler() // no location in unit tests

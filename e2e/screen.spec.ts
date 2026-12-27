@@ -1,6 +1,6 @@
 // Screen mode, on a paired browser with its own gateway
 // (fixtures.ts `paired`): the entry, Play on…, the phone remote's commands, two
-// phones, starting + a seek + a pause while the TV loads, the TV's pause icon, few state posts, a dropped tunnel, jump scares (marks, hint, list), the remote button, the next-episode countdown (+ its mirror on the phone), closing, the D-pad after Leave. TV = the fixture's page; phones = more tabs of the same
+// phones, starting + a seek + a pause while the TV loads, the TV's pause icon, few state posts, a dropped tunnel, jump scares (marks, hint, list), the remote button, the next-episode countdown (+ its mirror on the phone), closing, the D-pad after Leave, TV mode's full viewport while it plays. TV = the fixture's page; phones = more tabs of the same
 // paired browser (each its own tunnel session); German: the waiting screen, the
 // TV's player bar and the remote read German. Refusals, another user's screen
 // and the relay between sessions are Go tests (screen/screen_test.go,
@@ -10,6 +10,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import {
   appUrl,
+  fillsScreen,
   holdRequests,
   keepPcs,
   openGateway,
@@ -590,6 +591,61 @@ test('Leave: not focused at first, the D-pad still works on the page it returns 
   expect(await onBody()).toBe(true)
   await tv.keyboard.press('ArrowDown')
   await expect.poll(onBody).toBe(false)
+})
+
+test('TV mode (#1164): a playing screen fills the viewport, "ended" over the picture; Back leads to the waiting screen @player', async ({
+  paired,
+}) => {
+  const { page: tv } = paired
+  await tv.setViewportSize({ width: 1920, height: 1080 })
+  await keepPcs(tv)
+  await tv.addInitScript(() => {
+    localStorage.setItem('streamiq.settings.tv', '1')
+    localStorage.setItem('streamiq.debug', '0')
+    const create = RTCPeerConnection.prototype.createDataChannel
+    RTCPeerConnection.prototype.createDataChannel = function (l, o) {
+      const dc = create.call(this, l, o)
+      if (l === 'req:/streamiq/screen')
+        (window as { feed?: RTCDataChannel }).feed = dc
+      return dc
+    }
+  })
+  await tv.reload()
+  await openLibrary(tv)
+  await tv.getByRole('button', { name: /Movies/ }).click()
+  await tv.getByRole('button', { name: CLIP }).click()
+  const itemId = must(tv.url().match(/\/i\/([^/?]+)/), 'item id')[1]
+  await tv.getByRole('link', { name: 'Use as screen' }).click()
+  const waiting = tv.getByRole('heading', { name: /^Screen: / })
+  await expect(waiting).toBeVisible()
+  const [{ id }] = JSON.parse(
+    (await viaTunnel(tv, '/streamiq/screens')).body,
+  ) as { id: string }[]
+  // Sent over the tunnel: a phone tab would share TV mode.
+  const cast = () =>
+    viaTunnel(tv, `/streamiq/screens/${id}`, { type: 'play', itemId })
+  await cast()
+  await expect.poll(() => videoTime(tv), { timeout: 30_000 }).toBeGreaterThan(1)
+  await fillsScreen(tv)
+  await expect(tv.getByText('📱')).toBeHidden()
+  await expect(async () => {
+    await tv.keyboard.press('Escape') // hides a shown bar first
+    await expect(waiting).toBeVisible({ timeout: 1000 })
+  }).toPass()
+  await expect(tv.getByRole('banner')).toBeVisible()
+  await cast()
+  await expect(tv.locator('.player')).toBeVisible()
+  await tv.evaluate(() => (window as { feed?: RTCDataChannel }).feed?.close())
+  const ended = tv.getByRole('alert')
+  await expect(ended).toBeInViewport()
+  // Nothing covers it.
+  const box = must(await ended.boundingBox(), 'ended')
+  const on = await tv.evaluate(
+    ([x, y]) => !!document.elementFromPoint(x, y)?.closest('[role=alert]'),
+    [box.x + box.width / 2, box.y + box.height / 2],
+  )
+  expect(on).toBe(true)
+  await fillsScreen(tv)
 })
 
 test('next episode (#1098): the TV counts down, the phone mirrors it; Play now, Cancel and 0 act on the TV; Autoplay off: none @player', async ({

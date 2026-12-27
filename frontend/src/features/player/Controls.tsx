@@ -12,8 +12,8 @@
 //   down, a toggle (F, M, K, Enter/Space) fires once, arrows repeat.
 // - F fullscreen, M mute, K play-pause, anywhere (the popover too). Any key
 //   the player takes / mouse move shows the bar; it hides after HIDE_MS
-//   (playing or paused; it stays while autoplay is blocked or the settings
-//   popover is open).
+//   (playing or paused; it stays while autoplay is blocked, a `notice` shows
+//   or the settings popover is open: with the first two, Back exits at once).
 // - Mouse (and Magic Remote pointer) on the picture: click play-pause, double
 //   click fullscreen. Touch: tap toggles the bar.
 // - Settings: the gear opens a popover over the picture: a main
@@ -26,6 +26,7 @@
 // - Overlay: the bar covers the picture (clicks pass through its gaps);
 //   its top row (Back unless `inline`, then `top`: title, privacy badge) is one
 //   more row for ↑/↓, after the button row; none when both are absent.
+//   `notice` (an error over the picture) is a row between them.
 // - `inline` (on the detail page): no Back button. With focus on the page
 //   body, only F/M/K and ←/→ seek are the player's; every other key (Space,
 //   ↑/↓, Escape, …) is the page's. Focus inside the player, or fullscreen:
@@ -376,6 +377,36 @@ function Buttons({
   )
 }
 
+/** The top row: Back, then the title and the privacy badge. */
+function Top({
+  onBack,
+  children,
+}: {
+  onBack?: () => void
+  children: ReactNode
+}) {
+  return (
+    <div data-row className="row top">
+      {onBack && (
+        <button type="button" aria-label={t('player.back')} onClick={onBack}>
+          <Icon d={ICON.back} />
+        </button>
+      )}
+      {children}
+    </div>
+  )
+}
+
+/** The row over the picture's middle, and the gap under it. */
+const Notice = ({ children }: { children: ReactNode }) => (
+  <>
+    <div data-row className="notice">
+      {children}
+    </div>
+    <span className="spacer" />
+  </>
+)
+
 export function Controls({
   video,
   engine,
@@ -387,6 +418,7 @@ export function Controls({
   onNext,
   meta,
   top,
+  notice,
   inline,
   children,
 }: {
@@ -404,6 +436,8 @@ export function Controls({
   meta?: Meta
   /** The overlay's top row after Back: title, privacy badge. */
   top?: ReactNode
+  /** Shown over the picture, in the middle; keeps the bar up. */
+  notice?: ReactNode
   inline?: boolean
   children: ReactNode
 }) {
@@ -415,15 +449,16 @@ export function Controls({
   const timer = useRef(0)
   // Handlers live in refs (stable for the key listener); these keep them current.
   const back = useRef(onBack)
-  const isBlocked = useRef(blocked)
+  const held = blocked || !!notice
+  const isHeld = useRef(held)
   const pointer = useRef('') // last pointerType: clicks act only for a mouse
   useEffect(() => {
     back.current = onBack
-    isBlocked.current = blocked
+    isHeld.current = held
   })
   const [shown, setShown] = useState(true)
   const { page, setPage, from, open, gear } = usePopover()
-  const visible = useSharedBar(shown || blocked)
+  const visible = useSharedBar(shown || held)
   const [time, setTime] = useTime(video, visible, start)
   const [r] = useState<Refs>(() => ({
     video,
@@ -435,7 +470,7 @@ export function Controls({
     timer,
     back,
     engine,
-    blocked: isBlocked,
+    held: isHeld,
   }))
   const [ui] = useState(() => makeUi(r, setShown, setPage, setTime))
   const media = useMedia(video, ui.poke)
@@ -499,20 +534,10 @@ export function Controls({
         }
       >
         {(!inline || top) && (
-          <div data-row className="row top">
-            {!inline && (
-              <button
-                type="button"
-                aria-label={t('player.back')}
-                onClick={() => back.current()}
-              >
-                <Icon d={ICON.back} />
-              </button>
-            )}
-            {top}
-          </div>
+          <Top onBack={inline ? undefined : () => back.current()}>{top}</Top>
         )}
         <span className="spacer" />
+        {notice && <Notice>{notice}</Notice>}
         <div className="bottom">
           <Seek time={time} duration={duration} onSeek={ui.seekTo} />
           <Menu

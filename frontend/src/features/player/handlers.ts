@@ -61,7 +61,8 @@ export type Refs = {
   timer: RefObject<number>
   back: RefObject<() => void>
   engine: RefObject<Pick<Engine, 'seek' | 'seekBy'> | null>
-  blocked: RefObject<boolean>
+  /** The bar can't hide: autoplay is blocked, or a notice shows. */
+  held: RefObject<boolean>
 }
 
 // Handlers for clicks and the key listener; only touch refs and setters.
@@ -91,7 +92,7 @@ export function makeUi(
         // An open popover stays up while it's being read; re-armed, so the
         // bar still hides after it closes by Back (which doesn't poke).
         if (r.menuRow.current) ui.poke()
-        else if (!r.blocked.current) ui.hide()
+        else if (!r.held.current) ui.hide()
       }, HIDE_MS)
     },
     /** Close the popover, focus back on the gear. */
@@ -142,9 +143,9 @@ export function onKey(
   const pop = r.menuRow.current
   // Rendered items only: inline, the top row's badge is display: none.
   const items = (x: Element) =>
-    Array.from(x.querySelectorAll<HTMLElement>('button, input')).filter(
-      (i) => i.getClientRects().length,
-    )
+    Array.from(
+      x.querySelectorAll<HTMLElement>('a[href], button, input'),
+    ).filter((i) => i.getClientRects().length)
   const rows = Array.from(bar?.querySelectorAll('[data-row]') ?? []).filter(
     (x) => items(x).length,
   )
@@ -162,6 +163,7 @@ export function onKey(
     inPopover: !!pop?.contains(a),
     inBar: !!bar?.contains(a),
     shown: bar?.dataset.shown === 'true',
+    held: r.held.current,
     seek: !!a.dataset.seek,
     volume: !!a.dataset.volume,
     firstRow: row === 0,

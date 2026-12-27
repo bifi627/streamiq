@@ -4,12 +4,18 @@
 // the Engine's (engine.ts); `remote` feeds it a phone's commands and
 // `onState` gets the playback state about once a second and on every change
 // (what of it is posted: screen/statePoster.ts).
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ErrorView } from '../../shared/ErrorView'
 import { debugOn } from '../../shared/diag'
 import type { AppError } from '../../shared/errors'
 import { t } from '../../shared/i18n'
-import { compatibleOn, quality, rawOn, setQuality } from '../../shared/settings'
+import {
+  compatibleOn,
+  quality,
+  rawOn,
+  setQuality,
+  tvOn,
+} from '../../shared/settings'
 import type { Speed } from '../../shared/speed'
 import type { ScreenCommand, ScreenState } from '../gateways/api'
 import { primary, useArt, useTunnel } from '../library/art'
@@ -65,6 +71,7 @@ export function Player({
   const [q, setQ] = useState(quality)
   const [compat] = useState(compatibleOn) // as the engine reads it: once
   const [debug] = useState(debugOn)
+  const filled = useFilled(!inline)
   const engine = useRef<Engine>(null)
   const series = onNext && item?.Type === 'Episode' ? item.SeriesId : undefined
   const next = useNext(itemId, series)
@@ -97,8 +104,10 @@ export function Player({
     return e.open(gatewayId, startTicks, remote)
   }, [itemId, startTicks, remote, gatewayId, stateRef]) // stateRef: a ref, stable
 
+  const notice = noticeOf(view, report)
+
   return (
-    <div>
+    <div className={filled ? 'player-filled' : undefined}>
       <Controls
         video={video}
         engine={engine}
@@ -151,6 +160,7 @@ export function Player({
         ]}
         onBack={() => onExit(item)}
         inline={inline}
+        notice={filled && notice}
         onNext={playNext}
         meta={meta}
         top={
@@ -181,11 +191,32 @@ export function Player({
         )}
         <PauseSign video={video} screen={!!onState} view={view} />
       </Controls>
-      {view.blocked && <p>{t('player.pressPlay')}</p>}
-      {view.err && <PlaybackError err={view.err} report={report} />}
+      {!filled && notice}
     </div>
   )
 }
+
+/** TV mode: while it plays, the player has the whole page (Player.css). */
+function useFilled(ownPage: boolean) {
+  const [tv] = useState(tvOn)
+  const on = tv && ownPage
+  useLayoutEffect(() => {
+    if (!on) return
+    const { classList } = document.documentElement
+    classList.add('filled')
+    return () => classList.remove('filled')
+  }, [on])
+  return on
+}
+
+/** What the viewer must read before anything plays on; nothing: false. */
+const noticeOf = ({ blocked, err }: View, report: Setting) =>
+  (blocked || !!err) && (
+    <>
+      {blocked && <p>{t('player.pressPlay')}</p>}
+      {err && <PlaybackError err={err} report={report} />}
+    </>
+  )
 
 /** The playback error, with a button that sends the problem report. */
 function PlaybackError({ err, report }: { err: AppError; report: Setting }) {

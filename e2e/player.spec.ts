@@ -1,7 +1,7 @@
 // The player, on a paired browser with its own gateway (fixtures.ts
 // `paired`): the privacy badge (+ inline fullscreen's title), the profile line, the deep link (inline + the old /play/) + Back key,
 // the bar's controls, the clock and ±10 s while a resume loads, the OS media controls, volume, quality, a dropped tunnel (+ one that says connected but opens no channel), compatible mode (+ the transcode report), Auto on a slow link, the
-// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode (+ its countdown card at the end), Report a problem (+ the previous run after a reload, the error screen's Send report), the back buffer, a seek back outside it, TV mode's forward budget, the transmux worker, the polls and bar writes a hidden bar pauses, and no diagnostics work while it is off. Per-device settings
+// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode (+ its countdown card at the end), Report a problem (+ the previous run after a reload, the error screen's Send report), the back buffer, a seek back outside it, TV mode's forward budget and full-viewport page (+ its error, Press play and the dock), the transmux worker, the polls and bar writes a hidden bar pauses, and no diagnostics work while it is off. Per-device settings
 // are arranged in localStorage before the app loads (their toggles on /settings/playback are
 // shell.spec's). Movies → clip → Play and the Resume spot are smoke.spec's;
 // Play on TV is the screen spec's, rung choice and decisions profile.test.ts's.
@@ -12,6 +12,7 @@ import {
   bursts,
   countBursts,
   exitInline,
+  fillsScreen,
   holdRequests,
   keepPcs,
   openDock,
@@ -1210,6 +1211,86 @@ test('seek back outside the buffer (#1071): what was ahead goes and comes again 
   const [r] = problemReports(gateway.stateDir)
   expect(r.text).toContain(` ${kept.toFixed(1)}-end\n`)
   expect(r.text).toMatch(/hls seek-back drop \w+ \d+\.\d-end\n/)
+})
+
+const TV = { 'streamiq.settings.tv': '1' }
+
+test('TV mode (#1164): the player fills the screen; Back leaves it to the item page @player', async ({
+  paired,
+}) => {
+  const { page } = paired
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await arrange(page, TV)
+  await play(page)
+  await expect(page).toHaveURL(/\/play\//)
+  await fillsScreen(page)
+  await expect(async () => {
+    await page.keyboard.press('Escape') // hides a shown bar first
+    await expect(page).toHaveURL(/\/i\/[^/]+$/, { timeout: 1000 })
+  }).toPass()
+  await expect(page.getByRole('banner')).toBeVisible()
+})
+
+test('TV mode (#1164): an error lies over the picture, the D-pad reaches Send report and the dock below; Back exits @player', async ({
+  paired,
+}) => {
+  const { page, gateway } = paired
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await arrange(page, { ...TV, ...DIAG })
+  await play(page)
+  const dock = page.locator('.dock')
+  const dockTop = async () => must(await dock.boundingBox(), 'dock').y
+  await fillsScreen(page, await dockTop())
+  await openDock(page)
+  await expect.poll(dockTop).toBeLessThan(700)
+  await fillsScreen(page, await dockTop())
+  await page.locator('.dock-bar').click() // collapsed again
+  const url = new URL(page.url())
+  url.searchParams.set('fail', '9') // ends in a playback error
+  await page.goto(url.href)
+  const error = page.locator('.player').getByRole('alert')
+  await expect(error).toContainText('Playback failed', { timeout: 60_000 })
+  await fillsScreen(page, await dockTop())
+  const send = error.getByRole('button', { name: 'Send report' })
+  await page.locator('.player').focus()
+  // Play, the seek bar, then the error's row: its first button, right to the last.
+  for (const key of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowRight'])
+    await page.keyboard.press(key)
+  await expect(send).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(error).toContainText('Sent')
+  expect(problemReports(gateway.stateDir)).toHaveLength(1)
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown')
+  await expect(page.locator('.dock-bar')).toBeFocused()
+  await page.locator('.player').focus()
+  await page.keyboard.press('Escape') // the bar can't hide: one press
+  await expect(page).not.toHaveURL(/\/play\//)
+})
+
+test('TV mode (#1164): autoplay blocked: Press play over the picture, OK starts it @player', async ({
+  paired,
+}) => {
+  const { page } = paired
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await arrange(page, TV)
+  await play(page)
+  await page.addInitScript(() => {
+    let pressed = false
+    addEventListener('keydown', () => (pressed = true), true)
+    const start = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function () {
+      return pressed
+        ? start.call(this)
+        : Promise.reject(new DOMException('test', 'NotAllowedError'))
+    }
+  })
+  await page.reload()
+  const hint = page.locator('.player').getByText('Press play to start')
+  await expect(hint).toBeInViewport()
+  await fillsScreen(page)
+  await page.keyboard.press('Enter') // Play has the focus
+  await expect(hint).toHaveCount(0)
+  await expect.poll(() => videoTime(page)).toBeGreaterThan(1)
 })
 
 test('forward buffer (#1071): half the budget once TV mode is on @player', async ({

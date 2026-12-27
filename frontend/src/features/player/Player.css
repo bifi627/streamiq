@@ -9,11 +9,76 @@
 .player video {
   display: block;
   width: 100%;
-  max-height: 65vh; /* under the TV-mode shell the bar stays on screen; pillarboxed */
+  max-height: 65vh; /* under the shell the bar stays on screen; pillarboxed */
 }
 .player:fullscreen video {
   height: 100%;
   max-height: none;
+}
+/* TV mode, not inline (Player.tsx useFilled): the shell is a column of the
+   screen's height, the player in all of it but the diagnostics dock. What
+   <main> shows beside the player lies over the picture. */
+html.filled .shell {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  height: 100vh;
+  padding: 0;
+}
+html.filled .shell > .top,
+html.filled .titlerow,
+html.filled .dock-space {
+  display: none;
+}
+html.filled .dock {
+  position: static;
+  flex: none;
+}
+html.filled main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.player-filled {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.player-filled .player,
+.player-filled .player video {
+  height: 100%;
+  max-height: none;
+}
+html.filled .uncaught,
+html.filled .screen-ended {
+  position: absolute;
+  z-index: 1;
+  top: 5rem; /* under the bar's top row */
+  left: 5%;
+  right: 5%;
+}
+html.filled .uncaught,
+html.filled .screen-ended,
+.player .notice {
+  padding: var(--sp-3) var(--sp-4);
+  background: rgba(24, 24, 27, 0.95);
+  border-radius: var(--radius);
+}
+.player .notice {
+  align-self: center;
+  font-size: var(--fs-body);
+  text-align: center;
+  pointer-events: auto;
+}
+.player .notice p:last-child,
+.player .notice .state {
+  margin-bottom: 0;
+}
+.player .notice .state {
+  margin-top: 0;
+  padding: var(--sp-2);
 }
 /* The stall spinner (stall.ts): under the controls, never takes a click. */
 .player .stall {
@@ -202,6 +267,10 @@
   background: var(--text);
   color: var(--bg);
 }
+.player .bar .notice .primary {
+  background: var(--accent);
+  color: var(--bg);
+}
 .player .bar .next {
   display: flex;
   align-items: center;
@@ -213,6 +282,12 @@
   height: 1.5rem;
   fill: currentColor;
   vertical-align: middle;
+}
+/* An error's icon keeps State's outline look (index.css). */
+.player .bar .notice .state > svg {
+  width: 2.5rem;
+  height: 2.5rem;
+  fill: none;
 }
 
 /* The privacy badge keeps its own colors (index.css). */

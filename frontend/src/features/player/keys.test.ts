@@ -10,6 +10,7 @@ const at = (x: Partial<KeyAt>): KeyAt => ({
   inPopover: false,
   inBar: false,
   shown: false,
+  held: false,
   seek: false,
   volume: false,
   firstRow: false,
@@ -34,6 +35,14 @@ test('Back: popover main closes, an options page goes up, then hide, then exit',
   assert.deepEqual(keyAction(at({ back: true, inBar: true })), { do: 'hide' })
   assert.deepEqual(keyAction(at({ back: true, shown: true })), { do: 'hide' })
   assert.deepEqual(keyAction(at({ back: true })), { do: 'exit' })
+  // a bar that can't hide never traps Back; its popover still closes first
+  assert.deepEqual(keyAction(at({ ...bar, held: true, page: 'main' })), {
+    do: 'close',
+  })
+  assert.deepEqual(
+    keyAction(at({ back: true, inBar: true, shown: true, held: true })),
+    { do: 'exit' },
+  )
 })
 
 test('F, M, K work anywhere, even in the popover', () => {

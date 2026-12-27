@@ -401,7 +401,9 @@ At most 500 per gateway; one closed for 30 days goes at start and then daily.
   (`shared/PageBar.tsx`, portals into the row) and on a phone (≤ 600 px) the nav as a bottom
   tab bar above the safe-area inset. Nav: Gateways · Library · Settings (Household and
   Activity are under Settings); TV mode's: Library and Settings. The player page
-  (`/play/<id>`, TV mode's) hides all of it; elsewhere a title plays inline on its detail
+  (`/play/<id>`, TV mode's) hides all of it. In TV mode that page and a playing screen fill the
+  viewport (`html.filled`, `Player.css`): errors lie over the picture, the diagnostics dock keeps
+  its strip below. Elsewhere a title plays inline on its detail
   page (`/i/<id>?play=<id>`, an episode on its series' page; `playTarget` in `items.ts`).
 - Connection badge (`features/gateways/Badge.tsx`), the top bar's right end: the active
   gateway (the route's, else the Library tab's) with its dot and the connection type

@@ -500,6 +500,24 @@ export async function openLibrary(p: Page) {
   return must(p.url().match(/\/g\/([^/]+)$/), 'gateway id in the URL')[1]
 }
 
+/** Makes the page's browser hold a pin for a gateway that only exists in an
+ * edited list: its card then offers Switch, not Pair. */
+export const fakePin = (p: Page, gatewayId: string) =>
+  p.evaluate(
+    (id) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('streamiq', 1)
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const tx = open.result.transaction('kv', 'readwrite')
+          tx.objectStore('kv').put('none', `pin:${id}`)
+          tx.oncomplete = () => (open.result.close(), resolve())
+          tx.onerror = () => reject(tx.error)
+        }
+      }),
+    gatewayId,
+  )
+
 /** The diagnostics dock starts collapsed; its button opens the sheet with
  * the log, the request table and Force relay, and it stays open (per device). */
 export const openDock = (p: Page) =>

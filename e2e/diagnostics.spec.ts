@@ -15,6 +15,7 @@ import { expect, test } from './fixtures.ts'
 import {
   appUrl,
   dropProblemReport,
+  fakePin,
   join,
   newPage,
   openActivity,
@@ -368,14 +369,21 @@ test('gateway choice (#1190): a report after a switch keeps what the page load s
     (x) => localStorage.setItem('streamiq.lastGateway', x),
     away,
   )
+  await fakePin(page, away)
   await page.goto(appUrl('/'))
-  await expect(page).toHaveURL(appUrl(`/g/${away}`)) // the case reported
+  await expect(page).toHaveURL(appUrl(`/g/${id}`)) // the online one (#1191)
   const nav = page.getByRole('navigation', { name: 'Main' })
-  await nav.getByRole('link', { name: 'Gateways' }).click()
-  await page
-    .locator('ul.cards > li', { hasText: name })
-    .getByRole('button', { name: 'Switch' })
-    .click()
+  const switchTo = async (hasText: string) => {
+    await nav.getByRole('link', { name: 'Gateways' }).click()
+    await page
+      .locator('ul.cards > li', { hasText })
+      .getByRole('button', { name: 'Switch' })
+      .click()
+  }
+  await switchTo('Away')
+  await nav.getByRole('link', { name: 'Library' }).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await switchTo(name)
   await nav.getByRole('link', { name: 'Settings' }).click()
   await page.locator('summary', { hasText: 'Diagnostics' }).click()
   await page.getByRole('link', { name: /^Client info/ }).click()
@@ -391,9 +399,9 @@ test('gateway choice (#1190): a report after a switch keeps what the page load s
     ].join('\n'),
   )
   expect(stored.text).toContain(
-    `\npicked: ${away} (last used)\nlast used gateway now: ${id}\n`,
+    `\npicked: ${id} (first online)\nlast used gateway now: ${id}\n`,
   )
-  expect(stored.text).toContain(`pin for ${away} no · pin for ${id} yes\n`)
+  expect(stored.text).toContain(`pin for ${away} yes · pin for ${id} yes\n`)
   expect(stored.text).toMatch(
     new RegExp(`page: /g/${away}\\n[\\s\\S]*tunnel to ${away} not opened: `),
   )

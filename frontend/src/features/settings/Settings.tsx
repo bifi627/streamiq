@@ -10,8 +10,8 @@ import { AliasSetting } from '../../shared/Alias'
 import { DebugToggle } from '../diagnostics/Diagnostics'
 import { DeleteAccount } from './DeleteAccount'
 import {
-  lastGateway,
-  onLastGateway,
+  activeGateway,
+  onActiveGateway,
   onTv,
   setLastGateway,
   setUntrusted,
@@ -139,7 +139,7 @@ function Switches() {
   const tv = useSyncExternalStore(onTv, tvOn)
   const { me } = useHousehold()
   const gateways = useGateways().data ?? []
-  const last = useSyncExternalStore(onLastGateway, lastGateway)
+  const last = useSyncExternalStore(onActiveGateway, activeGateway)
   const show = tvPickers(tv, me?.memberships.length ?? 0, gateways.length)
   if (!show.household && !show.gateway) return null
   return (

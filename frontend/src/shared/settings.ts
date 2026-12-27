@@ -101,17 +101,26 @@ export function applyTv() {
   else document.documentElement.classList.toggle('tv', tvOn())
 }
 
-/** The last opened gateway: the active one outside its routes (shell.ts). */
+/** The last-used gateway: the last one opened or chosen by hand on this device. */
 const LAST_GATEWAY_KEY = 'streamiq.lastGateway'
 export const lastGateway = () => readStored(LAST_GATEWAY_KEY)
 export function setLastGateway(id: string) {
-  if (id === lastGateway()) return
   writeStored(LAST_GATEWAY_KEY, id)
-  dispatchEvent(new Event(LAST_GATEWAY_EVENT))
+  setActiveGateway(id)
 }
-const LAST_GATEWAY_EVENT = 'streamiq:lastGateway'
-/** useSyncExternalStore's subscribe for lastGateway (Switch changes it). */
-export function onLastGateway(cb: () => void) {
-  addEventListener(LAST_GATEWAY_EVENT, cb)
-  return () => removeEventListener(LAST_GATEWAY_EVENT, cb)
+
+/** This page load's gateway outside the gateway routes (shell.ts): the one
+ * picked by the app or by hand, else the last used. */
+let active: string | null = null
+export const activeGateway = () => active ?? lastGateway()
+/** An automatic pick: never stored as last used. */
+export function setActiveGateway(id: string) {
+  active = id
+  dispatchEvent(new Event(ACTIVE_GATEWAY_EVENT))
+}
+const ACTIVE_GATEWAY_EVENT = 'streamiq:activeGateway'
+/** useSyncExternalStore's subscribe for activeGateway. */
+export function onActiveGateway(cb: () => void) {
+  addEventListener(ACTIVE_GATEWAY_EVENT, cb)
+  return () => removeEventListener(ACTIVE_GATEWAY_EVENT, cb)
 }

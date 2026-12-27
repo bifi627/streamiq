@@ -27,7 +27,7 @@ test('the choice of the page load stays after a switch and a new list', () => {
     'last used gateway at page load: old',
     'gateway at page load: old "Name old" offline · last seen never',
     'gateway at page load: new "Name new" online · last seen 2026-12-27T10:00:00Z',
-    'picked: old (last used)',
+    'picked: new (first online)',
     'last used gateway now: new',
   ])
   assert.equal(
@@ -39,6 +39,8 @@ test('the choice of the page load stays after a switch and a new list', () => {
 test('every reason', () => {
   const list = [g('a', false), g('b', true)]
   assert.equal(picked('/g/a/i/1', 'b', list), 'picked: a (URL)')
+  assert.equal(picked('/g/a', 'a', list), 'picked: b (first online)')
+  assert.equal(picked('/', 'b', list), 'picked: b (last used)')
   assert.equal(picked('/gateways', 'a', list), 'picked: a (last used)')
   assert.equal(picked('/', null, list), 'picked: b (first online)')
   assert.equal(picked('/', null, [list[0]]), 'picked: a (first listed)')

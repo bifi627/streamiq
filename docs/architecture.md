@@ -412,9 +412,14 @@ At most 500 per gateway; one closed for 30 days goes at start and then daily.
   kept in the query cache (`['connection', id]`) until a library tunnel or a new pairing
   replaces it. Offline or no pin on this browser: no check ("Not paired").
 - Gateways overview (`features/gateways/Gateways.tsx`, `OverviewCard.tsx`): a card per
-  gateway, the **active gateway** first: the open route's, else the per-device last opened
-  (`lastGateway` in `shared/settings.ts`, subscribable), else the first online
-  (`libraryTarget` in `shell.ts`). Switch sets it; the card's Test (`probe` in `api.ts`, the
+  gateway, the **active gateway** first: the open route's, else this page load's (`activeGateway` in
+  `shared/settings.ts`, subscribable: the app's own pick or the user's choice, else the
+  per-device last used), else the first online, else the first (`libraryTarget` in `shell.ts`).
+  **Opening the app** at `/` or at an offline gateway's library home (`/g/<id>`) picks the
+  last used if online, else the first online, else the last used if still listed, else the
+  first (`startupPick`, #1191), once per page load (`features/gateways/active.ts`); links below
+  a gateway open as they are. Only a gateway opened by its URL or chosen by hand is stored
+  as last used (`lastGateway`), never the app's own pick. Switch sets it; the card's Test (`probe` in `api.ts`, the
   badge's check) also feeds the badge. Add gateway and Pair open as a modal
   (`shared/Dialog.tsx`, native `<dialog>`). A card's link opens `/gateways/<id>`
   (`GatewayDetail.tsx`: Rename/Remove in the title row's ⋮ menu, the update banner, Pair this

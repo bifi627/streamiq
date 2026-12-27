@@ -220,6 +220,8 @@ test('controls: ±10 s and Play / Pause, by button and by key @player', async ({
     page.getByRole('button', { name, exact: true })
   await button('Pause').click()
   await expect.poll(paused).toBe(true)
+  // Screen mode's pause icon (screen.spec) isn't the normal player's.
+  await expect(page.getByRole('status', { name: 'Paused' })).toHaveCount(0)
   t = await at()
   await button('Forward 10 seconds').click()
   await expect.poll(at).toBeCloseTo(t + 10, 0)

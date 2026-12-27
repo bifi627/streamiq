@@ -1,6 +1,13 @@
 // The screen feature: a TV in screen mode, the phone's "Play on…"
 // and its remote. Routes in App.tsx; the remote's decisions live in remote.ts.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { PageBar } from '../../shared/PageBar'
 import { useBack } from '../../shared/slots'
 import {
@@ -18,11 +25,13 @@ import {
   commandScreen,
   postScreenState,
   screenFeed,
+  type Screen,
   type ScreenCommand,
   type ScreenState,
 } from '../gateways/api'
 import { clampSeek, playOnOptions, polled } from './remote'
 import { serial } from './serial'
+import { picked, reported, startingMs } from './starting'
 import { statePoster } from './statePoster'
 import { JumpScareMarks, JumpScares } from './JumpScareControls'
 import { UpNext } from './UpNext'
@@ -236,7 +245,10 @@ export function PlayOn({ pc, item }: { pc: RTCPeerConnection; item: Item }) {
     // No startTicks: the TV resumes from fresh UserData (this listing may be stale).
     const play: ScreenCommand = { type: 'play', itemId: item.Id }
     commandScreen(pc, o.screenId, play).then(
-      () => remote(o.screenId),
+      () => {
+        picked(o.screenId)
+        remote(o.screenId)
+      },
       (e) => setMsg(toAppError(e).message),
     )
   }
@@ -291,6 +303,22 @@ export function RemotePage({ screenId }: { screenId: string }) {
   )
 }
 
+/** The TV is loading what this phone just picked: no title from it yet. */
+function useStarting(screenId: string, screen?: Screen | null) {
+  const playing = !!screen?.state?.itemId
+  const [left, setLeft] = useState(() => startingMs(screenId))
+  if (playing && left) setLeft(0)
+  useEffect(() => {
+    if (playing) reported(screenId)
+  }, [screenId, playing])
+  useEffect(() => {
+    if (!left) return
+    const timer = setTimeout(() => setLeft(0), left)
+    return () => clearTimeout(timer)
+  }, [left])
+  return left > 0
+}
+
 function Remote({ screenId }: { screenId: string }) {
   const { gatewayId, pc } = useTunnel()
   const [msg, setMsg] = useState('') // the last command's error
@@ -302,6 +330,7 @@ function Remote({ screenId }: { screenId: string }) {
     setWasDown(down)
     if (recovered) setMsg('') // a command error from the outage is stale
   }
+  const starting = useStarting(screenId, screen)
   // A drag sends many seeks: a queued seek is replaced by the newer one.
   const send = useMemo(
     () =>
@@ -342,9 +371,7 @@ function Remote({ screenId }: { screenId: string }) {
       {st?.itemId ? (
         <Playing key={st.itemId} st={st} send={send} />
       ) : (
-        <p>
-          {t('screen.nothingPlaying')} {library}
-        </p>
+        <Idle starting={starting} name={screen.name} library={library} />
       )}
       {(down || msg) && (
         <p>
@@ -352,6 +379,24 @@ function Remote({ screenId }: { screenId: string }) {
         </p>
       )}
     </div>
+  )
+}
+
+/** The remote while the screen reports no title. */
+function Idle({
+  starting,
+  name,
+  library,
+}: {
+  starting: boolean
+  name: string
+  library: ReactNode
+}) {
+  if (starting) return <p role="status">{t('screen.starting', { name })}</p>
+  return (
+    <p>
+      {t('screen.nothingPlaying')} {library}
+    </p>
   )
 }
 

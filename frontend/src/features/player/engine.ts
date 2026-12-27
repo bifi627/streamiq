@@ -448,6 +448,7 @@ export class Engine {
   }
 
   private refused = (e: Error) => {
+    if (e.name === 'AbortError') return // a pause or a reload came first
     event(`autoplay blocked: ${e.name}`)
     this.set({ blocked: true })
   }

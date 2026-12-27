@@ -1,6 +1,6 @@
 // Screen mode, on a paired browser with its own gateway
 // (fixtures.ts `paired`): the entry, Play on…, the phone remote's commands, two
-// phones, a seek while the TV loads, few state posts, a dropped tunnel, jump scares (marks, hint, list), the remote button, the next-episode countdown (+ its mirror on the phone), closing, the D-pad after Leave. TV = the fixture's page; phones = more tabs of the same
+// phones, starting + a seek + a pause while the TV loads, the TV's pause icon, few state posts, a dropped tunnel, jump scares (marks, hint, list), the remote button, the next-episode countdown (+ its mirror on the phone), closing, the D-pad after Leave. TV = the fixture's page; phones = more tabs of the same
 // paired browser (each its own tunnel session); German: the waiting screen, the
 // TV's player bar and the remote read German. Refusals, another user's screen
 // and the relay between sessions are Go tests (screen/screen_test.go,
@@ -83,6 +83,9 @@ async function secondPhone(tv: Page, name: string) {
 const paused = (tv: Page) =>
   tv.locator('video').evaluate((v: HTMLVideoElement) => v.paused)
 
+/** The TV's pause icon. */
+const pauseIcon = (tv: Page) => tv.getByRole('status', { name: 'Paused' })
+
 /** The TV's showing subtitle cues, joined. */
 const cue = (tv: Page) =>
   tv.locator('video').evaluate((v: HTMLVideoElement) =>
@@ -163,6 +166,7 @@ test('remote commands (#181): play / pause, audio, subtitles, position, ±10 s, 
   await expect.poll(() => paused(tv)).toBe(true)
   await expect(lost).toBeHidden()
   await expect(button('Play')).toBeVisible() // the poll has the paused state
+  await expect(pauseIcon(tv)).toBeVisible()
   // An outage: poll and command both fail; once the gateway is back, the
   // command's error doesn't show up under a working remote.
   await phone.evaluate(() => {
@@ -187,6 +191,7 @@ test('remote commands (#181): play / pause, audio, subtitles, position, ±10 s, 
   await button('Play').click()
   await expect.poll(() => paused(tv)).toBe(false)
   await expect(button('Pause')).toBeVisible()
+  await expect(pauseIcon(tv)).toHaveCount(0)
   // Audio while playing, early in the 30 s clip: German = 880 Hz on the TV.
   const de = await phone.evaluate(
     () =>
@@ -222,6 +227,29 @@ test('remote commands (#181): play / pause, audio, subtitles, position, ±10 s, 
   await expect(phone.getByText('Nothing playing.')).toBeVisible()
 })
 
+test('while the TV loads (#1161): the remote says starting; idle after a stop or opened by itself @player', async ({
+  paired,
+}) => {
+  const { page: tv } = paired
+  const { held, release } = await holdRequests(tv, /\/streamiq\/screen\/state/)
+  const name = await useAsScreen(tv)
+  const phone = await phoneAt(tv)
+  const starting = phone.getByText(`Starting on ${name}…`)
+  const idle = phone.getByText('Nothing playing.')
+  await held()
+  await playOn(phone).selectOption({ label: name })
+  await expect(starting).toBeVisible()
+  await expect(idle).toHaveCount(0)
+  await release()
+  await expect(phone.getByRole('heading', { name: CLIP })).toBeVisible()
+  await phone.getByRole('button', { name: 'Stop', exact: true }).click()
+  await expect(idle.or(starting)).toBeVisible()
+  await expect(idle).toBeVisible({ timeout: 1 }) // not after the 15 s
+  await phone.reload() // a remote opened without a pick
+  await expect(idle.or(starting)).toBeVisible()
+  await expect(idle).toBeVisible({ timeout: 1 })
+})
+
 test("a phone's seek while the TV loads (#1200): on the TV's clock at once, and playback starts there @player", async ({
   paired,
 }) => {
@@ -245,6 +273,24 @@ test("a phone's seek while the TV loads (#1200): on the TV's clock at once, and 
     .poll(() => videoTime(tv), { timeout: 30_000 })
     .toBeGreaterThan(9.5)
   expect(await videoTime(tv)).toBeLessThan(16)
+})
+
+test('a phone pauses while the TV loads (#1161): the TV shows the pause icon, not "Press play" @player', async ({
+  paired,
+}) => {
+  const { page: tv } = paired
+  const { held, release } = await holdRequests(tv, /\/hls1\//)
+  const name = await useAsScreen(tv)
+  const phone = await phoneAt(tv)
+  await playOn(phone).selectOption({ label: name })
+  await held() // play() waits for the first segment
+  await expect.poll(() => paused(tv)).toBe(false)
+  await phone.getByRole('button', { name: 'Pause', exact: true }).click()
+  await expect.poll(() => paused(tv)).toBe(true)
+  await expect(pauseIcon(tv)).toHaveCount(0) // no picture yet
+  await release()
+  await expect(pauseIcon(tv)).toBeVisible({ timeout: 30_000 })
+  await expect(tv.getByText('Press play to start')).toHaveCount(0)
 })
 
 test('steady playback posts its state at most twice in 15 s (#1073), the remote still moves every second @player', async ({
@@ -304,6 +350,7 @@ test("two phones (#181): either one's command reaches the TV, both show it; so d
   await tv.keyboard.press('k')
   await expect.poll(() => paused(tv)).toBe(true)
   await both('Play', 2_500)
+  await expect(pauseIcon(tv)).toBeVisible()
   // Tracks and position from the second phone: the TV's state shows on the
   // first one too (not just the sender's own optimistic view).
   await phone2.getByLabel('Subtitles').selectOption({ index: 1 })

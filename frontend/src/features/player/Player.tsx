@@ -179,7 +179,7 @@ export function Player({
             aria-label={t('player.loading')}
           />
         )}
-        <PauseSign video={video} screen={!!onState} blocked={view.blocked} />
+        <PauseSign video={video} screen={!!onState} view={view} />
       </Controls>
       {view.blocked && <p>{t('player.pressPlay')}</p>}
       {view.err && <PlaybackError err={view.err} report={report} />}
@@ -230,11 +230,11 @@ function useStall(video: React.RefObject<HTMLVideoElement | null>) {
 function PauseSign({
   video,
   screen,
-  blocked,
+  view,
 }: {
   video: React.RefObject<HTMLVideoElement | null>
   screen: boolean
-  blocked: boolean
+  view: View
 }) {
   const [on, setOn] = useState(false)
   useEffect(() => {
@@ -244,7 +244,7 @@ function PauseSign({
     PAUSE_EVENTS.forEach((n) => v.addEventListener(n, f))
     return () => PAUSE_EVENTS.forEach((n) => v.removeEventListener(n, f))
   }, [video])
-  if (!pauseSign(screen, on, blocked)) return null
+  if (view.err || !pauseSign(screen, on, view.blocked)) return null
   return (
     <span className="paused" role="status" aria-label={t('player.paused')}>
       <Icon d={ICON.pause} />

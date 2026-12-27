@@ -11,6 +11,7 @@ export type KeyAt = {
   inPopover: boolean
   inBar: boolean
   shown: boolean // the bar is up
+  held: boolean // ... and can't hide
   seek: boolean // focus on the seek bar
   volume: boolean // focus on the volume slider
   firstRow: boolean // focus in the bar's first row
@@ -55,7 +56,7 @@ export function keyAction(x: KeyAt): Action | null {
       ? { do: 'close' }
       : x.page === 'options'
         ? { do: 'up' }
-        : x.inBar || x.shown
+        : !x.held && (x.inBar || x.shown)
           ? { do: 'hide' }
           : { do: 'exit' }
   // The browser's shortcuts (Ctrl+F find, Alt+← back, …) stay the browser's.

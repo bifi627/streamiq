@@ -58,7 +58,8 @@ export function startupPick(
   }
 }
 
-/** The player is full screen: no top bar, title row or tab bar. */
+/** The player page has no top bar, title row or tab bar. A screen playing in
+ * TV mode hides them too (Player.tsx useFilled): its path doesn't tell. */
 export const chromeless = (pathname: string) => pathname.includes('/play/')
 
 /** TV mode's Use as screen in the top bar: the active gateway (the badge's),

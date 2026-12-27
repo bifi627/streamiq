@@ -175,7 +175,7 @@ export function ScreenPage() {
     <>
       <PageBar title={t('screen.title')} onBack={leave} />
       {ended && (
-        <p role="alert">
+        <p role="alert" className="screen-ended">
           {t('screen.ended', { why: ended })}{' '}
           <Link to="/gateways">{t('screen.backToGateways')}</Link>{' '}
           {t('screen.openAgain')}
@@ -183,7 +183,7 @@ export function ScreenPage() {
       )}
       {play ? (
         <>
-          <p className="muted">
+          <p className="muted no-tv">
             <small>📱 {t('screen.controlled')}</small>
           </p>
           <Player

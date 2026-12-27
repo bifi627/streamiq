@@ -9,11 +9,79 @@
 .player video {
   display: block;
   width: 100%;
-  max-height: 65vh; /* under the TV-mode shell the bar stays on screen; pillarboxed */
+  max-height: 65vh; /* under the shell the bar stays on screen; pillarboxed */
 }
 .player:fullscreen video {
   height: 100%;
   max-height: none;
+}
+/* TV mode, not inline (Player.tsx useFilled): the shell is a column of the
+   screen's height, the player in all of it but the diagnostics dock. What
+   <main> shows beside the player lies over the picture. */
+html.filled .shell {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  height: 100vh;
+  padding: 0;
+}
+html.filled .shell > .top,
+html.filled .titlerow,
+html.filled .dock-space {
+  display: none;
+}
+html.filled .dock {
+  position: static;
+  flex: none;
+}
+html.filled main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.player-filled {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.player-filled .player,
+.player-filled .player video {
+  height: 100%;
+  max-height: none;
+}
+html.filled .uncaught,
+html.filled .screen-ended {
+  position: absolute;
+  z-index: 1;
+  top: 5rem; /* under the bar's top row */
+  left: 5%;
+  right: 5%;
+}
+html.filled .uncaught,
+html.filled .screen-ended,
+.player .over-picture {
+  padding: var(--sp-3) var(--sp-4);
+  background: rgba(24, 24, 27, 0.95);
+  border-radius: var(--radius);
+}
+.player .over-picture {
+  align-self: center;
+  /* over an open dock the player is short: this scrolls, the buttons stay */
+  min-height: 0;
+  overflow: auto;
+  font-size: var(--fs-body);
+  text-align: center;
+  pointer-events: auto;
+}
+.player .over-picture p:last-child,
+.player .over-picture .state {
+  margin-bottom: 0;
+}
+.player .over-picture .state {
+  margin-top: 0;
+  padding: var(--sp-2);
 }
 /* The stall spinner (stall.ts): under the controls, never takes a click. */
 .player .stall {
@@ -202,6 +270,10 @@
   background: var(--text);
   color: var(--bg);
 }
+.player .bar .over-picture .primary {
+  background: var(--accent);
+  color: var(--bg);
+}
 .player .bar .next {
   display: flex;
   align-items: center;
@@ -213,6 +285,12 @@
   height: 1.5rem;
   fill: currentColor;
   vertical-align: middle;
+}
+/* An error's icon keeps State's outline look (index.css). */
+.player .bar .over-picture .state > svg {
+  width: 2.5rem;
+  height: 2.5rem;
+  fill: none;
 }
 
 /* The privacy badge keeps its own colors (index.css). */
@@ -288,6 +366,10 @@ html.tv .player .bar button:focus {
 }
 html.tv .player .bar .play:focus {
   background: var(--text);
+}
+html.tv .player .bar .over-picture .primary:focus {
+  background: var(--accent);
+  outline-color: var(--text);
 }
 
 /* Settings popover: floats above the gear, over the picture. */

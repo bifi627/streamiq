@@ -552,6 +552,25 @@ export const fakePin = (p: Page, gatewayId: string) =>
     gatewayId,
   )
 
+/** TV mode's player: the box covers the viewport down to `bottom` (the dock's
+ * top; default: all of it), nothing scrolls, no shell around it. */
+export async function fillsScreen(p: Page, bottom?: number) {
+  const view = p.viewportSize()
+  if (!view) throw new Error('no viewport')
+  const full = { x: 0, y: 0, width: view.width, height: bottom ?? view.height }
+  for (const s of ['.player', '.player video', '.player .bar'])
+    await expect.poll(() => p.locator(s).boundingBox()).toEqual(full)
+  await expect(p.locator('.player video')).toHaveCSS('object-fit', 'contain')
+  await expect(p.getByRole('banner')).toBeHidden()
+  await expect(p.locator('.titlerow')).toBeHidden()
+  const scrolls = () =>
+    p.evaluate(() => {
+      const d = document.documentElement
+      return d.scrollHeight > d.clientHeight || d.scrollWidth > d.clientWidth
+    })
+  expect(await scrolls()).toBe(false)
+}
+
 /** The diagnostics dock starts collapsed; its button opens the sheet with
  * the log, the request table and Force relay, and it stays open (per device). */
 export const openDock = (p: Page) =>

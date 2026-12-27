@@ -600,7 +600,7 @@ test('±10 s while a resume loads (#1200): from the saved position, before and a
   await page.waitForTimeout(1000)
   await page.keyboard.press('ArrowLeft')
   await expect(clock).toHaveText('0:12 / 0:30')
-  await page.getByRole('button', { name: 'Back 10 seconds' }).click()
+  await page.getByRole('button', { name: 'Rewind 10 seconds' }).click()
   await expect(clock).toHaveText('0:02 / 0:30')
   expect(await videoTime(page)).toBe(-1) // still loading
   await release()

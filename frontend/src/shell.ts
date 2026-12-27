@@ -17,8 +17,9 @@ export function tabs(tv: boolean, homeless: boolean, photos = false): Tab[] {
 }
 
 /** The active gateway (the Library tab's, the badge's, Use as screen's): the
- * open one, else the last opened on this device (if still listed), else the
- * first online, else the first; null only without a gateway. */
+ * open one, else last (settings.ts activeGateway, if still listed), else the
+ * first online, else the first; null only without a gateway. Opening the app
+ * has its own rule: startupPick. */
 export const libraryTarget = (
   open: string | undefined,
   last: string | null,
@@ -26,7 +27,7 @@ export const libraryTarget = (
 ) => pickGateway(open, last, gateways)?.id ?? null
 
 /** libraryTarget's pick with its reason, as a problem report names it. */
-export function pickGateway(
+function pickGateway(
   open: string | undefined,
   last: string | null,
   gateways: { id: string; online: boolean }[],
@@ -37,6 +38,24 @@ export function pickGateway(
   const online = gateways.find((g) => g.online)
   if (online) return { id: online.id, why: 'first online' }
   return gateways.length ? { id: gateways[0].id, why: 'first listed' } : null
+}
+
+/** The gateway a page load at path opens and why; last: the stored last-used
+ * one. `/` and an offline gateway's library home prefer an online gateway. */
+export function startupPick(
+  path: string,
+  last: string | null,
+  gateways: { id: string; online: boolean }[],
+) {
+  const [, open, below] = /^\/g\/([^/?#]+)\/?([^?#]*)/.exec(path) ?? []
+  const offline = gateways.some((g) => g.id === open && !g.online)
+  const auto = open ? !below && offline : /^\/([?#]|$)/.test(path)
+  if (!auto) return { auto, pick: pickGateway(open, last, gateways) }
+  const online = gateways.filter((g) => g.online)
+  return {
+    auto,
+    pick: pickGateway(undefined, last, online.length ? online : gateways),
+  }
 }
 
 /** The player is full screen: no top bar, title row or tab bar. */

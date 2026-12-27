@@ -9,8 +9,9 @@ import { copyText } from '../../shared/clipboard'
 import { Dialog } from '../../shared/Dialog'
 import { useHousehold } from '../households/household'
 import { arrowFocus } from '../../shared/focus'
-import { lastGateway, onLastGateway } from '../../shared/settings'
+import { activeGateway, onActiveGateway } from '../../shared/settings'
 import { libraryTarget } from '../../shell'
+import { openApp } from './active'
 import { activeFirst, shownError, type ActErr } from './list'
 import { OverviewCard } from './OverviewCard'
 import { locale, t, tNodes } from '../../shared/i18n'
@@ -22,7 +23,8 @@ export function Home() {
   const { data, isError } = useGateways()
   useEffect(() => {
     if (!data && !isError) return // the list shows the error
-    const id = data && libraryTarget(undefined, lastGateway(), data)
+    if (data) openApp(data) // before the shell's own effect: a child's runs first
+    const id = data && libraryTarget(undefined, activeGateway(), data)
     if (id)
       navigate({
         to: '/g/$gatewayId',
@@ -45,7 +47,7 @@ export function Gateways() {
   const q = useGateways(5000)
   const qc = useQueryClient()
   const gateways = q.data ?? null // null = loading
-  const last = useSyncExternalStore(onLastGateway, lastGateway)
+  const last = useSyncExternalStore(onActiveGateway, activeGateway)
   const active = libraryTarget(undefined, last, gateways ?? [])
   const role = useHousehold().current?.role
   const admin = role === 'admin'

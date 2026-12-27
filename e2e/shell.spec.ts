@@ -324,6 +324,12 @@ test('TV Settings: Household & gateway pickers with 2+ of each, by D-pad; absent
     .getByRole('link', { name: 'Library' })
     .click()
   await expect(p).toHaveURL(/\/g\/cabin-gw$/)
+  // Offline, but chosen by hand: still the active one.
+  const main = p.getByRole('navigation', { name: 'Main' })
+  await main.getByRole('link', { name: 'Settings' }).click()
+  await expect(gateway).toHaveAccessibleName('Gateway: Cabin (offline)')
+  await main.getByRole('link', { name: 'Library' }).click()
+  await expect(p).toHaveURL(/\/g\/cabin-gw$/)
 
   // Household: a pick reloads into it, still on Settings.
   await p.goto(appUrl('/settings'))

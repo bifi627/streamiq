@@ -1,6 +1,6 @@
 // The library, on a paired browser with its own gateway (fixtures.ts
-// `paired`): `/` → the active gateway's library (one gateway; with two, the
-// online one, then the last opened), the nav's Library link, the
+// `paired`): `/` → a gateway's library (one gateway; with two, the
+// online one, also from the offline one's bookmark; Switch to the offline one holds), the nav's Library link, the
 // shared session, search, cards (one height, title + year line, the folder grid's
 // watched bar), folder deep links (title row + Back) + cache, Recently added,
 // Continue watching's order (the spot, also on a phone) and click-through guard, Next up, season tabs
@@ -24,6 +24,7 @@ import {
   bursts,
   countBursts,
   exitInline,
+  fakePin,
   join,
   keepPcs,
   openCategory,
@@ -32,6 +33,7 @@ import {
   uniqueEmail,
   videoTime,
   viaTunnel,
+  type User,
 } from './helpers.ts'
 import { must } from './must.ts'
 
@@ -61,32 +63,91 @@ test('home: with one gateway, / opens its library (#225) @library', async ({
   await expect(movies(page)).toBeVisible()
 })
 
-test('home: with two gateways, / opens the online one, then the last opened (#861) @library', async ({
+/** A second, offline gateway, listed first. A fixed list: a fetch through the
+ * route races the navigations (its response gets disposed). Returns both ids. */
+async function withOffline(page: Page, user: User) {
+  const list = await user.api<{ id: string; name: string }[]>('/gateways')
+  const away = '00000000-0000-4000-8000-000000000861'
+  await page.route('**/api/gateways', (route) =>
+    route.fulfill({
+      json: [{ ...list[0], id: away, name: 'Away', online: false }, ...list],
+    }),
+  )
+  return { on: list[0].id, away }
+}
+const lastUsed = (p: Page) =>
+  p.evaluate(() => localStorage.getItem('streamiq.lastGateway'))
+const setLastUsed = (p: Page, id: string | null) =>
+  p.evaluate(
+    (x) =>
+      x === null
+        ? localStorage.removeItem('streamiq.lastGateway')
+        : localStorage.setItem('streamiq.lastGateway', x),
+    id,
+  )
+const tab = (p: Page, name: string) =>
+  p.getByRole('navigation', { name: 'Main' }).getByRole('link', { name })
+
+test("home: / and an offline gateway's bookmark open the online gateway, also over an offline last-used one; the pick is active, not stored (#861, #1191) @library", async ({
   paired,
 }) => {
   const { page, user } = paired
-  const list = await user.api<{ id: string }[]>('/gateways')
-  const g = list[0]
-  const away = '00000000-0000-4000-8000-000000000861'
-  // A second, offline gateway, listed first. A fixed list: a fetch through
-  // the route races the navigations below (its response gets disposed).
-  await page.route('**/api/gateways', (route) =>
-    route.fulfill({
-      json: [{ ...g, id: away, name: 'Away', online: false }, ...list],
-    }),
-  )
-  // None opened on this device yet.
-  await page.evaluate(() => localStorage.removeItem('streamiq.lastGateway'))
-  await page.goto(appUrl('/'))
-  await expect(page).toHaveURL(appUrl(`/g/${g.id}`))
+  const { on, away } = await withOffline(page, user)
+  for (const [path, last] of [
+    ['/', null],
+    ['/', away],
+    [`/g/${away}`, null],
+    [`/g/${away}`, away],
+  ] as const) {
+    await setLastUsed(page, last)
+    await page.goto(appUrl(path))
+    await expect(page).toHaveURL(appUrl(`/g/${on}`))
+    await expect(movies(page)).toBeVisible()
+    expect(await lastUsed(page)).toBe(last)
+  }
+  // Active for the rest of the page load: the Library tab, the badge, Use as screen.
+  await tab(page, 'Settings').click()
+  await expect(tab(page, 'Library')).toHaveAttribute('href', `/g/${on}`)
+  await expect(
+    page
+      .locator('header .chip')
+      .getByRole('button', { name: 'On your network' }),
+  ).toBeVisible()
+  await openCategory(page, 'Display')
+  await page.getByLabel('TV mode').check()
+  await expect(
+    page.getByRole('link', { name: 'Use as screen' }),
+  ).toHaveAttribute('href', `/g/${on}/screen`)
+  await tab(page, 'Library').click()
   await expect(movies(page)).toBeVisible()
-  await page.goto(appUrl(`/g/${away}`))
-  await expect
-    .poll(() =>
-      page.evaluate(() => localStorage.getItem('streamiq.lastGateway')),
-    )
-    .toBe(away)
+  expect(await lastUsed(page)).toBe(away)
+})
+
+test('home: a link below an offline gateway opens it; Switch to it holds for the page load (#1191) @library', async ({
+  paired,
+}) => {
+  const { page, user } = paired
+  const { on, away } = await withOffline(page, user)
+  await setLastUsed(page, on)
+  await page.goto(appUrl(`/g/${away}/photos`))
+  await expect.poll(() => lastUsed(page)).toBe(away) // decided, as opened by hand
+  await expect(page).toHaveURL(appUrl(`/g/${away}/photos`))
+
+  await fakePin(page, away)
+  await setLastUsed(page, null)
   await page.goto(appUrl('/'))
+  await expect(page).toHaveURL(appUrl(`/g/${on}`))
+  await tab(page, 'Gateways').click()
+  await page
+    .locator('ul.cards > li', { hasText: 'Away' })
+    .getByRole('button', { name: 'Switch' })
+    .click()
+  expect(await lastUsed(page)).toBe(away)
+  await tab(page, 'Library').click()
+  await expect(page.getByRole('alert')).toBeVisible() // offline: its own error
+  await expect(page).toHaveURL(appUrl(`/g/${away}`))
+  await tab(page, 'Settings').click()
+  await page.getByRole('link', { name: 'StreamIQ' }).click() // `/` inside the app
   await expect(page).toHaveURL(appUrl(`/g/${away}`))
 })
 

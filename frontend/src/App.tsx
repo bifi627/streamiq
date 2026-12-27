@@ -30,10 +30,9 @@ import { PhotoFolder, PhotosHome } from './features/photos/Photos'
 import { useHasPhotos } from './features/photos/tab'
 import { Diagnostics } from './features/diagnostics/Diagnostics'
 import {
+  activeGateway,
   askTv,
-  lastGateway,
-  onLastGateway,
-  setLastGateway,
+  onActiveGateway,
   onTv,
   tvOn,
 } from './shared/settings'
@@ -48,6 +47,7 @@ import { PickAlias } from './shared/Alias'
 import { needsAlias, signingIn } from './shared/aliases'
 import { clearArtThen } from './shared/leave'
 import { useGateways } from './features/gateways/api'
+import { useEnteredGateway } from './features/gateways/active'
 import { GatewayBadge } from './features/gateways/Badge'
 import { useQueryClient } from '@tanstack/react-query'
 import { DiagnosticsPage } from './features/diagnostics/DiagnosticsPage'
@@ -61,7 +61,6 @@ import { Settings } from './features/settings/Settings'
 import { Playback } from './features/settings/Playback'
 import { event } from './shared/diag'
 import { pageLine } from './shared/pageEvents'
-import { startup } from './shared/sendProblem'
 import { t } from './shared/i18n'
 
 // Root layout; only mounted while signed in (App gates the whole router). Loads
@@ -91,16 +90,13 @@ function Shell() {
   const q = useGateways()
   const qc = useQueryClient()
   const gateways = q.data ?? []
+  useEnteredGateway(gatewayId, q.data)
   useEffect(() => {
-    if (q.data) startup.listed(q.data)
-  }, [q.data])
-  useEffect(() => {
-    if (gatewayId) setLastGateway(gatewayId)
     // cancelRefetch false: joins the mount's fetch instead of a second one.
     void qc.refetchQueries({ queryKey: ['gateways'] }, { cancelRefetch: false })
   }, [gatewayId, qc])
-  const last = useSyncExternalStore(onLastGateway, lastGateway)
-  const library = libraryTarget(gatewayId, last, gateways)
+  const active = useSyncExternalStore(onActiveGateway, activeGateway)
+  const library = libraryTarget(gatewayId, active, gateways)
   const gateway = gateways.find((g) => g.id === library)
   // The dot: loading / failed are not "offline". The Gateways list /
   // library show their own errors.

@@ -4,6 +4,7 @@ import {
   chromeless,
   libraryTarget,
   screenTarget,
+  startupPick,
   TAB_TO,
   tabs,
 } from './shell.ts'
@@ -40,6 +41,36 @@ test('libraryTarget: open, else last if listed, else first online, else first', 
   assert.equal(libraryTarget(undefined, null, both), 'b')
   assert.equal(libraryTarget(undefined, null, [down('a'), down('b')]), 'a')
   assert.equal(libraryTarget(undefined, null, []), null)
+})
+
+test('startupPick: / prefers online, last used first; then last used, then the first', () => {
+  const g = (id: string, online: boolean) => ({ id, online })
+  const pick = (
+    path: string,
+    last: string | null,
+    list: ReturnType<typeof g>[],
+  ) => {
+    const { auto, pick: p } = startupPick(path, last, list)
+    return `${p?.id} ${p?.why}${auto ? ' auto' : ''}`
+  }
+  const mixed = [g('off', false), g('on', true), g('on2', true)]
+  const down = [g('a', false), g('b', false)]
+  for (const path of ['/', '/?debug', '/g/off', '/g/off/', '/g/off?q=x']) {
+    assert.equal(pick(path, 'on2', mixed), 'on2 last used auto', path)
+    assert.equal(pick(path, 'off', mixed), 'on first online auto', path)
+    assert.equal(pick(path, null, mixed), 'on first online auto', path)
+  }
+  assert.equal(pick('/', 'b', down), 'b last used auto')
+  assert.equal(pick('/', 'gone', down), 'a first listed auto')
+  assert.equal(pick('/g/a', 'b', down), 'b last used auto')
+  assert.equal(pick('/', null, []), 'undefined undefined auto')
+  // The URL decides: an online home, anything below a gateway, an unlisted one.
+  assert.equal(pick('/g/on2', 'on', mixed), 'on2 URL')
+  for (const p of ['i/1', 'play/1', 'photos', 'screen', 'remote/1', 'history'])
+    assert.equal(pick(`/g/off/${p}`, 'on', mixed), 'off URL', p)
+  assert.equal(pick('/g/gone', 'on', mixed), 'gone URL')
+  // Any other page: libraryTarget's order.
+  assert.equal(pick('/gateways', 'off', mixed), 'off last used')
 })
 
 test('chromeless: only the player', () => {

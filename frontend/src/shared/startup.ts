@@ -1,7 +1,7 @@
 // How this page load chose its gateway, for a problem report. Kept for the whole
 // page load: events last 5 minutes, and the report goes out over a tunnel that
 // works, so usually after switching away from the gateway in question.
-import { pickGateway } from '../shell.ts'
+import { startupPick } from '../shell.ts'
 import type { Gateway } from '../generated/gateways'
 
 type Listed = Pick<Gateway, 'id' | 'name' | 'online' | 'lastSeenAt'>
@@ -23,6 +23,8 @@ export function startupChoice(path: string, last: string | null) {
     /** The active household's gateways; only the page load's first list counts. */
     listed: (gateways: Listed[]) =>
       void (list ??= gateways.map((g) => ({ ...g }))),
+    /** What this page load opens, by its first list; null before that. */
+    choice: () => list && startupPick(path, last, list),
     /** The report's lines; now, ids: the last-used gateway and the household's
      * gateways at send time. */
     lines(now: string | null, ids: string[]) {
@@ -32,8 +34,7 @@ export function startupChoice(path: string, last: string | null) {
       ]
       const after = `last used gateway now: ${now && ids.includes(now) ? now : named(now)}`
       if (!list) return [...at, 'gateway list: never loaded', after]
-      const open = /^\/g\/([^/?#]+)/.exec(path)?.[1]
-      const pick = pickGateway(open, last, list)
+      const { pick } = startupPick(path, last, list)
       return [
         ...at,
         ...list.map(

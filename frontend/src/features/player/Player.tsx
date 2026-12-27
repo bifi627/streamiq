@@ -13,7 +13,9 @@ import { compatibleOn, quality, rawOn, setQuality } from '../../shared/settings'
 import type { Speed } from '../../shared/speed'
 import type { ScreenCommand, ScreenState } from '../gateways/api'
 import { primary, useArt, useTunnel } from '../library/art'
-import { Controls, type Setting } from './Controls'
+import { Controls, Icon, type Setting } from './Controls'
+import { ICON } from './icons'
+import { PAUSE_EVENTS, pauseSign, still } from './pauseSign'
 import { useNextCard } from './useNextCard'
 import { Privacy } from './Privacy'
 import { useNext } from '../library/queries'
@@ -177,6 +179,7 @@ export function Player({
             aria-label={t('player.loading')}
           />
         )}
+        <PauseSign video={video} screen={!!onState} blocked={view.blocked} />
       </Controls>
       {view.blocked && <p>{t('player.pressPlay')}</p>}
       {view.err && <PlaybackError err={view.err} report={report} />}
@@ -221,6 +224,32 @@ function useStall(video: React.RefObject<HTMLVideoElement | null>) {
     return () => STALL_EVENTS.forEach((n) => v.removeEventListener(n, f))
   }, [video])
   return on
+}
+
+/** Screen mode's pause icon (pauseSign.ts). */
+function PauseSign({
+  video,
+  screen,
+  blocked,
+}: {
+  video: React.RefObject<HTMLVideoElement | null>
+  screen: boolean
+  blocked: boolean
+}) {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    const v = video.current
+    if (!v) return
+    const f = () => setOn(still(v))
+    PAUSE_EVENTS.forEach((n) => v.addEventListener(n, f))
+    return () => PAUSE_EVENTS.forEach((n) => v.removeEventListener(n, f))
+  }, [video])
+  if (!pauseSign(screen, on, blocked)) return null
+  return (
+    <span className="paused" role="status" aria-label={t('player.paused')}>
+      <Icon d={ICON.pause} />
+    </span>
+  )
 }
 
 /** Screen mode: the state for the phone carries the countdown (`next`), and

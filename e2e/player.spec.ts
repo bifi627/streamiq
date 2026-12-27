@@ -1,7 +1,7 @@
 // The player, on a paired browser with its own gateway (fixtures.ts
 // `paired`): the privacy badge (+ inline fullscreen's title), the profile line, the deep link (inline + the old /play/) + Back key,
 // the bar's controls, the OS media controls, volume, quality, a dropped tunnel (+ one that says connected but opens no channel), compatible mode (+ the transcode report), Auto on a slow link, the
-// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode (+ its countdown card at the end), Report a problem (+ the previous run after a reload, the error screen's Send report), the back buffer, the transmux worker, the polls and bar writes a hidden bar pauses, and no diagnostics work while it is off. Per-device settings
+// speed test's cache and Off setting, data saver, audio, auto audio, subtitles, next episode (+ its countdown card at the end), Report a problem (+ the previous run after a reload, the error screen's Send report), the back buffer, a seek back outside it, TV mode's forward budget, the transmux worker, the polls and bar writes a hidden bar pauses, and no diagnostics work while it is off. Per-device settings
 // are arranged in localStorage before the app loads (their toggles on /settings/playback are
 // shell.spec's). Movies → clip → Play and the Resume spot are smoke.spec's;
 // Play on TV is the screen spec's, rung choice and decisions profile.test.ts's.
@@ -1061,6 +1061,88 @@ test('back buffer (#1045): played media over 30 s behind the playhead leaves the
   const rewound = (await segments()).filter((n) => +n * SEGMENT < 50)
   expect(rewound).toEqual([...new Set(rewound)])
   expect(rewound.length).toBeGreaterThan(30 / SEGMENT)
+})
+
+test('seek back outside the buffer (#1071): what was ahead goes and comes again in order, no join; the report names the drop @player', async ({
+  paired,
+}) => {
+  const { page, gateway } = paired
+  await page.addInitScript(() => {
+    const w = window as unknown as { segments: number[] }
+    w.segments = []
+    const create = RTCPeerConnection.prototype.createDataChannel
+    RTCPeerConnection.prototype.createDataChannel = function (l, o) {
+      const n = /\/hls1\/\w+\/(\d+)\./.exec(l)?.[1]
+      if (n) w.segments.push(+n)
+      return create.call(this, l, o)
+    }
+  })
+  await page.reload()
+  await play(page, LONG)
+  const video = page.locator('video')
+  const ranges = () =>
+    video.evaluate((v: HTMLVideoElement) =>
+      Array.from({ length: v.buffered.length }, (_, i) => ({
+        start: v.buffered.start(i),
+        end: v.buffered.end(i),
+      })),
+    )
+  const seek = (t: number) =>
+    video.evaluate((v: HTMLVideoElement, to) => (v.currentTime = to), t)
+  const segments = () =>
+    page.evaluate(() => (window as unknown as { segments: number[] }).segments)
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true })
+  // Buffered to the clip's end, the start trimmed: 10 s is outside.
+  await button('Pause').click()
+  await seek(80)
+  await expect
+    .poll(async () => (await ranges()).at(-1)?.end ?? 0, { timeout: 30_000 })
+    .toBeGreaterThan(115)
+  await expect.poll(async () => (await ranges())[0].start).toBeGreaterThan(20)
+  const kept = must((await ranges())[0], 'a buffered range').start
+  const before = (await segments()).length
+  await seek(10)
+  await expect
+    .poll(async () => (await ranges())[0]?.end ?? 0, { timeout: 30_000 })
+    .toBeGreaterThan(kept + SEGMENT)
+  expect(await ranges()).toHaveLength(1)
+  // In order from the seek, the kept ones too: none was left to join.
+  const again = (await segments()).slice(before)
+  expect(again).toEqual(again.map((_, i) => again[0] + i))
+  expect(again[0] * SEGMENT).toBeLessThanOrEqual(10)
+  expect(again.length * SEGMENT).toBeGreaterThan(kept)
+  // Past the place where the old buffer started.
+  await seek(kept - 1)
+  await button('Play').click()
+  await expect.poll(() => videoTime(page)).toBeGreaterThan(kept + 2)
+  await menu(page)
+  const entry = page.getByRole('menuitem', { name: /^Report a problem/ })
+  await entry.click()
+  await expect(entry).toContainText('Sent')
+  const [r] = problemReports(gateway.stateDir)
+  expect(r.text).toContain(` ${kept.toFixed(1)}-end\n`)
+  expect(r.text).toMatch(/hls seek-back drop \w+ \d+\.\d-end\n/)
+})
+
+test('forward buffer (#1071): half the budget once TV mode is on @player', async ({
+  paired,
+}) => {
+  const { page, gateway } = paired
+  await play(page, CLIP, 3)
+  await page.evaluate(() => localStorage.setItem('streamiq.settings.tv', '1'))
+  await page.goto(page.url().replace(/\/i\/[^?]+\?play=/, '/play/')) // TV mode's player
+  await expect.poll(() => videoTime(page)).toBeGreaterThan(0)
+  await page.keyboard.press('ArrowDown') // the bar up
+  await menu(page)
+  const entry = page.getByRole('menuitem', { name: /^Report a problem/ })
+  await entry.click()
+  await expect(entry).toContainText('Sent')
+  // Read back from the hls.js instance of each load.
+  const [r] = problemReports(gateway.stateDir)
+  expect(r.text).toMatch(
+    /\nprevious run: events \(\d+\):\n[\s\S]*hls forward budget: 60 MB\n[\s\S]*\nevents \(\d+\):\n[\s\S]*hls forward budget: 30 MB\n/,
+  )
 })
 
 test("transmux worker (#1046): hls.js remuxes in its worker, a file of the app's own origin @player", async ({

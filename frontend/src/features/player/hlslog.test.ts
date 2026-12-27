@@ -1,7 +1,13 @@
 // Run: node --test src/features/player/hlslog.test.ts (part of scripts/check.sh).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buffered, everyRange, removals, warnings } from './hlslog.ts'
+import {
+  buffered,
+  everyRange,
+  evictions,
+  removals,
+  warnings,
+} from './hlslog.ts'
 
 const tr = (...r: [number, number][]) =>
   ({
@@ -37,6 +43,45 @@ test('each removal is one line with its kind and range', () => {
     r.flushed({ type: 'audio', start: 0, end: 0, error: new Error('gone') }),
     'hls flush audio 0.0-0.0 failed (gone)',
   )
+})
+
+test('our drop after a seek back has its own name', () => {
+  const r = removals()
+  r.seekBack(39.95)
+  assert.equal(
+    r.flushed({ type: 'audiovideo', start: 39.95, end: Infinity }),
+    'hls seek-back drop audiovideo 40.0-end',
+  )
+})
+
+test('evictions: what an append made disappear, at the start or the end', () => {
+  const ev = evictions()
+  ev.appended('audiovideo', tr([0, 60]))
+  assert.equal(ev.take(), '')
+  ev.appended('audiovideo', tr([6, 66]))
+  assert.equal(ev.take(), ' · browser evicted 0.0-6.0')
+  assert.equal(ev.take(), '') // told once
+  ev.appended('audiovideo', tr([0, 5.9], [6, 54])) // after a seek back
+  assert.equal(ev.take(), ' · browser evicted 54.0-66.0')
+  // A whole range and a piece of another one.
+  ev.appended('audiovideo', tr([12, 60]))
+  assert.equal(ev.take(), ' · browser evicted 0.0-12.0')
+})
+
+test("evictions: hls.js's removals and a frame at an edge are none", () => {
+  const ev = evictions()
+  ev.appended('video', tr([0, 60]))
+  ev.removed('video', tr([24, 60]))
+  ev.appended('video', tr([24.04, 66]))
+  assert.equal(ev.take(), '')
+})
+
+test('evictions: audio and video of the same media are one range', () => {
+  const ev = evictions()
+  for (const t of ['video', 'audio']) ev.appended(t, tr([0, 60]))
+  ev.appended('video', tr([6, 66]))
+  ev.appended('audio', tr([5.98, 66]))
+  assert.equal(ev.take(), ' · browser evicted 0.0-6.0')
 })
 
 test('a buffered segment: its number, start and end', () => {

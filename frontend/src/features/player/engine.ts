@@ -275,6 +275,7 @@ export class Engine {
     const { h, v } = this
     if (this.framed) return (v.currentTime = t)
     this.at0 = t
+    this.early = 0 // t is absolute
     if (this.ready) this.set({ start: t })
     if (h && v.readyState) v.currentTime = t
     else if (h) moveStart(h, t)

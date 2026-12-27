@@ -79,7 +79,7 @@ test('stored values: the allowlist, readings of our gateways, the rest counted',
       'streamiq.settings.speedEvery': '1d',
       'streamiq.settings.language': 'de',
       'streamiq.settings.tv': 'junk',
-      'streamiq.volume': '0.35',
+      'streamiq.volume': '2.7755575615628914e-17',
       'streamiq.muted': '1',
       'streamiq.speed:a:direct:wifi': JSON.stringify({
         mbps: 85.34,
@@ -96,7 +96,7 @@ test('stored values: the allowlist, readings of our gateways, the rest counted',
   )
   assert.equal(
     values,
-    'stored values: settings.quality Source · settings.compatible unset · settings.raw unset · settings.untrusted unset · settings.autoplayOff 1 · settings.dataSaver unset · settings.speedEvery 1d · settings.tv invalid · settings.language de · debug unset · dock unset · relay unset · relayTls unset · activityAll unset · watchMin unset · volume 0.35 · muted 1',
+    'stored values: settings.quality Source · settings.compatible unset · settings.raw unset · settings.untrusted unset · settings.autoplayOff 1 · settings.dataSaver unset · settings.speedEvery 1d · settings.tv invalid · settings.language de · debug unset · dock unset · relay unset · relayTls unset · activityAll unset · watchMin unset · volume 2.7755575615628914e-17 · muted 1',
   )
   assert.deepEqual(rest, [
     'stored throughput: a direct, wifi: 85.3 Mbps, 5 min old',

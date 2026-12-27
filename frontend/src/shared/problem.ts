@@ -237,25 +237,27 @@ export function requestLines(rs: Req[]) {
 const UUID = /(\/videos\/)?\b[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\b/gi
 const HEX4 = '[\\da-f]{1,4}'
 const IPV6 = new RegExp(
-  `\\b(?:(?:${HEX4}:){7}${HEX4}|(?:${HEX4}:){1,6}(?::${HEX4}){1,6})\\b`,
+  `\\b(?:(?:${HEX4}:){7}${HEX4}|(?:${HEX4}:){1,6}(?::${HEX4}){1,6})\\b|\\b(?:${HEX4}:){1,7}:|::${HEX4}(?::${HEX4}){0,6}\\b`,
   'gi',
 )
-// A user agent's `Chrome/120.0.0.0` is no address: a name and a slash lead it.
-const IPV4 = /([a-z]\/)?\b(?:(?:0|[1-9]\d{0,2})\.){3}(?:0|[1-9]\d{0,2})\b/gi
+const IPV4 = /\b(?:(?:0|[1-9]\d{0,2})\.){3}(?:0|[1-9]\d{0,2})\b/g
 
 /** Drops every query string and hash after a path or URL (tokens ride there), any
  * email, IP and key fingerprint, and every UUID not in `known` (another
  * household's gateway in a path, an account). */
-export const scrub = (s: string, known: readonly string[] = []) =>
-  s
+export const scrub = (s: string, known: readonly string[] = []) => {
+  const t = s
     .replace(/(\/[^\s?#]*)[?#]\S*/g, '$1')
     .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '<email>')
     .replace(/\b[\da-f]{64}\b/gi, '<fingerprint>')
     .replace(UUID, (id, item?: string) =>
       item || known.includes(id) ? id : '<id>',
     )
-    .replace(IPV6, '<ip>')
-    .replace(IPV4, (ip, name?: string) => (name ? ip : '<ip>'))
+  // A user agent's versions (`Chrome/120.0.0.0`) look like addresses.
+  return t.startsWith('browser: ')
+    ? t
+    : t.replace(IPV6, '<ip>').replace(IPV4, '<ip>')
+}
 
 /** cutFirst: its lines go before any other part's when the text is too long. */
 export type Part = { title: string; lines: string[]; cutFirst?: boolean }

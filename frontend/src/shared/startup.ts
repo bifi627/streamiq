@@ -12,7 +12,13 @@ const FOREIGN = "not in this household's list"
 export function startupChoice(path: string, last: string | null) {
   let list: Listed[] | undefined
   const named = (id: string | null) =>
-    id === null ? 'none' : list?.some((g) => g.id === id) ? id : FOREIGN
+    id === null
+      ? 'none'
+      : !list
+        ? 'unknown'
+        : list.some((g) => g.id === id)
+          ? id
+          : FOREIGN
   return {
     /** The active household's gateways; only the page load's first list counts. */
     listed: (gateways: Listed[]) =>

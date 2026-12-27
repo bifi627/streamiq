@@ -20,6 +20,7 @@ const KINDS: [string, string][] = [
   ['streamiq-art-', 'artwork cache'],
   ['clientKey', 'client key'],
   ['pin:', 'pin'],
+  ['probe', 'storage check'],
 ]
 export const kindOf = (key: string) =>
   KINDS.find(([prefix]) => key.startsWith(prefix))?.[1] ?? 'other'

@@ -7,7 +7,7 @@ import { errorName, kindOf } from './stored.ts'
 
 const is = (re: RegExp) => (v: string) => re.test(v)
 const flag = is(/^[01]$/)
-const number = is(/^\d{1,4}(\.\d{1,20})?$/)
+const number = is(/^\d{1,4}(\.\d{1,20})?(e-\d{1,3})?$/)
 
 /** Every per-device setting and the volume: key after `streamiq.` → its valid values. */
 const VALUES: Record<string, (v: string) => boolean> = {

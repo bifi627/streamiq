@@ -11,6 +11,7 @@ import { pairInfo } from './stats'
 import { tunnelFetch } from './tunnel'
 import { burstSize, median } from '../features/player/profile'
 import { dataSaverOn, speedEvery } from './settings'
+import { readStored, writeStored } from './stored'
 import { age, parseReading, plan, switched, type Reading } from './speedPolicy'
 
 // GET /streamiq/burst: the raw response, so the speed test times it.
@@ -51,11 +52,7 @@ export function measure(pc: RTCPeerConnection, gatewayId: string): Speed {
     const p = pairInfo(await pc.getStats())
     const key = `streamiq.speed:${gatewayId}:${p?.relay ? 'relay' : 'direct'}:${type()}`
     if (mine?.key === key) return { key, r: mine.r }
-    try {
-      return { key, r: parseReading(localStorage.getItem(key)) }
-    } catch {
-      return { key, r: undefined } // no storage: nothing cached
-    }
+    return { key, r: parseReading(readStored(key)) }
   }
 
   const bursts = async (key: string) => {
@@ -77,12 +74,7 @@ export function measure(pc: RTCPeerConnection, gatewayId: string): Speed {
     fresh = median(runs)
     error = undefined
     mine = { key, r: { mbps: fresh, at: Date.now() } }
-    if (!saver)
-      try {
-        localStorage.setItem(key, JSON.stringify(mine.r))
-      } catch {
-        // not stored: the next tunnel measures again
-      }
+    if (!saver) writeStored(key, JSON.stringify(mine.r))
     event(
       `speed: ~${fresh.toFixed(1)} Mbps (median of ${runs.map((r) => r.toFixed(1)).join(' / ')}, ${warm !== undefined ? `warm-up ${warm.toFixed(1)} dropped` : 'data saver: 3 × 1 MiB, not kept'}; ${where(key)})`,
     )

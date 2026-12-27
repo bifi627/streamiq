@@ -938,6 +938,9 @@ test('Report a problem (#1033): from the menu by remote, the last minutes to the
     /^StreamIQ problem report\ntime: \S+\ntotals: page up .*, \d+ requests, \d+ failed/,
   )
   expect(r.text).toMatch(
+    /\nopened: \/.*\nlast used gateway at page load: \S+\ngateway at page load: \S+ ".*" online · .*\npicked: \S+ \((URL|last used|first online)\)\nlast used gateway now: \S+\nstorage: .*\nstored values: .*\n/,
+  )
+  expect(r.text).toMatch(
     /\nplayback: item \w+ · video h264 640x360 · quality Auto · remux /,
   )
   expect(r.text).toMatch(
@@ -963,7 +966,7 @@ test('a report after a reload (#1072): led by the run before it, once @player', 
   await expect(entry).toContainText('Sent')
   const [r] = problemReports(gateway.stateDir)
   expect(r.text).toMatch(
-    /\npage: .*\nplayback: .*\n\nprevious run \(3\):\nended: the page was closed or reloaded\nsaved: .*\nplayback: item \w+ · video h264 /,
+    /\npairing: .*\nplayback: .*\n\nprevious run \(3\):\nended: the page was closed or reloaded\nsaved: .*\nplayback: item \w+ · video h264 /,
   )
   expect(r.text).toMatch(
     /\nprevious run: events \(\d+\):\n[\s\S]*video playing/,

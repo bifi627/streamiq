@@ -58,7 +58,8 @@ phone ("Play on…") through the same gateway; **TV mode** = the web app's layou
 (plus half the player's forward buffer), not the same thing. **photo** = a still image in a Jellyfin photo library ("Home videos &
 photos", `homevideos`), shown on the Photos tab; "image" stays artwork/posters.
 **problem report** = the last 5 minutes of one browser's playback samples, events and tunnel
-requests (or the /diagnostics report), led by an identity block, sent by hand to a gateway
+requests (or the /diagnostics report with its events and requests), led by an identity block, how
+the page load chose its gateway, storage health and allowlisted stored values (#1190), sent by hand to a gateway
 that keeps it with its own side (newest 20, 30 days; #1033); read in Activity.
 **jump scares** = one item's scare times (major/minor), read on the phone remote from a
 whenjumpscare.com `.srt` and kept in that browser only (localStorage per item id; #1026).

@@ -33,6 +33,7 @@ import { sharer } from './shared'
 import { forcing, relayLine } from './relay'
 import { untrustedOn } from '../../shared/settings'
 import { AppError } from '../../shared/errors'
+import { tunnelLine } from '../../shared/pageEvents'
 import type { Forced } from '../gateways/connection'
 import type { BrowserMessage } from '../../generated/protocol'
 import type { ClientAuthMessage } from '../../generated/sessions'
@@ -79,6 +80,18 @@ export type Confirm = (matches: boolean) => void
  * Untrusted network ignores direct.
  */
 export async function connect(
+  ...args: Parameters<typeof open>
+): Promise<Session> {
+  try {
+    return await open(...args)
+  } catch (e) {
+    const [gatewayId, , signal] = args
+    if (!signal?.aborted) event(tunnelLine(gatewayId, e))
+    throw e
+  }
+}
+
+async function open(
   gatewayId: string,
   onCode?: (code: string, confirm: Confirm) => void,
   signal?: AbortSignal,

@@ -263,3 +263,24 @@ test('send: an older gateway without the endpoint is one event, never a throw', 
   )
   assert.equal(log.length, 1)
 })
+
+test('text: a short event part goes before a longer sample part, then the samples', () => {
+  const parts = [
+    { title: 'samples', lines: Array.from({ length: 30 }, (_, i) => `s${i}`) },
+    { title: 'events', lines: ['e0', 'e1'.padEnd(300, '.')], cutFirst: true },
+  ]
+  assert.match(
+    text([], parts, 200),
+    /samples \(30\):\n[\s\S]*events \(0, 2 older/,
+  )
+  assert.match(text([], parts, 100), /samples \(\d+, \d+ older[\s\S]*\ns29\n/)
+})
+
+test('scrub: addresses go in every form, versions and times stay', () => {
+  assert.equal(
+    scrub('udp/192.168.1.2:5000 ::1 2001:db8:1:: [fe80::1]:80 1:2:3:4:5:6:7:8'),
+    '<ip>:5000 <ip> <ip> [<ip>]:80 <ip>'.replace('<ip>', 'udp/<ip>'),
+  )
+  for (const s of ['browser: X Chrome/120.0.0.0', 'time: 09:05:07+01:00'])
+    assert.equal(scrub(s), s)
+})

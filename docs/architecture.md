@@ -248,13 +248,22 @@ each). `problem.ts` writes the text: the identity block (build = the commit, fro
 was on and its sheet open; JS heap and device memory read at send time, where Chromium
 tells them, the heap figure cached up to 20 minutes; the report's time as ISO with the UTC
 offset; a totals line: page uptime, the age and request/failure counts of the tunnel it is
-sent over), the playback (`diag.playback`, set by the engine), then the samples (frames since
+sent over), how this page load chose its gateway (`startup.ts`, #1190: the opened path, the
+last-used gateway then and now, the household's gateways as first listed, the pick and its
+reason; kept through a switch), storage (`storageReport.ts`: whether localStorage, IndexedDB and
+the Cache API take a write, persistence, usage; each check answers within 1 s), the stored
+values on a fixed allowlist (settings, volume, throughput readings of the household's
+gateways), a count and size per kind of every other `streamiq` localStorage entry, and which gateways have a pin, the playback (`diag.playback`, set by the engine), then the samples (frames since
 the sample before), events (hls.js's buffered segments and removals; media the browser evicted
 by itself is named on the line of the segment that pushed it out) and requests (with bytes; a screen's state posts one line per run),
-query strings
-and emails scrubbed, the oldest lines cut to fit the 64 KiB request body. The player's
+query strings, hashes,
+emails, IPs, key fingerprints and every UUID that isn't one of the household's gateways scrubbed
+(admins read members' reports), the oldest event and request lines cut first to fit the 64 KiB request body.
+Events also name page changes (path only), failed API requests, why a tunnel didn't open,
+the browser going online / offline, the page hidden / visible (`pageEvents.ts`) and a failed
+storage access, once per kind of key (`stored.ts`, which `localStorage` reads and writes go through). The player's
 settings menu sends it ("Report a problem", `useReport.ts`), /diagnostics sends its own
-report ("Send to gateway"). A reload empties the rings, so during a playback `previous.ts`
+report ("Send to gateway"), with the same head, events and tunnel requests. A reload empties the rings, so during a playback `previous.ts`
 saves them to `localStorage` at most every 10 s, at once on a fatal playback error, and
 marked closed on `pagehide` (no mark = a crash, hang or power-off); a report sent within 10
 minutes of the next page load leads with that "previous run", once (#1072). A playback

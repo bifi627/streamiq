@@ -5,7 +5,7 @@
 // switch; no TLS 443 relay fails, never direct), the dock's Force relay over
 // a real library tunnel with the badge, the dock's once-a-second pacing and its instant
 // toggles, Copy report, Send to gateway (a problem report and its diagnostics line,
-// then in Activity: a row with its sizes, opened it loads with its Copy and the gateway's
+// the gateway choice of the page load kept through a switch; then in Activity: a row with its sizes, opened it loads with its Copy and the gateway's
 // log lines, which a member's own report answers without; one gone since the list
 // fails to open), a never-paired browser's report. The panel flag is
 // arranged in localStorage (its Settings toggle is shell.spec's); the tunnel
@@ -303,7 +303,11 @@ test('Send to gateway (#1033): a problem report on the gateway, in Activity with
     health: { jellyfinReachable: expect.any(Boolean) },
   })
   expect(stored.text).toMatch(
-    /^StreamIQ problem report\ntime: \d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d\ntotals: page up [\dhms ]+ · tunnel up [\dhms ]+, \d+ requests, \d+ failed · JS heap \d+ of \d+ MB\nbuild: \S+\nbrowser: .*\nscreen: .*\ncodecs: h264 .*\nsettings: quality .*\ndiagnostics: off\nrelay forced: no\nnetwork: .*\nmemory: JS heap \d+ of \d+ MB · device [\d.]+ GB\npage: \/diagnostics\n\ndiagnostics \(\d+\):\nStreamIQ diagnostics\n/,
+    /^StreamIQ problem report\ntime: \d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d\ntotals: page up [\dhms ]+ · tunnel up [\dhms ]+, \d+ requests, \d+ failed · JS heap \d+ of \d+ MB\nbuild: \S+\nbrowser: .*\nscreen: .*\ncodecs: h264 .*\nsettings: quality .*\ndiagnostics: off\nrelay forced: no\nnetwork: .*\nmemory: JS heap \d+ of \d+ MB · device [\d.]+ GB\npage: \/diagnostics\nopened: \/diagnostics\nlast used gateway at page load: \S+\ngateway at page load: \S+ ".*" online · last seen \S+\npicked: \S+ \((last used|first online)\)\nlast used gateway now: \S+\nstorage: localStorage works · IndexedDB works · Cache API works · persistent (yes|no) · used \d+ of \d+ MB\nstored values: settings\.quality .*\n(stored throughput: .*\n)*other stored entries: .*\npairing: client key yes · pin for \S+ yes\n\ndiagnostics \(\d+\):\nStreamIQ diagnostics\n/,
+  )
+  // The last 5 minutes, as the player's report has them.
+  expect(stored.text).toMatch(
+    /\nevents \(\d+\):\n[\s\S]*page: \/diagnostics\n[\s\S]*\ntunnel requests \(\d+\):\n.* \/streamiq\/\S+ /,
   )
   expect(stored.text).not.toContain(user.email)
   await openActivity(page)
@@ -342,6 +346,56 @@ test('Send to gateway (#1033): a problem report on the gateway, in Activity with
   await rows.first().click()
   await expect(page.getByRole('alert')).toContainText(
     "Couldn't load this report",
+  )
+})
+
+test('gateway choice (#1190): a report after a switch keeps what the page load saw and picked @diagnostics', async ({
+  paired,
+}) => {
+  const { page, user, gateway } = paired
+  const list = await user.api<{ id: string; name: string }[]>('/gateways')
+  const [{ id, name }] = list
+  const away = '00000000-0000-4000-8000-000000001190'
+  await page.route('**/api/gateways', (route) =>
+    route.fulfill({
+      json: [
+        { ...list[0], id: away, name: 'Away', online: false, lastSeenAt: null },
+        ...list,
+      ],
+    }),
+  )
+  await page.evaluate(
+    (x) => localStorage.setItem('streamiq.lastGateway', x),
+    away,
+  )
+  await page.goto(appUrl('/'))
+  await expect(page).toHaveURL(appUrl(`/g/${away}`)) // the case reported
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  await nav.getByRole('link', { name: 'Gateways' }).click()
+  await page
+    .locator('ul.cards > li', { hasText: name })
+    .getByRole('button', { name: 'Switch' })
+    .click()
+  await nav.getByRole('link', { name: 'Settings' }).click()
+  await page.locator('summary', { hasText: 'Diagnostics' }).click()
+  await page.getByRole('link', { name: /^Client info/ }).click()
+  await page.getByRole('button', { name: 'Send to gateway' }).click()
+  await expect(page.getByText('Sent', { exact: true })).toBeVisible()
+  const [stored] = problemReports(gateway.stateDir)
+  expect(stored.text).toContain(
+    [
+      'opened: /',
+      `last used gateway at page load: ${away}`,
+      `gateway at page load: ${away} "Away" offline · last seen never`,
+      `gateway at page load: ${id} "${name}" online · last seen `,
+    ].join('\n'),
+  )
+  expect(stored.text).toContain(
+    `\npicked: ${away} (last used)\nlast used gateway now: ${id}\n`,
+  )
+  expect(stored.text).toContain(`pin for ${away} no · pin for ${id} yes\n`)
+  expect(stored.text).toMatch(
+    new RegExp(`page: /g/${away}\\n[\\s\\S]*tunnel to ${away} not opened: `),
   )
 })
 

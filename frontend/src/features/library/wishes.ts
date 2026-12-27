@@ -10,6 +10,7 @@ import {
   type Wish,
 } from '../../generated/wishes.ts'
 import { t } from '../../shared/i18n.ts'
+import { storageFailed } from '../../shared/stored.ts'
 
 export type { Wish }
 export const WISHES = WishesPath
@@ -97,7 +98,8 @@ export function dismissedIds(
       store.getItem(dismissedKey(gatewayId)) ?? '[]',
     )
     return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []
-  } catch {
+  } catch (e) {
+    storageFailed('read', dismissedKey(gatewayId), e)
     return []
   }
 }
@@ -116,8 +118,8 @@ export function dismiss(
   )
   try {
     store.setItem(dismissedKey(gatewayId), JSON.stringify(next))
-  } catch {
-    // private mode / blocked storage: dismissed for this page only
+  } catch (e) {
+    storageFailed('write', dismissedKey(gatewayId), e) // dismissed for this page only
   }
   return next
 }

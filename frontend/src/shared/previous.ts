@@ -11,6 +11,7 @@ import {
   type Sample,
 } from './problem.ts'
 import { locale } from './i18n.ts'
+import { storageFailed } from './stored.ts'
 
 const KEY = 'streamiq.previousRun'
 /** At most one save per SAVE_MS during a playback: a TV's storage is slow. */
@@ -66,8 +67,16 @@ export function previousParts(r: Run | undefined): Part[] {
       ],
     },
     { title: 'previous run: samples', lines: sampleLines(r.samples) },
-    { title: 'previous run: events', lines: r.events.map(eventLine) },
-    { title: 'previous run: tunnel requests', lines: requestLines(r.reqs) },
+    {
+      title: 'previous run: events',
+      lines: r.events.map(eventLine),
+      cutFirst: true,
+    },
+    {
+      title: 'previous run: tunnel requests',
+      lines: requestLines(r.reqs),
+      cutFirst: true,
+    },
   ]
 }
 
@@ -76,15 +85,16 @@ function read(s: Store | undefined): Run | undefined {
   try {
     const v = s?.getItem(KEY)
     return v ? (JSON.parse(v) as Run) : undefined
-  } catch {
+  } catch (e) {
+    storageFailed('read', KEY, e)
     return undefined
   }
 }
 function write(s: Store | undefined, r: Run) {
   try {
     s?.setItem(KEY, JSON.stringify(r))
-  } catch {
-    /* ignore */
+  } catch (e) {
+    storageFailed('write', KEY, e)
   }
 }
 
@@ -109,7 +119,8 @@ export function recorder(
   const s = () => {
     try {
       return store()
-    } catch {
+    } catch (e) {
+      storageFailed('read', KEY, e)
       return undefined
     }
   }
@@ -160,8 +171,8 @@ export function recorder(
       if (read(s())?.at === run.at)
         try {
           s()?.removeItem(KEY)
-        } catch {
-          /* ignore */
+        } catch (e) {
+          storageFailed('write', KEY, e)
         }
     },
   }

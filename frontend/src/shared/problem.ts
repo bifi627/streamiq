@@ -233,23 +233,51 @@ export function requestLines(rs: Req[]) {
   )
 }
 
-/** Drops every query string after a path or URL (tokens ride there) and any email. */
-export const scrub = (s: string) =>
-  s
-    .replace(/(\/[^\s?]*)\?\S*/g, '$1')
-    .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '<email>')
+// Jellyfin writes an item's id in this shape in its /videos/ URLs: no id of ours.
+const UUID = /(\/videos\/)?\b[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\b/gi
+const HEX4 = '[\\da-f]{1,4}'
+const IPV6 = new RegExp(
+  `\\b(?:(?:${HEX4}:){7}${HEX4}|(?:${HEX4}:){1,6}(?::${HEX4}){1,6})\\b|\\b(?:${HEX4}:){1,7}:|::${HEX4}(?::${HEX4}){0,6}\\b`,
+  'gi',
+)
+const IPV4 = /\b(?:(?:0|[1-9]\d{0,2})\.){3}(?:0|[1-9]\d{0,2})\b/g
 
-export type Part = { title: string; lines: string[] }
+/** Drops every query string and hash after a path or URL (tokens ride there), any
+ * email, IP and key fingerprint, and every UUID not in `known` (another
+ * household's gateway in a path, an account). */
+export const scrub = (s: string, known: readonly string[] = []) => {
+  const t = s
+    .replace(/(\/[^\s?#]*)[?#]\S*/g, '$1')
+    .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '<email>')
+    .replace(/\b[\da-f]{64}\b/gi, '<fingerprint>')
+    .replace(UUID, (id, item?: string) =>
+      item || known.includes(id) ? id : '<id>',
+    )
+  // A user agent's versions (`Chrome/120.0.0.0`) look like addresses.
+  return t.startsWith('browser: ')
+    ? t
+    : t.replace(IPV6, '<ip>').replace(IPV4, '<ip>')
+}
+
+/** cutFirst: its lines go before any other part's when the text is too long. */
+export type Part = { title: string; lines: string[]; cutFirst?: boolean }
 
 const size = (s: string) => new TextEncoder().encode(JSON.stringify(s)).length
 
-/** The report's text: the head, then each part (oldest line first), scrubbed. Over
- * `max` bytes as JSON, the part with the most lines loses its oldest until it fits. */
-export function text(head: string[], parts: Part[], max = MAX_BYTES) {
-  const ps = parts.map((p) => ({ ...p, lines: p.lines.map(scrub), cut: 0 }))
+/** The report's text: the head, then each part (oldest line first), scrubbed
+ * (`known`: the ids it may name). Over `max` bytes as JSON, the longest cutFirst part
+ * loses its oldest line until it fits; then, those empty, the longest other one. */
+export function text(
+  head: string[],
+  parts: Part[],
+  max = MAX_BYTES,
+  known: readonly string[] = [],
+) {
+  const clean = (l: string) => scrub(l, known)
+  const ps = parts.map((p) => ({ ...p, lines: p.lines.map(clean), cut: 0 }))
   const render = () =>
     [
-      ...head.map(scrub),
+      ...head.map(clean),
       ...ps.flatMap((p) => [
         '',
         `${p.title} (${p.lines.length}${p.cut ? `, ${p.cut} older cut to fit` : ''}):`,
@@ -260,7 +288,10 @@ export function text(head: string[], parts: Part[], max = MAX_BYTES) {
   // "cut to fit" counts are a few bytes each: the margin under MaxBody takes them.
   let over = size(render()) - max
   while (over > 0 && ps.length) {
-    const p = ps.reduce((a, b) => (b.lines.length > a.lines.length ? b : a))
+    const first = ps.filter((p) => p.cutFirst && p.lines.length)
+    const p = (first.length ? first : ps).reduce((a, b) =>
+      b.lines.length > a.lines.length ? b : a,
+    )
     const line = p.lines.shift()
     if (line === undefined) break
     p.cut++

@@ -19,14 +19,24 @@ export function tabs(tv: boolean, homeless: boolean, photos = false): Tab[] {
 /** The active gateway (the Library tab's, the badge's, Use as screen's): the
  * open one, else the last opened on this device (if still listed), else the
  * first online, else the first; null only without a gateway. */
-export function libraryTarget(
+export const libraryTarget = (
   open: string | undefined,
   last: string | null,
   gateways: { id: string; online: boolean }[],
-): string | null {
-  if (open) return open
-  if (last && gateways.some((g) => g.id === last)) return last
-  return (gateways.find((g) => g.online) ?? gateways[0])?.id ?? null
+) => pickGateway(open, last, gateways)?.id ?? null
+
+/** libraryTarget's pick with its reason, as a problem report names it. */
+export function pickGateway(
+  open: string | undefined,
+  last: string | null,
+  gateways: { id: string; online: boolean }[],
+) {
+  if (open) return { id: open, why: 'URL' }
+  if (last && gateways.some((g) => g.id === last))
+    return { id: last, why: 'last used' }
+  const online = gateways.find((g) => g.online)
+  if (online) return { id: online.id, why: 'first online' }
+  return gateways.length ? { id: gateways[0].id, why: 'first listed' } : null
 }
 
 /** The player is full screen: no top bar, title row or tab bar. */

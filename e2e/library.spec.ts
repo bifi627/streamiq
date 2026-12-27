@@ -5,7 +5,7 @@
 // watched bar), folder deep links (title row + Back) + cache, Recently added,
 // Continue watching's order (the spot, also on a phone) and click-through guard, Next up, season tabs
 // (with the title page's D-pad order)
-// and watched marks (the end stops inline playback), inline playback (an episode from Continue
+// and watched marks (the end stops inline playback; left in the last 10 %), inline playback (an episode from Continue
 // watching on its series' page, Back leaves and exit stays, page keys stay the page's, a phone), no speed test while browsing. Folder → movie → Play and the Resume spot are
 // smoke.spec's; `/` with no gateway, artwork caching and the guest banner
 // are elsewhere (shell spec, FE / Go tests). Favorites: the heart (also in TV mode) and its shelf;
@@ -511,6 +511,57 @@ test('watched marks: a finished episode reads Watched, a part-played one its tim
   await expect(
     second.getByRole('progressbar', { name: / watched$/ }),
   ).toBeVisible()
+})
+
+test('left in the last 10 %: Next episode and Back leave it watched, the series page and Next up go on after it; seeking back is in progress again (#1185) @library', async ({
+  paired,
+}) => {
+  const { page: a } = paired
+  await open(a)
+  await recent(a).getByRole('button', { name: 'StreamIQ Test Series' }).click()
+  const hero = a.locator('button.hero')
+  const tabs = a.getByRole('tablist', { name: 'Seasons' })
+  const rows = a.getByRole('tabpanel').getByRole('listitem')
+  const watched = (row: number) =>
+    expect(rows.nth(row).getByText('Watched', { exact: true })).toBeVisible()
+  /** Pauses the 10 s episode and seeks to `sec`. */
+  const seek = async (sec: number) => {
+    await expect
+      .poll(() => videoTime(a), { timeout: 30_000 })
+      .toBeGreaterThan(1)
+    await a.locator('video').evaluate((v: HTMLVideoElement, s) => {
+      v.pause()
+      v.currentTime = s
+    }, sec)
+    await expect.poll(() => videoTime(a)).toBeCloseTo(sec, 0)
+  }
+  // Started mid-series, at S1E2; S1E1 stays unwatched.
+  await expect(hero).toHaveText('Play · S1 · E1')
+  await rows.nth(1).getByRole('button').first().click()
+  await seek(9.3)
+  const s1e2 = a.url()
+  await a.getByRole('button', { name: 'Next episode' }).click()
+  await expect(a).not.toHaveURL(s1e2)
+  await seek(9.3)
+  await exitInline(a)
+  await expect(hero).toHaveText('Play · S2 · E2')
+  await tabs.getByRole('tab', { name: 'Season 1' }).click()
+  await watched(1)
+  await tabs.getByRole('tab', { name: 'Season 2' }).click()
+  await watched(0)
+
+  await open(a)
+  const next = a.locator('section.shelf', {
+    has: a.getByRole('heading', { name: 'Next up' }),
+  })
+  await expect(next.getByRole('button')).toHaveText([/StreamIQ Test Series/])
+  await expect(a.locator('.spot')).toHaveCount(0)
+  await next.getByRole('button').click()
+  await seek(9.3)
+  await seek(3)
+  await exitInline(a)
+  await expect(hero).toHaveText('Resume · S2 · E2')
+  await expect(rows.nth(1).getByText(/ left$/)).toBeVisible()
 })
 
 test('mark as unwatched: from Continue watching (spot and card), a title page and an episode row, at once; the watch history keeps its views (#1176) @library', async ({

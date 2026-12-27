@@ -308,11 +308,7 @@ function Title({
             <State icon="empty" title={t('library.nothingHere')} />
           )}
           {lists && !!episodes.length && (
-            <div
-              id="episodes"
-              role="tabpanel"
-              aria-labelledby={`tab-${shown}`}
-            >
+            <div id="episodes" role="tabpanel" aria-labelledby={`tab-${shown}`}>
               <ul className="episodes">
                 {episodes.map((e) => (
                   <li key={e.Id} className="ep-row">

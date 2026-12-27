@@ -575,7 +575,10 @@ test('seasons: tabs, Season 1 first with its episodes, D-pad hero → tabs → e
     .getByRole('button', { name: 'StreamIQ Test Series' })
     .click()
   const tabs = page.getByRole('tablist', { name: 'Seasons' })
-  const episodes = page.getByRole('tabpanel').getByRole('list').getByRole('listitem')
+  const episodes = page
+    .getByRole('tabpanel')
+    .getByRole('list')
+    .getByRole('listitem')
   await expect(tabs.getByRole('tab')).toHaveText(['Season 1', 'Season 2'])
   await expect(tabs.getByRole('tab', { selected: true })).toHaveText('Season 1')
   await expect(episodes).toHaveText([/S01E01/, /S01E02/])

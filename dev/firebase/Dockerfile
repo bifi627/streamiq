@@ -5,6 +5,6 @@
 # Auth emulator is Node-based — no Java/JRE needed. Pinned like every image in
 # this repo (never `latest`); bump deliberately.
 FROM node:26.15.1-alpine3.24
-RUN npm install -g firebase-tools@15.40.0
+RUN npm install -g firebase-tools@16.0.1
 WORKDIR /app
 COPY firebase.json .

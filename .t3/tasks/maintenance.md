@@ -17,10 +17,11 @@ Report only: change no code, file, issue, label or board card. Uses the owner's 
    A `n/a` change is a job that didn't run or had another name last week: say so, no finding.
 2. **Dependencies:** run the outdated commands of `deps-bump`'s "Derive the work" section
    read-only (read it with `MSYS_NO_PATHCONV=1 git show origin/main:.claude/skills/deps-bump/SKILL.md`):
-   `npm outdated` in `frontend/` and `e2e/`, Go direct modules only
+   its npm line as it stands, Go direct modules only
    (`go list -m -u -f '{{if and (not .Indirect) .Update}}{{.Path}} {{.Version}} -> {{.Update.Version}}{{end}}' all`), the open Dependabot alerts query, and the pins
    in `docker-compose.yml`, `.devcontainer/devcontainer.json` and `.github/workflows/*.yml`
-   against their latest releases. Install nothing, change no lockfile.
+   against their latest releases. Install nothing except that
+   `npm ci`, in this sweep's own worktree; change no tracked file.
    Group by patch / minor / major; Dependabot alerts first, with their patched version.
 3. **Report** in this thread, one section per area:
    - Nothing flagged in an area → one line ("CI times: nothing > 20 % slower").

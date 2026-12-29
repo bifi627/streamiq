@@ -22,7 +22,9 @@ burn it per package.
 This skill stores no pending-bump state — derive the candidate set at runtime:
 
 ```bash
-npm outdated --prefix frontend            # and any other package dirs (e2e/)
+for d in frontend e2e; do npm ci --prefix $d && npm outdated --prefix $d; done
+# npm ci first: without node_modules, outdated misses packages (frontend) or prints nothing (e2e).
+# It leaves out versions younger than min-release-age and exits 1 when it lists any.
 go list -m -u all                          # Go modules (one go.mod at the root: api/ + gateway/)
 gh api --paginate 'repos/bifi627/streamiq/dependabot/alerts?state=open' --jq '.[] | "\(.number) \(.dependency.manifest_path) \(.security_vulnerability.package.name) → \(.security_vulnerability.first_patched_version.identifier // "no fix yet")"'
 # open alerts: bump each to at least its patched version once that clears min-release-age

@@ -11,10 +11,10 @@ require (
 	github.com/jackc/pgx/v5 v5.14.1
 	github.com/pion/ice/v4 v4.4.11
 	github.com/pion/logging v0.2.4
-	github.com/pion/sctp v1.12.3
+	github.com/pion/sctp v1.12.4
 	github.com/pion/stun/v4 v4.0.1
 	github.com/pion/transport/v5 v5.1.7
-	github.com/pion/webrtc/v4 v4.2.31
+	github.com/pion/webrtc/v4 v4.2.32
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
 	golang.org/x/sys v0.51.0
@@ -92,4 +92,4 @@ require (
 
 // #1182: closed data channels never gave their ids back after a lost packet. Why this version only,
 // and what to do on a Pion bump: docs/tools.md, "Pion".
-replace github.com/pion/sctp v1.12.3 => github.com/bifi627/sctp v0.0.0-20261224222839-eb66f77ffe03
+replace github.com/pion/sctp v1.12.4 => github.com/bifi627/sctp v0.0.0-20261229222949-adca231e49b8

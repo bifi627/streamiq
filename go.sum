@@ -32,8 +32,8 @@ github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapp
 github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapping v0.62.0/go.mod h1:sg6Wqbl0BKKZ5zKnQj2q0qic/3ziF894SCx1LpbX37Y=
 github.com/MicahParks/keyfunc v1.9.0 h1:lhKd5xrFHLNOWrDc4Tyb/Q1AJ4LCzQ48GVJyVIID3+o=
 github.com/MicahParks/keyfunc v1.9.0/go.mod h1:IdnCilugA0O/99dW+/MkvlyrsX8+L8+x95xuVNtM5jw=
-github.com/bifi627/sctp v0.0.0-20261224222839-eb66f77ffe03 h1:DdVyyZl5N7jZghoeEMlxn5t3d3Nb01/Utq6RCwRCiV4=
-github.com/bifi627/sctp v0.0.0-20261224222839-eb66f77ffe03/go.mod h1:HpnF//zSEYqPQMbDwDMqUPffpT5n/X+Pio8I8oGP50M=
+github.com/bifi627/sctp v0.0.0-20261229222949-adca231e49b8 h1:jQO2BqFNcZd04nlF209fnUbC4VB+ipVzbBlpdoeza6A=
+github.com/bifi627/sctp v0.0.0-20261229222949-adca231e49b8/go.mod h1:USNbjo8L0I/fROHP6ZHUchrXVcdK0/nz7jH02I0vT2s=
 github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=
 github.com/cespare/xxhash/v2 v2.3.0/go.mod h1:VGX0DQ3Q6kWi7AoAeZDth3/j3BFtOZR5XLFGgcrjCOs=
 github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2 h1:aBangftG7EVZoUb69Os8IaYg++6uMOdKK83QtkkvJik=
@@ -116,8 +116,8 @@ github.com/pion/transport/v5 v5.1.7 h1:cE0CkAEx6jEco/XExkh5Ghv6y0YPoGIKlORQrpktk
 github.com/pion/transport/v5 v5.1.7/go.mod h1:Qxw6fCEjFWQkRDZOhS4Vf+neJBcihauvA3uyEa1J1F0=
 github.com/pion/turn/v5 v5.1.5 h1:Ux4t9heYBvjbMlEtBEpSxnjNedLqKHDSK23R/My/aH8=
 github.com/pion/turn/v5 v5.1.5/go.mod h1:WWrBGLJZX0b24yPOpHwvJc8eBFFXMhf75XgiBtlMHxs=
-github.com/pion/webrtc/v4 v4.2.31 h1:Nc5hBX4JtBUr7k7D79Z27wJsa3laz9sqVjWSrCsxf/o=
-github.com/pion/webrtc/v4 v4.2.31/go.mod h1:jejJsqzZ1tZ96/ck0kEr8pYuzI70FxJbyv+OuolSJLM=
+github.com/pion/webrtc/v4 v4.2.32 h1:jwrDSCglR7VdjvJgRk0QAWDy06HmMGANbhDoaQoHg6g=
+github.com/pion/webrtc/v4 v4.2.32/go.mod h1:MhrNf4BGwc200YhHmJZSdvRZb4rUtgBg6Wdq9acPa0w=
 github.com/planetscale/vtprotobuf v0.6.1-0.20240319094008-0393e58bdf10 h1:GFCKgmp0tecUJ0sJuv4pzYCqS9+RGSn52M3FUwPs+uo=
 github.com/planetscale/vtprotobuf v0.6.1-0.20240319094008-0393e58bdf10/go.mod h1:t/avpk3KcrXxUnYOhZhMXJlSEyie6gQbtLq5NM3loB8=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=

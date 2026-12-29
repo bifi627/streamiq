@@ -166,9 +166,10 @@ test('evicted client key (#174): message → re-pair right there → stream @gat
     origin: new URL(appUrl()).origin,
     storageTypes: 'indexeddb',
   })
-  // Firebase's IndexedDB poll sees the sign-in gone and the app reloads
-  // (App.tsx onAuthStateChanged). Wait for that reload to land on the sign-in
-  // form, or it aborts / overtakes the goto below.
+  // Firebase re-reads IndexedDB when the user comes back to the page (focus), sees
+  // the sign-in gone, and the app reloads (App.tsx onAuthStateChanged). Wait for
+  // that reload to land on the sign-in form, or it aborts / overtakes the goto below.
+  await a.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(a.getByLabel('Email')).toBeVisible()
   await a.goto(appUrl(`/g/${id}`))
   await a.getByLabel('Email').fill(user.email)

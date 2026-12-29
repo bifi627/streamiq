@@ -20,8 +20,10 @@ Report only: change no code, file, issue, label or board card. Uses the owner's 
    its npm line as it stands, Go direct modules only
    (`go list -m -u -f '{{if and (not .Indirect) .Update}}{{.Path}} {{.Version}} -> {{.Update.Version}}{{end}}' all`), the open Dependabot alerts query, and the pins
    in `docker-compose.yml`, `.devcontainer/devcontainer.json` and `.github/workflows/*.yml`
-   against their latest releases. Install nothing except that
-   `npm ci`, in this sweep's own worktree; change no tracked file.
+   against their latest releases. Same for the tools pinned outside those files: `squawk`
+   (`scripts/check-migrations.sh`), `golangci-lint` and `actionlint` (`scripts/check.sh`, `ci.yml`),
+   `tygo` (`scripts/gen-types.sh`), and Node + `firebase-tools` (`dev/firebase/Dockerfile`).
+   Install nothing except that `npm ci`, in this sweep's own worktree; change no tracked file.
    Group by patch / minor / major; Dependabot alerts first, with their patched version.
 3. **Report** in this thread, one section per area:
    - Nothing flagged in an area → one line ("CI times: nothing > 20 % slower").

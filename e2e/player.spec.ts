@@ -1062,7 +1062,8 @@ test('a report after a reload (#1072): led by the run before it, once @player', 
   // Sent once: the next report leaves it out.
   await entry.click()
   await expect.poll(() => problemReports(gateway.stateDir).length).toBe(2)
-  expect(problemReports(gateway.stateDir)[1].text).not.toContain('previous run')
+  // Its section only: the header may count this run's own save among the stored entries.
+  expect(problemReports(gateway.stateDir)[1].text).not.toMatch(/\nprevious run/)
 })
 
 test('a fatal error (#1072): Send report fails, the report is kept, the next report carries it @player', async ({

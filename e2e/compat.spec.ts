@@ -13,7 +13,6 @@
 // forms where it can (an unknown env var is harmless); otherwise fix the launch in
 // a follow-up PR right after that release ships.
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { expect, test } from './fixtures.ts'
 import {
@@ -26,7 +25,7 @@ import {
 } from './helpers.ts'
 import { JELLYFIN_ADMIN } from './jellyfin.ts'
 import { asset, download } from './release.ts'
-import { freePort, root, start, waitHttp } from './stack.ts'
+import { freePort, newStateDir, root, start, waitHttp } from './stack.ts'
 import { envVar } from './must.ts'
 
 test('the last released gateway works with this API, or is told to update @compat', async ({
@@ -51,9 +50,7 @@ test('the last released gateway works with this API, or is told to update @compa
   const gateway = start(`gateway-release-${port}`, bin, [], {
     cwd: root,
     env: {
-      STREAMIQ_STATE_DIR: fs.mkdtempSync(
-        path.join(os.tmpdir(), 'streamiq-e2e-compat-'),
-      ),
+      STREAMIQ_STATE_DIR: newStateDir(),
       STREAMIQ_PAGE_PORT: String(port),
       STREAMIQ_LAN_URL: pageUrl,
       STREAMIQ_ORIGIN: jellyfin,

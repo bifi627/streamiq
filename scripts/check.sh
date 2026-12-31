@@ -61,7 +61,8 @@ if command -v go >/dev/null 2>&1; then
    cd gateway
    # #453 (CI job gateway-jellyfin): the real pinned Jellyfin in Docker, ~1 min. The pin bump
    # needs the last release's compose file; without gh (or offline) that half is skipped.
-   old=$(mktemp -d); command -v cygpath >/dev/null && old=$(cygpath -m "$old")  # Go on Windows can't read /tmp
+   old=$(mktemp -d); trap 'rm -rf "$old"' EXIT  # the ( ) subshell's own exit
+   command -v cygpath >/dev/null && old=$(cygpath -m "$old")  # Go on Windows can't read /tmp
    if gh release download --pattern jellyfin-compose.yml --dir "$old" >/dev/null 2>&1; then
      export STREAMIQ_TEST_OLD_JELLYFIN_COMPOSE="$old/jellyfin-compose.yml"
    else

@@ -1,7 +1,13 @@
 // The e2e stack (startStack in stack.ts); Playwright calls the returned teardown.
 import path from 'node:path'
 import type { FullConfig } from '@playwright/test'
-import { fixtureMedia, startJellyfin, startStack, timed } from './stack.ts'
+import {
+  fixtureMedia,
+  removeState,
+  startJellyfin,
+  startStack,
+  timed,
+} from './stack.ts'
 
 // The area tags whose specs never start a gateway, so never a Jellyfin
 // (playwright.config.ts lists them all).
@@ -23,6 +29,7 @@ function mayNeedJellyfin() {
 }
 
 export default async function globalSetup(config: FullConfig) {
+  removeState() // a killed run's
   // Inside this checkout, not os.tmpdir(): a shared path lets another
   // worktree's build overwrite (or, on Windows, fail on) the running binary.
   const [stack, , managed] = await timed(
@@ -52,5 +59,6 @@ export default async function globalSetup(config: FullConfig) {
   if (managed) process.env.E2E_JELLYFIN_MANAGED_URL = managed.url // gateways.spec.ts
   return async () => {
     await Promise.all([stack.stop(), managed && managed.stop()])
+    removeState()
   }
 }

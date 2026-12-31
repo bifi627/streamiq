@@ -6,13 +6,20 @@
 // the end, and stale ones from a crashed run at the start.
 // Not a *.spec.ts: the normal e2e run never picks it up (prod-smoke.config.ts).
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { newContext, pair, videoTime } from './helpers.ts'
 import { JELLYFIN_ADMIN } from './jellyfin.ts'
 import { download } from './release.ts'
-import { freePort, root, start, startJellyfin, waitHttp } from './stack.ts'
+import {
+  freePort,
+  newStateDir,
+  removeState,
+  root,
+  start,
+  startJellyfin,
+  waitHttp,
+} from './stack.ts'
 import { envVar, must } from './must.ts'
 
 const app = envVar('SMOKE_URL')
@@ -83,10 +90,11 @@ test('prod smoke: sign in, enroll, play direct, test connection direct + relay +
   })
   const port = await freePort()
   const pageUrl = `http://127.0.0.1:${port}`
+  const stateDir = newStateDir()
   const gateway = start(`gateway-smoke-${port}`, bin, [], {
     cwd: root,
     env: {
-      STREAMIQ_STATE_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-')),
+      STREAMIQ_STATE_DIR: stateDir,
       STREAMIQ_PAGE_PORT: String(port),
       STREAMIQ_LAN_URL: pageUrl,
       STREAMIQ_ORIGIN: jf.url,
@@ -167,6 +175,7 @@ test('prod smoke: sign in, enroll, play direct, test connection direct + relay +
   } finally {
     await Promise.allSettled(ctxs.map((c) => c.close()))
     await gateway.stop()
+    removeState(stateDir) // no global teardown here
     await jf.stop()
     for (const g of await api('/gateways'))
       await api(`/gateways/${g.id}`, { method: 'DELETE' })

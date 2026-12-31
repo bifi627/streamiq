@@ -4,7 +4,6 @@
 // paired gateway; the gateways page itself is gateways.spec.ts.
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
@@ -48,7 +47,7 @@ test('backup → wiped state → restore: same gateway, no new pairing (#52) @ga
 }) => {
   const { page: a, gateway, gatewayCtx } = paired
   const { stateDir } = gateway
-  const zip = path.join(os.tmpdir(), `streamiq-e2e-backup-${Date.now()}.zip`)
+  const zip = `${stateDir}.zip`
   // A free page port: the CLI's "is it running?" check must not hit an installed gateway.
   const cli = (...args: string[]) => {
     const r = spawnSync(envVar('E2E_GATEWAY_BIN'), args, {

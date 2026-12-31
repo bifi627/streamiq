@@ -3,7 +3,6 @@
 // Arrange state here, not through the UI: only the feature under test uses the browser.
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import {
   expect,
@@ -12,7 +11,7 @@ import {
   type Page,
 } from '@playwright/test'
 
-import { startGateway } from './stack.ts'
+import { newStateDir, startGateway } from './stack.ts'
 import { envVar, must } from './must.ts'
 
 export const password = 'e2e-password'
@@ -184,7 +183,7 @@ export async function onboardGateway(user: User, managed?: string) {
     method: 'POST',
   })
   const gateway = await startGateway(
-    fs.mkdtempSync(path.join(os.tmpdir(), 'streamiq-e2e-gateway-')),
+    newStateDir(),
     {
       STREAMIQ_API_URL: envVar('E2E_API_URL'),
       STREAMIQ_ENROLL_TOKEN: token,

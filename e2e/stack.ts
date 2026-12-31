@@ -99,6 +99,31 @@ export function freePort() {
   })
 }
 
+// In this checkout, not os.tmpdir(): global setup can empty it without touching
+// another worktree's run, so a killed run's leftovers go with the next one here.
+const stateRoot = path.join(import.meta.dirname, '.bin', 'state')
+
+/** A fresh state dir for startGateway; it outlives the gateway (restarts reuse it). */
+export function newStateDir() {
+  fs.mkdirSync(stateRoot, { recursive: true })
+  return fs.mkdtempSync(path.join(stateRoot, 'gateway-'))
+}
+
+/** Removes one state dir, or all of this checkout's. Never throws: cleanup fails no test. */
+export function removeState(dir = stateRoot) {
+  try {
+    // Windows keeps a stopped process's files locked for a moment.
+    fs.rmSync(dir, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 100,
+    })
+  } catch (e) {
+    console.warn(`e2e state not removed: ${String(e)}`)
+  }
+}
+
 /**
  * Runs the gateway binary built in global setup. stateDir survives stop/start
  * (that's the cert-swap step); the token is only needed for the first run.

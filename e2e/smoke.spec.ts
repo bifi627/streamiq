@@ -4,9 +4,6 @@
 // relay) as its local twin. One chain on purpose: each step needs the one before.
 // It may repeat what the page specs assert; every other flow lives in them
 // (lifecycle, gateways, library, player, diagnostics, …).
-import fs from 'node:fs'
-import os from 'node:os'
-import path from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import {
@@ -19,7 +16,7 @@ import {
   uniqueEmail,
   videoTime,
 } from './helpers.ts'
-import { startGateway } from './stack.ts'
+import { newStateDir, startGateway } from './stack.ts'
 import { must } from './must.ts'
 
 const report = (p: Page) =>
@@ -57,10 +54,7 @@ test('first run: sign up, add a gateway, pair, play, resume, Activity, direct + 
   )
   // The gateway refuses to start without an API URL; it must point at this stack.
   expect(env.STREAMIQ_API_URL).toMatch(/^http:\/\/127\.0\.0\.1:/)
-  const gateway = await startGateway(
-    fs.mkdtempSync(path.join(os.tmpdir(), 'streamiq-e2e-gateway-')),
-    env,
-  )
+  const gateway = await startGateway(newStateDir(), env)
   try {
     await expect(
       a.locator('li.card').getByRole('img', { name: 'Online' }),

@@ -28,6 +28,7 @@ export type Item = {
     Played?: boolean
     IsFavorite?: boolean
     LastPlayedDate?: string // ISO date
+    PlayedPercentage?: number // a series: its watched episodes
   }
   MediaSources?: {
     Id?: string

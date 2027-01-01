@@ -1054,6 +1054,20 @@ test('next up: the next unstarted episode, right after Continue watching; an in-
   await expect(a.locator('section.shelf h2').first()).toHaveText('Next up')
   await row.getByRole('button').click()
   await expect(a).toHaveURL(new RegExp(`\\?play=${e2.Id}`))
+  // Its only watched episode marked unwatched: nothing watched, no Next up.
+  await open(a)
+  await recent(a).getByRole('button', { name: 'StreamIQ Test Series' }).click()
+  const unwatch = a.getByRole('button', { name: 'Mark as unwatched' })
+  await unwatch.click()
+  await expect(unwatch).toHaveCount(0)
+  await a.reload()
+  await open(a)
+  await expect(recent(a)).toBeVisible()
+  await expect(row).toHaveCount(0)
+  const { Items: stale } = JSON.parse(
+    (await viaTunnel(a, '/Shows/NextUp?enableResumable=false')).body,
+  ) as { Items: unknown[] }
+  expect(stale).toHaveLength(1) // Jellyfin still offers it: the home left it out
 })
 
 test('favorites: the heart on a movie and a series page, the Favorites shelf before Recently added (#1001) @library', async ({

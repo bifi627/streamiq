@@ -20,6 +20,15 @@ export const shelf = (q: {
 }): Shelf | undefined =>
   q.data ? q.data.Items : q.error ? toAppError(q.error) : undefined
 
+/** Next up without the series that have no watched episode: Jellyfin picks
+ * series by LastPlayedDate, which an episode marked unwatched keeps. */
+export const startedSeries = (next: Item[], series: Item[]) => {
+  const unwatched = new Set(
+    series.filter((s) => s.UserData?.PlayedPercentage === 0).map((s) => s.Id),
+  )
+  return next.filter((e) => !e.SeriesId || !unwatched.has(e.SeriesId))
+}
+
 /** All rows once settled; a warm revisit shows before Resume and Next up answer. */
 export function homeLists(
   rows: { favorites?: Shelf; recent?: Shelf; views?: Shelf },

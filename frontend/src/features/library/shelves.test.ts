@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { AppError } from '../../shared/errors.ts'
-import { homeLists, homeView, shelf } from './shelves.ts'
+import { homeLists, homeView, shelf, startedSeries } from './shelves.ts'
 import type { Item } from './items.ts'
 
 const a = { Id: 'a' } as Item
@@ -12,6 +12,19 @@ test('shelf: items, error, or loading', () => {
   assert.deepEqual(shelf({ data: { Items: [a] }, error: null }), [a])
   assert.ok(shelf({ error: new Error('x') }) instanceof AppError)
   assert.equal(shelf({ error: null }), undefined)
+})
+
+test('startedSeries: drops the episodes of a series with nothing watched', () => {
+  const ep = (Id: string, SeriesId?: string) => ({ Id, SeriesId }) as Item
+  const series = (Id: string, PlayedPercentage?: number) =>
+    ({ Id, UserData: { PlayedPercentage } }) as Item
+  const next = [ep('1', 'reset'), ep('2', 'started'), ep('3', 'gone'), ep('4')]
+  assert.deepEqual(
+    startedSeries(next, [series('reset', 0), series('started', 12.5)]).map(
+      (e) => e.Id,
+    ),
+    ['2', '3', '4'],
+  )
 })
 
 test('homeLists waits for every cached row, and Resume + Next up unless warm', () => {

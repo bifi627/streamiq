@@ -455,7 +455,7 @@ At most 500 per gateway; one closed for 30 days goes at start and then daily.
   `/api/members`, an add field and the admin's Done / Decline / Reopen / Delete (TV mode
   read-only; an empty search offers "Wish for '<term>'"), then a line per own answered wish
   (dismissed per browser, localStorage), then Continue watching (the Resume spot + up to 3 more; stacked on a phone), Next up
-  (`/Shows/NextUp` without in-progress episodes; hidden when empty), Favorites
+  (`/Shows/NextUp` without in-progress episodes and series with no watched episode; hidden when empty), Favorites
   (hidden when empty; the heart on a movie/series page sets `IsFavorite` via UserData), Recently
   added, Library (photo libraries left out), each a row that scrolls sideways.
   "Mark as watched" / "Mark as unwatched" (#1186, #1176, `WatchMarks.tsx`, decisions in

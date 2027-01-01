@@ -71,7 +71,7 @@ func Install(exe string) error {
 	if err := schtasks("/Create", "/F", "/TN", Task(exe), "/XML", path); err != nil {
 		return err
 	}
-	Stop(exe)
+	_ = Stop(exe) // never fails on Windows
 	return Start(exe)
 }
 
@@ -86,7 +86,7 @@ func Uninstall(exe string) error {
 	if runtime.GOOS != "windows" {
 		return uninstallUnit(exe)
 	}
-	Stop(exe)
+	_ = Stop(exe) // never fails on Windows
 	return schtasks("/Delete", "/F", "/TN", Task(exe))
 }
 
@@ -107,14 +107,11 @@ func Start(exe string) error {
 }
 
 // Stop ends exe's task (its console window) and any gateway running from exe,
-// except this process; Linux: stops its unit only. Best effort: nothing running is fine.
-func Stop(exe string) {
-	if !Supported() {
-		return
-	}
+// except this process; best effort: nothing running is fine. Linux: stops its
+// unit only; an error (sudo refused, say) means it may still run.
+func Stop(exe string) error {
 	if runtime.GOOS != "windows" {
-		_ = systemctl("stop", Task(exe)) // best effort (above)
-		return
+		return systemctl("stop", Task(exe))
 	}
 	_ = exec.Command("schtasks", "/End", "/TN", Task(exe)).Run() // best effort (above)
 	// The task's cmd /k is the parent; make sure the gateway itself is gone too,
@@ -122,6 +119,7 @@ func Stop(exe string) {
 	ps := fmt.Sprintf("Get-Process | Where-Object { $_.Path -eq '%s' -and $_.Id -ne %d } | Stop-Process -Force",
 		strings.ReplaceAll(exe, "'", "''"), os.Getpid())
 	_ = exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", ps).Run() // best effort (above)
+	return nil
 }
 
 func schtasks(args ...string) error {

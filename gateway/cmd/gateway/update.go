@@ -108,20 +108,29 @@ func backupBefore(ctx context.Context, exe string) (keep string, err error) {
 	return keep, nil
 }
 
-// backupFailed removes what the update made so far: the download and the backup dir.
 func backupFailed(exe, keep string, err error) error {
+	discard(exe, keep)
+	return fmt.Errorf("backup before the update failed, nothing changed: %w", err)
+}
+
+// discard removes what the update made so far: the download and the backup dir
+// ("" when there is none yet).
+func discard(exe, keep string) {
 	os.Remove(exe + ".new")
 	if keep != "" {
 		os.RemoveAll(keep)
 	}
-	return fmt.Errorf("backup before the update failed, nothing changed: %w", err)
 }
 
 // swap puts exe.new in place of exe, moving exe into keep. With a logon task it
 // stops it first and starts it again even if the swap failed; the swap's error wins.
-func swap(exe, keep string, task bool, stop func(exe string), start func() error) error {
+// A failed stop ends it before the swap: start does nothing on a unit that still runs.
+func swap(exe, keep string, task bool, stop func(exe string) error, start func() error) error {
 	if task {
-		stop(exe)
+		if err := stop(exe); err != nil {
+			discard(exe, keep)
+			return fmt.Errorf("stopping the gateway failed, nothing changed: %w", err)
+		}
 	}
 	kept := filepath.Join(keep, filepath.Base(exe))
 	err := update.Swap(exe, exe+".new", kept, 0)
@@ -132,8 +141,7 @@ func swap(exe, keep string, task bool, stop func(exe string), start func() error
 	} else if _, serr := os.Stat(kept); errors.Is(serr, os.ErrNotExist) {
 		// exe is back in place: nothing changed, and a backup without its binary
 		// is no rollback point that Prune should count
-		os.Remove(exe + ".new")
-		os.RemoveAll(keep)
+		discard(exe, keep)
 	}
 	if task {
 		if serr := start(); err == nil {
@@ -275,11 +283,11 @@ func restartGateway(exe string) error {
 // pkill pattern) for a gateway older than the pid file. install.sh does the same.
 func stopGateway(exe string) {
 	if runtime.GOOS == "windows" {
-		service.Stop(exe)
+		_ = service.Stop(exe) // never fails on Windows
 		return
 	}
 	if service.Installed(exe) {
-		service.Stop(exe)
+		_ = service.Stop(exe) // best effort: the callers check with waitStopped
 	}
 	if pid, ok := gatewayPid(exe); ok {
 		p, _ := os.FindProcess(pid) // never fails on Unix

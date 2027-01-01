@@ -94,7 +94,7 @@ func TestSwapErrorPrecedence(t *testing.T) {
 			}
 			var calls []string
 			err := swap(exe, keep, true,
-				func(string) { calls = append(calls, "stop") },
+				func(string) error { calls = append(calls, "stop"); return nil },
 				func() error { calls = append(calls, "start"); return tc.start })
 			if got := strings.Join(calls, ","); got != "stop,start" {
 				t.Errorf("calls = %s, want stop,start", got)
@@ -120,6 +120,35 @@ func TestSwapErrorPrecedence(t *testing.T) {
 	}
 }
 
+// The old gateway may still run: no swap, no start, and nothing left behind (#1232).
+func TestSwapStopFails(t *testing.T) {
+	dir := t.TempDir()
+	exe, keep := filepath.Join(dir, "gateway"), filepath.Join(dir, "keep")
+	if err := os.Mkdir(keep, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for f, content := range map[string]string{exe: "old", exe + ".new": "new", filepath.Join(keep, "state.zip"): ""} {
+		if err := os.WriteFile(f, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	errStop := errors.New("sudo: 3 incorrect password attempts")
+	err := swap(exe, keep, true,
+		func(string) error { return errStop },
+		func() error { t.Error("start called after a failed stop"); return nil })
+	if !errors.Is(err, errStop) || !strings.Contains(err.Error(), errStop.Error()) {
+		t.Errorf("err = %v, want it to include %q", err, errStop)
+	}
+	if b, _ := os.ReadFile(exe); string(b) != "old" {
+		t.Errorf("exe holds %q, want the old binary", b)
+	}
+	for _, gone := range []string{exe + ".new", keep} {
+		if _, err := os.Stat(gone); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("%s still there", gone)
+		}
+	}
+}
+
 func TestSwapWithoutTask(t *testing.T) {
 	dir := t.TempDir()
 	exe := filepath.Join(dir, "gateway")
@@ -128,7 +157,7 @@ func TestSwapWithoutTask(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	stop := func(string) { t.Error("stop called without a task") }
+	stop := func(string) error { t.Error("stop called without a task"); return nil }
 	start := func() error { t.Error("start called without a task"); return nil }
 	keep := filepath.Join(dir, "keep")
 	if err := os.Mkdir(keep, 0o700); err != nil {

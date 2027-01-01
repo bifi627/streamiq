@@ -13,6 +13,7 @@ import {
   ok,
   order,
   shelf,
+  startedSeries,
   titles,
   type Shelf,
 } from './shelves'
@@ -63,12 +64,16 @@ export function Shelves() {
   const [resets, setResets] = useState(0) // each reads both rows again
   useEffect(() => {
     let live = true // a late answer from before a reset has the old rows
-    const read = (url: string, set: (s: Shelf) => void) =>
-      items(pc, gatewayId, url)
-        .catch(toAppError)
-        .then((s) => live && set(s))
-    void read(jf.resume, setResume)
-    void read(jf.nextUp, setNext)
+    const read = (url: string) => items(pc, gatewayId, url)
+    const show = (row: Promise<Item[]>, set: (s: Shelf) => void) =>
+      row.catch(toAppError).then((s) => live && set(s))
+    const nextUp = async () => {
+      const next = await read(jf.nextUp)
+      const ids = next.flatMap((e) => e.SeriesId ?? [])
+      return ids.length ? startedSeries(next, await read(jf.byIds(ids))) : next
+    }
+    void show(read(jf.resume), setResume)
+    void show(nextUp(), setNext)
     return () => {
       live = false
     }

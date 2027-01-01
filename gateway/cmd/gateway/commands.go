@@ -234,7 +234,7 @@ in backups/ (the last 3 updates), for "gateway rollback".`,
 			Long: `Go back to the version before the last update: stops the gateway, puts the old
 binary and its state back, starts it again.`,
 			Example: "  gateway rollback",
-			RunE:    func(*cobra.Command, []string) error { return rollback(ctx, exe) },
+			RunE:    func(*cobra.Command, []string) error { return rollback(ctx, exe, service.Installed(exe)) },
 		},
 	}
 }
@@ -291,7 +291,7 @@ off: on the CPU again. Restarts Jellyfin and the gateway.`,
 						name = ""
 					}
 					return jellyfin.GPUCLI(ctx, compose, filepath.Join(filepath.Dir(exe), "gateway.env"),
-						name, func() error { return restartGateway(exe) }, os.Stdout)
+						name, func() error { return restartGateway(exe, service.Installed(exe)) }, os.Stdout)
 				},
 			},
 			&cobra.Command{

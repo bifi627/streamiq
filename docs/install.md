@@ -553,6 +553,7 @@ that command:
   tells you to restart the gateway yourself.
 - Linux with the systemd unit: `<install dir>/gateway update` (as yourself, not with
   `sudo`) does the same and restarts the unit (`sudo` asks for your password).
+  If the gateway can't be stopped, or one started by hand still runs, it changes nothing and says so.
 - Linux / macOS: `curl -fsSL https://github.com/bifi627/streamiq/releases/latest/download/install.sh | STREAMIQ_DIR='<install dir>' sh`
   stops the running gateway, swaps the binary and starts it again (with systemd: installs the unit again). The printed command
   names this gateway's install dir, so it updates only that one

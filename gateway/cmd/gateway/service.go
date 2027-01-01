@@ -45,7 +45,10 @@ func serviceInstall(ctx context.Context, exe string) error {
 	if _, err := service.Owner(filepath.Dir(exe)); err != nil { // before the gateway stops
 		return err
 	}
-	stopGateway(exe) // the copy install.sh started with nohup
+	if service.Installed(exe) {
+		_ = service.Stop(exe) // best effort: this replaces the unit, and waitStopped checks
+	}
+	endProcess(exe) // the copy install.sh started with nohup
 	if err := waitStopped(); err != nil {
 		return err
 	}

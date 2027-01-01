@@ -36,7 +36,7 @@ func installUnit(exe string) error {
 	if err := systemctl("daemon-reload"); err != nil {
 		return err
 	}
-	Stop(exe) // a reinstall: enable --now doesn't restart a running unit
+	_ = Stop(exe) // a reinstall: enable --now doesn't restart a running unit; best effort
 	return systemctl("enable", "--now", Task(exe))
 }
 

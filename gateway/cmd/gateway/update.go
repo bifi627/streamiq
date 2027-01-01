@@ -58,7 +58,7 @@ func selfUpdate(ctx context.Context, exe string) error {
 	}
 	os.Remove(exe + ".old") // left by a rollback, or an older release's update
 	task := service.Installed(exe)
-	if err := swap(exe, keep, task, service.Stop, func() error { return service.Start(exe) }); err != nil {
+	if err := swap(exe, keep, task, stopUnit, func() error { return startUpdated(exe) }); err != nil {
 		return err
 	}
 	fmt.Print(updated(version, latest, keep, task))
@@ -151,6 +151,36 @@ func swap(exe, keep string, task bool, stop func(exe string) error, start func()
 	return err
 }
 
+// stopUnit is service.Stop for an update; on Linux it also fails while a gateway
+// the unit didn't start still runs: systemctl stops only its own, and waits for it.
+func stopUnit(exe string) error {
+	if err := service.Stop(exe); err != nil || runtime.GOOS == "windows" {
+		return err
+	}
+	if notRunning() != nil {
+		return fmt.Errorf(
+			"a gateway that %s didn't start still runs (port %s answers): end its process, then update again",
+			service.Task(exe),
+			pagePort(),
+		)
+	}
+	return nil
+}
+
+// startUpdated starts the new version. On Linux its error says what is left to do:
+// another update would only say "Up to date".
+func startUpdated(exe string) error {
+	err := service.Start(exe)
+	if err == nil || runtime.GOOS == "windows" {
+		return err
+	}
+	return fmt.Errorf(
+		"the new version is installed, but the gateway is not running; start it with: sudo systemctl start %s (%w)",
+		service.Task(exe),
+		err,
+	)
+}
+
 // updated is what a successful update prints.
 func updated(old, latest, keep string, task bool) string {
 	s := fmt.Sprintf("Updated v%s → v%s. Restart the gateway to run it (or: gateway service install).\n", old, latest)
@@ -198,16 +228,17 @@ func remoteUpdate(r *update.Remote) any {
 
 // rollback puts back the binary and state the last update replaced:
 // stop, restore the state with the kept binary (it knows its own format), swap
-// the binaries, start.
-func rollback(ctx context.Context, exe string) error {
+// the binaries, start. task: exe's logon task (Linux: unit) is installed.
+func rollback(ctx context.Context, exe string, task bool) error {
 	install := filepath.Dir(exe)
 	dir, prev, err := update.Previous(install, filepath.Base(exe))
 	if err != nil {
 		return err
 	}
 	kept := filepath.Join(dir, filepath.Base(exe))
-	task := service.Installed(exe)
-	stopGateway(exe)
+	if err = stopGateway(exe, task); err != nil {
+		return fmt.Errorf("stopping the gateway failed, nothing changed: %w", err)
+	}
 	if err = waitStopped(); err != nil {
 		return err
 	}
@@ -260,14 +291,15 @@ func waitStopped() error {
 }
 
 // restartGateway restarts a gateway running from exe (not this process) so it
-// reads gateway.env again; one started by hand on Windows is left to the user.
-func restartGateway(exe string) error {
-	task := service.Installed(exe)
+// reads gateway.env again; one started by hand on Windows (no task) is left to the user.
+func restartGateway(exe string, task bool) error {
 	if !task && runtime.GOOS == "windows" {
 		fmt.Println("Restart the gateway to apply it: close its window and start it again (gateway run).")
 		return nil
 	}
-	stopGateway(exe)
+	if err := stopGateway(exe, task); err != nil {
+		return fmt.Errorf("stopping the gateway failed, it was not restarted: %w", err)
+	}
 	if err := waitStopped(); err != nil {
 		return err
 	}
@@ -279,16 +311,23 @@ func restartGateway(exe string) error {
 }
 
 // stopGateway ends a gateway running from exe (not this process): the logon
-// task on Windows, else its unit if installed, the pid in exe.pid, and what install.sh started (its
-// pkill pattern) for a gateway older than the pid file. install.sh does the same.
-func stopGateway(exe string) {
-	if runtime.GOOS == "windows" {
-		_ = service.Stop(exe) // never fails on Windows
-		return
+// task on Windows, else its unit if installed (task) and its process. A unit that
+// can't be stopped leaves the process alone: nothing could start it again.
+func stopGateway(exe string, task bool) error {
+	if task || runtime.GOOS == "windows" {
+		if err := service.Stop(exe); err != nil {
+			return err
+		}
 	}
-	if service.Installed(exe) {
-		_ = service.Stop(exe) // best effort: the callers check with waitStopped
+	if runtime.GOOS != "windows" {
+		endProcess(exe)
 	}
+	return nil
+}
+
+// endProcess ends the pid in exe.pid and what install.sh started (its pkill
+// pattern) for a gateway older than the pid file. install.sh does the same. Not for Windows.
+func endProcess(exe string) {
 	if pid, ok := gatewayPid(exe); ok {
 		p, _ := os.FindProcess(pid) // never fails on Unix
 		_ = p.Signal(syscall.SIGTERM)

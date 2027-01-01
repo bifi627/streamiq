@@ -47,6 +47,15 @@ test('full body resolves', async () => {
   assert.deepEqual([...r.body], [3, 3, 3, 2, 2]) // the chunks, in order
 })
 
+test('bytes count as they arrive, before the request ends', () => {
+  const { dc, pc } = channel()
+  const before = diag.received
+  void tunnelFetch(pc, '/x.ts')
+  dc.onopen()
+  play(dc, [head(5), 3])
+  assert.equal(diag.received - before, 3)
+})
+
 test('fewer bytes than Content-Length at eof fails (#263)', async () => {
   await assert.rejects(fetchWith([head(5), 3, '{"eof":true}']), /3 of 5 bytes/)
 })

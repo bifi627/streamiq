@@ -3,7 +3,7 @@
 // then an `{"eof":true}` text frame, after which the browser closes the channel.
 // A body that broke off ends in `{"error":"…"}` instead: the request fails.
 // Not the gateway: old Chromium (webOS TVs) loses frames on a remote close.
-import { event, request } from './diag.ts'
+import { diag, event, request } from './diag.ts'
 import { AppError, httpError } from './errors.ts'
 import { noop } from './noop.ts'
 
@@ -94,6 +94,7 @@ export function tunnelFetch(
       if (typeof e.data !== 'string') {
         chunks.push(new Uint8Array(e.data))
         size += e.data.byteLength
+        diag.received += e.data.byteLength
         return
       }
       const m = JSON.parse(e.data)
@@ -196,6 +197,7 @@ export function tunnelLines(
       else if (m.status !== 200) end(`HTTP ${m.status}`)
       return
     }
+    diag.received += e.data.byteLength
     buf += text.decode(e.data, { stream: true })
     const lines = buf.split('\n')
     buf = lines.pop() ?? ''

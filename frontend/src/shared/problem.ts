@@ -1,6 +1,7 @@
 // A problem report: this browser's last 5 minutes of playback diagnostics (or the
 // /diagnostics report) as plain text, sent by hand to a gateway (sendProblem.ts).
 // No credentials, email or IPs.
+import { kB } from './freeze.ts'
 import { locale } from './i18n.ts'
 
 export const WINDOW_MS = 5 * 60_000
@@ -25,6 +26,8 @@ export type Sample = {
   buf?: [number, number] // the buffered range that holds the playhead, s
   ready: number // readyState
   inFlight: number // tunnel requests
+  // Bytes over the tunnel since the last sample; none in a previous run an older build saved.
+  received?: number
 }
 
 /** How late a timer fired, ms, as main-thread lag: a hidden page's throttled
@@ -178,7 +181,7 @@ function frames(s: Sample, p?: Sample) {
 }
 
 export const sampleLine = (s: Sample, prev?: Sample) =>
-  `${time(s.at)} t=${s.t.toFixed(1)} ${frames(s, prev)} lag=${s.lagMs}ms buffered=${s.buf ? `${s.buf[0].toFixed(1)}-${s.buf[1].toFixed(1)} (${(s.buf[1] - s.t).toFixed(1)}s ahead)` : 'none'} ready=${s.ready} inflight=${s.inFlight}`
+  `${time(s.at)} t=${s.t.toFixed(1)} ${frames(s, prev)} lag=${s.lagMs}ms buffered=${s.buf ? `${s.buf[0].toFixed(1)}-${s.buf[1].toFixed(1)} (${(s.buf[1] - s.t).toFixed(1)}s ahead)` : 'none'} ready=${s.ready} inflight=${s.inFlight}${s.received === undefined ? '' : ` received=${kB(s.received)}`}`
 
 export const sampleLines = (a: Sample[]) =>
   a.map((s, i) => sampleLine(s, a[i - 1]))

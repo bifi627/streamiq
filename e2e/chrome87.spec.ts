@@ -1,7 +1,7 @@
 // The production build on Chromium 87, the webOS TV's engine: a sign-in
 // through the form to Gateways, then a keyboard pick in a TV Settings picker
-// that must give focus back to its row (87 leaves it on <body>), failing on
-// any uncaught error or console.error. It catches syntax `build.target` let through and runtime APIs 87 lacks. Not a second
+// that must give focus back to its row (87 leaves it on <body>), library cards
+// that cut off a long title, failing on any uncaught error or console.error. It catches syntax `build.target` let through and runtime APIs 87 lacks. Not a second
 // Playwright project: Playwright launches 87 but its actions and visibility checks
 // need Chrome 105 (`checkVisibility`), so this drives the page with plain DOM calls
 // and waits with waitForFunction (both run in the page itself).
@@ -147,6 +147,21 @@ test('Chromium 87 (webOS): the production build signs in to Gateways, a TV picke
         document.activeElement === document.querySelector(row),
       row,
     )
+
+    // 87's own button style keeps a flex column's children at their text's
+    // width: a card's long title must end at the card, not run into the next.
+    const overhang = await page.evaluate(() =>
+      ['poster-tile', 'pick'].map((card) => {
+        const ul = document.createElement('ul')
+        ul.className = 'poster-grid'
+        ul.innerHTML = `<li><button class="${card}"><span class="card-line">${'A long title '.repeat(20)}</span></button></li>`
+        document.body.append(ul)
+        const width = (sel: string) =>
+          ul.querySelector(sel)?.getBoundingClientRect().width ?? NaN
+        return width('.card-line') - width('button')
+      }),
+    )
+    expect(overhang).toEqual([0, 0])
     expect(errors).toEqual([])
   } finally {
     await browser?.close()

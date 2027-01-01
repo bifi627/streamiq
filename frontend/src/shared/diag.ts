@@ -190,7 +190,7 @@ function sample(v: HTMLVideoElement) {
     const froze = look({
       ms: now - prev,
       t: v.currentTime,
-      frames: q?.totalVideoFrames ?? 0,
+      frames: q ? q.totalVideoFrames - q.droppedVideoFrames : 0, // shown
       received: diag.received,
       playing: plays(v, buf, away),
     })

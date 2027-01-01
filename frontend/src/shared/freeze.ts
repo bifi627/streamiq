@@ -9,7 +9,7 @@ export const TICK_MS = 100
 export type Look = {
   ms: number // since the look before
   t: number // playhead, s
-  frames: number // the element's frame count
+  frames: number // shown so far, as the element counts
   received: number // bytes over the tunnel so far
   playing: boolean
 }

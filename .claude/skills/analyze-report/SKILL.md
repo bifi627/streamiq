@@ -72,6 +72,11 @@ its files aren't at hand. Go on without them and name them under "Not known".
    `page hidden` event before it (either can be older than the 5 minutes). Then `lag`: was the page itself busy? `dropped` stays
    0 on some TVs whatever happens. An old report has running totals
    (`dropped=0/36336`): subtract the sample before.
+   Freezes of 250 ms or more are events (`picture froze … received meanwhile`, #1230; not
+   the first one after a start or seek, nor one still going on; with a high `lag` it reads
+   too short or is missing). Many bytes meanwhile, or
+   `received=` high in that sample: receiving may take the CPU. Few or none, at the same
+   media times in every replay: the decoder.
 6. **The events around it.** Segments buffered twice or with a gap between them,
    evictions, trims, `hls error` / `hls FATAL` and the ranges after it, page and network changes. An
    old report has no segment events: a segment number requested twice shows the same.

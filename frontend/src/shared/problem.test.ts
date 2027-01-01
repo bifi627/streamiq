@@ -171,14 +171,17 @@ const smp = (s: Partial<Sample>): Sample => ({
 test('sample lines: frames since the sample before, and the buffered range', () => {
   const [a, b, c] = sampleLines([
     smp({ dropped: 3, total: 900, buf: [4, 20.25] }),
-    smp({ dropped: 5, total: 960 }),
+    smp({ dropped: 5, total: 960, received: 4_513_523 }),
     smp({ dropped: 0, total: 30 }), // a new load: the element counts from 0
   ])
   assert.match(
     a,
     / t=12\.3 shown=897 dropped=3 \(since load\) lag=240ms buffered=4\.0-20\.3 \(7\.9s ahead\) ready=4 inflight=2$/,
   )
-  assert.match(b, / shown=58 dropped=2 lag=240ms buffered=none /)
+  assert.match(
+    b,
+    / shown=58 dropped=2 lag=240ms buffered=none ready=4 inflight=2 received=4514kB$/,
+  )
   assert.match(c, / shown=30 dropped=0 \(since load\) /)
 })
 

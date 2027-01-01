@@ -242,7 +242,7 @@ no render and no `localStorage` read.
 hand to a gateway, for hitches seen only on one device (a TV without devtools). While the
 player is open `diag.ts` keeps a sample every 2 s (playhead, dropped/total frames, the worst
 main-thread lag from a 100 ms timer, the buffered range around the playhead, `readyState`,
-tunnel requests in flight) and, always, the events and tunnel requests (`recent`, 5 minutes, at most 2000
+tunnel requests in flight, bytes received over the tunnel since the sample before, #1230) and, always, the events and tunnel requests (`recent`, 5 minutes, at most 2000
 each). `problem.ts` writes the text: the identity block (build = the commit, from Vite's
 `__BUILD__`: `RAILWAY_GIT_COMMIT_SHA` in the Dockerfile build, else git; whether the dock
 was on and its sheet open; JS heap and device memory read at send time, where Chromium
@@ -255,7 +255,8 @@ the Cache API take a write, persistence, usage; each check answers within 1 s), 
 values on a fixed allowlist (settings, volume, throughput readings of the household's
 gateways), a count and size per kind of every other `streamiq` localStorage entry, and which gateways have a pin, the playback (`diag.playback`, set by the engine), then the samples (frames since
 the sample before), events (hls.js's buffered segments and removals; media the browser evicted
-by itself is named on the line of the segment that pushed it out) and requests (with bytes; a screen's state posts one line per run),
+by itself is named on the line of the segment that pushed it out; a picture that stood still 250 ms or more while
+playing with data ahead, `picture froze`, with the bytes received meanwhile: `freeze.ts`, on the lag timer) and requests (with bytes; a screen's state posts one line per run),
 query strings, hashes,
 emails, IPs, key fingerprints and every UUID that isn't one of the household's gateways scrubbed
 (admins read members' reports), the oldest event and request lines cut first to fit the 64 KiB request body.

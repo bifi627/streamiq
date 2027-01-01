@@ -3,6 +3,7 @@
 // the Settings checkbox or `?debug`. Toggles live in localStorage
 // because a TV can't edit the URL.
 
+import { freezes, plays, TICK_MS } from './freeze.ts'
 import { around, keep, lag, ok, ranges, type Sample } from './problem.ts'
 import { tellIn } from './pace.ts'
 import { errorLine, loadFailedLine, rejectionLine } from './pageError.ts'
@@ -33,6 +34,7 @@ export const diag = {
   memory: '', // Chromium only
   lastRun: '', // "last run ended without closing the page: …"
   relay: '', // "relay: available|unavailable (…)" from the last broker `ready`
+  received: 0, // response body bytes over every tunnel since the page load
   inFlight: 0,
   peak: 0,
 }
@@ -162,9 +164,8 @@ export function watchVideo(v: HTMLVideoElement) {
   }
 }
 
-// The lag timer: a block of the main thread longer than LAG_MS between two
+// The lag timer (TICK_MS): a block of the main thread longer than that between two
 // samples still shows as that sample's lag.
-const LAG_MS = 100
 const SAMPLE_MS = 2000
 
 /** Keeps recent.samples of v, every SAMPLE_MS; returns the stop function. */
@@ -174,31 +175,45 @@ function sample(v: HTMLVideoElement) {
   let prev = performance.now()
   let last = prev
   let worst = 0
+  let received = diag.received
+  const look = freezes()
   // The tick after a hidden spell is late too, also when timers stopped outright.
   let hidden = document.hidden
   const hide = () => (hidden ||= document.hidden)
   document.addEventListener('visibilitychange', hide)
   const t = setInterval(() => {
     const now = performance.now()
-    worst = Math.max(worst, lag(now - prev - LAG_MS, hidden || document.hidden))
+    const away = hidden || document.hidden
+    worst = Math.max(worst, lag(now - prev - TICK_MS, away))
+    const q = v.getVideoPlaybackQuality?.()
+    const buf = around(v.buffered, v.currentTime)
+    const froze = look({
+      ms: now - prev,
+      t: v.currentTime,
+      frames: q ? q.totalVideoFrames - q.droppedVideoFrames : 0, // shown
+      received: diag.received,
+      playing: plays(v, buf, away),
+    })
+    if (froze) event(froze)
     hidden = document.hidden
     prev = now
     if (now - last < SAMPLE_MS) return
     last = now
-    const q = v.getVideoPlaybackQuality?.()
     keep(recent.samples, {
       at: Date.now(),
       t: v.currentTime,
       dropped: q?.droppedVideoFrames ?? 0,
       total: q?.totalVideoFrames ?? 0,
       lagMs: worst,
-      buf: around(v.buffered, v.currentTime),
+      buf,
       ready: v.readyState,
       inFlight: diag.inFlight,
+      received: diag.received - received,
     })
+    received = diag.received
     run.tick(Date.now())
     worst = 0
-  }, LAG_MS)
+  }, TICK_MS)
   return () => {
     clearInterval(t)
     document.removeEventListener('visibilitychange', hide)

@@ -1664,6 +1664,7 @@ button.secondary:hover {
 .poster-tile {
   display: flex;
   flex-direction: column;
+  align-items: stretch; /* Chrome 87's own button style is flex-start: no ellipsis */
   gap: var(--sp-1);
   width: 100%;
   min-width: 0;
@@ -2178,6 +2179,7 @@ progress::-moz-progress-bar {
 .pick {
   display: flex;
   flex-direction: column;
+  align-items: stretch; /* Chrome 87, as .poster-tile */
   gap: var(--sp-2);
   width: 7.75rem;
   padding: 0;
